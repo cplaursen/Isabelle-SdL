@@ -1,0 +1,134 @@
+theory SHP
+  imports "Shallow_Expressions_Z.Shallow_Expressions_Z" "HOL-Library.Indicator_Function"
+begin
+
+unbundle lattice_syntax
+
+text_raw\<open>\DefineSnippet{wb_SHP}{\<close>
+definition wb_SHP :: "('s \<Rightarrow> 'a \<Rightarrow> (real \<rightharpoonup> 's) \<times> real) \<Rightarrow> bool" where
+"wb_SHP \<alpha> \<equiv> \<forall>k \<omega>. snd (\<alpha> k \<omega>) \<ge> 0"
+text_raw\<open>}%EndSnippet\<close>
+
+lemma wb_SHP_I[intro!]:
+  assumes "\<And>k \<omega>. snd (\<alpha> k \<omega>) \<ge> 0"
+  shows "wb_SHP \<alpha>"
+  unfolding wb_SHP_def using assms by blast
+
+lemma wb_SHP_D:
+  assumes "wb_SHP \<alpha>" shows "snd (\<alpha> k \<omega>) \<ge> 0"
+  using assms unfolding wb_SHP_def by auto
+
+text_raw\<open>\DefineSnippet{typdef_shp}{\<close>
+typedef ('a, 's) shp = "{\<alpha> :: 's \<Rightarrow> 'a \<Rightarrow> ((real \<rightharpoonup> 's) \<times> real). wb_SHP \<alpha>}"
+  morphisms dest_SHP mk_SHP
+
+text_raw \<open>}%EndSnippet\<close>
+  by (auto simp: wb_SHP_def intro: exI[where x="(\<lambda>_ _. (\<lambda>_. None, 0))"])
+
+setup_lifting type_definition_shp
+
+declare [[coercion dest_SHP]]
+
+lift_definition SHP_process :: "('a, 's) shp \<Rightarrow> 's \<Rightarrow> (real \<Rightarrow> 'a \<rightharpoonup> 's)" is
+"\<lambda>\<alpha> k. (\<lambda>t \<omega>. fst (\<alpha> k \<omega>) t)" .
+
+lift_definition SHP_time :: "('a, 's) shp \<Rightarrow> 's \<Rightarrow> ('a \<Rightarrow> real)" is
+"\<lambda>\<alpha> k. (\<lambda>\<omega>. snd (\<alpha> k \<omega>))" .
+
+lemma SHP_time_nonneg[simp]: "SHP_time \<alpha> k \<omega> \<ge> 0"
+  apply transfer
+  using dest_SHP wb_SHP_D by fast
+
+text_raw\<open>\DefineSnippet{discrete_SHP}{\<close>
+lift_definition discrete_SHP :: "('s \<Rightarrow> 'a \<rightharpoonup> 's) \<Rightarrow> ('a, 's) shp" is
+"\<lambda>f k \<omega>. (\<lambda>_. f k \<omega>, 0)"
+  text_raw\<open>}%EndSnippet\<close>
+  by (rule wb_SHP_I; simp)
+
+text_raw \<open>\DefineSnippet{SHP_process_discrete_SHP}{\<close>
+lemma SHP_process_discrete_SHP [simp]: "SHP_process (discrete_SHP f) k = (\<lambda>_. f k)"
+  text_raw \<open>}%EndSnippet\<close>
+  by (simp add: SHP_process_def discrete_SHP.rep_eq)
+
+lemma SHP_time_discrete_SHP [simp]: "SHP_time (discrete_SHP P) k = (\<lambda>_. 0)"
+  by (simp add: SHP_time_def discrete_SHP.rep_eq)
+
+text_raw \<open>\DefineSnippet{SHP_assign}{\<close>
+definition SHP_assign :: "'s subst \<Rightarrow> ('a, 's) shp" where
+"SHP_assign \<sigma> \<equiv> discrete_SHP (\<lambda>k \<omega>. Some (\<sigma> k))"
+text_raw \<open>}%EndSnippet\<close>
+
+lemma SHP_process_assign: "SHP_process (SHP_assign \<sigma>) k = (\<lambda>_ _. Some (\<sigma> k))"
+  unfolding SHP_assign_def by simp
+
+lemma SHP_assign_time [simp]: "SHP_time (SHP_assign \<sigma>) k = (\<lambda>_. 0)"
+  by (simp add: SHP_assign_def)
+
+text_raw \<open>\DefineSnippet{SHP_rand_assign}{\<close>
+definition SHP_rand_assign :: "('b \<Longrightarrow> 's) \<Rightarrow> ('a \<Rightarrow> 'b) \<Rightarrow> ('a, 's) shp" where
+"SHP_rand_assign l X \<equiv> discrete_SHP (\<lambda>k \<omega>. Some (put\<^bsub>l\<^esub> k (X \<omega>)))"
+text_raw \<open>}%EndSnippet\<close>
+
+lemma SHP_rand_assign_process [simp]:
+  "SHP_process (SHP_rand_assign l X) k = (\<lambda>t \<omega>. Some (put\<^bsub>l\<^esub> k (X \<omega>)))"
+  by (simp add: SHP_rand_assign_def)
+
+lemma SHP_rand_assign_time [simp]: "SHP_time (SHP_rand_assign l X) k = (\<lambda>_. 0)"
+  by (simp add: SHP_rand_assign_def)
+
+text_raw \<open>\DefineSnippet{SHP_test}{\<close>
+definition SHP_test :: "('s \<Rightarrow> bool) \<Rightarrow> ('a, 's) shp" where
+"SHP_test H \<equiv> discrete_SHP (\<lambda>x \<omega>. if H x then Some x else None)"
+text_raw \<open>}%EndSnippet\<close>
+
+(* U is a family of uniform variables on [0,1] which are iid *)
+consts U :: "'a \<Rightarrow> real"
+
+text_raw \<open>\DefineSnippet{SHP_oplus}{\<close>
+lift_definition SHP_oplus :: "real \<Rightarrow> ('a, 's) shp \<Rightarrow> ('a, 's) shp \<Rightarrow> ('a, 's) shp"
+  (infixl "(\<oplus>\<^sub>S)" 55) is
+"\<lambda>x \<alpha> \<beta>. (\<lambda>k \<omega>. if U \<omega> \<le> x then \<alpha> k \<omega> else \<beta> k \<omega>)"
+text_raw \<open>}%EndSnippet\<close>
+  apply (rule wb_SHP_I)
+    apply (simp add: case_prod_beta wb_SHP_def)
+  done
+
+text_raw \<open>\DefineSnippet{SHP_seq}{\<close>
+lift_definition SHP_seq :: "('a, 's) shp \<Rightarrow> ('a, 's) shp \<Rightarrow> ('a, 's) shp" (infixl "(;)" 65) is
+"\<lambda>\<alpha> \<beta>. (\<lambda>k \<omega>. let (proc_\<alpha>, stop_\<alpha>) = \<alpha> k \<omega>
+              in (case proc_\<alpha> stop_\<alpha> of
+                None \<Rightarrow> (\<lambda>t. None, stop_\<alpha>)
+              | Some k' \<Rightarrow> ((\<lambda>t. if t < stop_\<alpha>
+                    then proc_\<alpha> t
+                    else fst (\<beta> k' \<omega>) (t - stop_\<alpha>)),
+                stop_\<alpha> + snd (\<beta> k' \<omega>))))"
+text_raw \<open>}%EndSnippet\<close>
+  by (simp add: case_prod_beta wb_SHP_def split: option.splits)
+
+lift_definition SHP_cond :: "('s \<Rightarrow> bool) \<Rightarrow> ('a, 's) shp \<Rightarrow> ('a, 's) shp \<Rightarrow> ('a, 's) shp" is
+"\<lambda>b \<alpha> \<beta>. (\<lambda>k. if b k then \<alpha> k else \<beta> k)"
+  by (simp add: wb_SHP_def)
+
+text_raw \<open>\DefineSnippet{SHP_pow}{\<close>
+primrec SHP_pow :: "nat \<Rightarrow> ('a, 's) shp \<Rightarrow> ('a, 's) shp" where
+"SHP_pow 0 _ = SHP_test (\<lambda>_. True)" |
+"SHP_pow (Suc n) \<alpha> = \<alpha> ; (SHP_pow n \<alpha>)"
+text_raw \<open>}%EndSnippet\<close>
+
+text_raw \<open>\DefineSnippet{SHP_star}{\<close>
+definition SHP_star :: "('a, 's) shp \<Rightarrow> ('a, 's) shp" where
+"SHP_star \<alpha> \<equiv> mk_SHP (\<lambda>k \<omega>. (\<lambda>t.
+              SHP_process (SHP_pow (LEAST x. snd (SHP_pow x \<alpha> k \<omega>) \<ge> t) \<alpha>) k t \<omega>,
+              lim (\<lambda>n. SHP_time (SHP_pow n \<alpha>) k \<omega>)))"
+text_raw \<open>}%EndSnippet\<close>
+
+type_synonym ('a, 's) SDE = "(real \<Rightarrow> 's subst) \<Rightarrow> (real \<Rightarrow> 'a \<Rightarrow> 's \<Rightarrow> 's \<Rightarrow> 's) \<Rightarrow> ('s \<Rightarrow> bool) \<Rightarrow> ('a, 's) shp"
+
+text_raw \<open>\DefineSnippet{SHP_SDE}{\<close>
+consts SDE :: "(real \<Rightarrow> 's subst) \<comment> \<open> Drift \<close>
+            \<Rightarrow> (real \<Rightarrow> 'a \<Rightarrow> 's \<Rightarrow> 's \<Rightarrow> 's) \<comment> \<open> Noise \<close>
+            \<Rightarrow> ('s \<Rightarrow> bool) \<comment> \<open> Boundary \<close>
+            \<Rightarrow> ('a, 's) shp"
+text_raw\<open>}%EndSnippet\<close>
+
+end

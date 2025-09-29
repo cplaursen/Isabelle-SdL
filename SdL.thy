@@ -1,0 +1,166 @@
+theory SdL
+  imports SHP
+begin
+
+text_raw \<open>\DefineSnippet{sdl_typedef}{\<close>
+typedef ('a, 's) sdl = "UNIV :: ('s \<Rightarrow> 'a \<Rightarrow> real) set"
+  morphisms app_sdl mk_sdl
+  by simp
+text_raw \<open>}%EndSnippet\<close>
+
+setup_lifting type_definition_sdl
+
+declare [[coercion app_sdl]]
+
+text_raw \<open>\DefineSnippet{order_sdl}{\<close>
+instantiation sdl :: (type, type) order begin
+
+lift_definition less_eq_sdl ::
+  "('a, 'b) sdl \<Rightarrow> ('a, 'b) sdl \<Rightarrow> bool" is
+  "\<lambda>f g. \<forall>Z. f Z \<le> g Z" .
+
+lift_definition less_sdl ::
+  "('a, 'b) sdl \<Rightarrow> ('a, 'b) sdl \<Rightarrow> bool" is
+  "\<lambda>f g. f \<le> g \<and> (\<exists>Z \<omega>. f Z \<omega> < g Z \<omega>)" .
+text_raw \<open>}%EndSnippet\<close>
+
+instance proof
+  fix x :: "('a, 'b) sdl"
+  show "x \<le> x" by (transfer, auto)
+  fix y :: "('a, 'b) sdl"
+  show "x < y = (x \<le> y \<and> \<not> y \<le> x)"
+    by (transfer, smt (verit, ccfv_SIG) le_fun_def)
+  show "x \<le> y \<Longrightarrow> y \<le> x \<Longrightarrow> x = y"
+    by (transfer, auto simp add: antisym le_fun_def)
+  fix z
+  show "x \<le> y \<Longrightarrow> y \<le> z \<Longrightarrow> x \<le> z"
+    apply transfer
+    using order_trans by fast
+qed
+end
+
+lemma SdL_leqI:
+  fixes f g :: "('a, 'b) sdl"
+  shows "(\<And>Z \<omega>. f Z \<omega> \<le> g Z \<omega>) \<Longrightarrow> f \<le> g"
+  by (transfer, simp add: le_fun_def)
+
+text_raw \<open>\DefineSnippet{lattice_sdl}{\<close>
+instantiation sdl :: (type, type) lattice begin
+
+lift_definition inf_sdl :: "('a, 'b) sdl \<Rightarrow> ('a, 'b) sdl \<Rightarrow> ('a, 'b) sdl" is
+  "\<lambda>f g Z \<omega>. min (f Z \<omega>) (g Z \<omega>)" .
+
+lift_definition sup_sdl :: "('a, 'b) sdl \<Rightarrow> ('a, 'b) sdl \<Rightarrow> ('a, 'b) sdl" is
+  "\<lambda>f g Z \<omega>. max (f Z \<omega>) (g Z \<omega>)" .
+text_raw \<open>}%EndSnippet\<close>
+
+instance
+  by (intro_classes; transfer; simp add: inf_sdl.rep_eq sup_sdl.rep_eq le_fun_def)
+end
+
+text_raw \<open>\DefineSnippet{real_vector_sdl}{\<close>
+instantiation sdl :: (type, type) real_vector begin
+
+lift_definition uminus_sdl :: "('a, 'b) sdl \<Rightarrow> ('a, 'b) sdl" is "\<lambda>f Z \<omega>. - f Z \<omega>" .
+
+lift_definition zero_sdl :: "('a, 'b) sdl" is "\<lambda>Z \<omega>. 0" .
+
+lift_definition minus_sdl :: "('a, 'b) sdl \<Rightarrow> ('a, 'b) sdl \<Rightarrow> ('a, 'b) sdl" is
+  "\<lambda>f g Z \<omega>. f Z \<omega> - g Z \<omega>" .
+
+lift_definition plus_sdl :: "('a, 'b) sdl \<Rightarrow> ('a, 'b) sdl \<Rightarrow> ('a, 'b) sdl" is
+  "\<lambda>f g Z \<omega>. f Z \<omega> + g Z \<omega>" .
+
+lift_definition scaleR_sdl :: "real \<Rightarrow> ('a, 'b) sdl \<Rightarrow> ('a, 'b) sdl" is
+  "\<lambda>r f Z \<omega>. r * f Z \<omega>" .
+text_raw \<open>}%EndSnippet\<close>
+
+instance
+  by (intro_classes; transfer, simp add: field_simps)
+end
+
+instantiation sdl :: (type, type) ring begin
+
+lift_definition times_sdl :: "('a, 'b) sdl \<Rightarrow> ('a, 'b) sdl \<Rightarrow> ('a, 'b) sdl" is
+  "\<lambda>f g Z \<omega>. f Z \<omega> * g Z \<omega>" .
+
+instance
+  by (intro_classes; transfer, simp add: field_simps)
+end
+
+lift_definition SdL_fun :: "('s \<Rightarrow> real) \<Rightarrow> ('a, 's) sdl" is
+  "\<lambda>P k _. P k" .
+
+text_raw \<open>\DefineSnippet{iverson}{\<close>
+lift_definition iverson :: "('s \<Rightarrow> bool) \<Rightarrow> ('a, 's) sdl" is
+  "\<lambda>H k \<omega>. if H k = True then 1 else 0" .
+text_raw \<open>}%EndSnippet\<close>
+
+text_raw \<open>\DefineSnippet{SdL_imp}{\<close>
+definition SdL_imp :: "('s \<Rightarrow> bool) \<Rightarrow> ('a, 's) sdl \<Rightarrow> ('a, 's) sdl" (infix "(\<longrightarrow>\<^sub>S)" 55) where
+  "H \<longrightarrow>\<^sub>S f = iverson H * f"
+text_raw \<open>}%EndSnippet\<close>
+
+lemma SdL_imp_ge_0 [intro]: "0 \<le> f \<Longrightarrow> 0 \<le> SdL_imp H f"
+  unfolding SdL_imp_def apply transfer
+  by (auto simp add: map_fun_def le_fun_def)
+
+lemma SdL_imp_le_0 [intro]: "f \<le> 0 \<Longrightarrow> SdL_imp H f \<le> 0"
+  unfolding SdL_imp_def apply transfer
+  by (auto simp add: map_fun_def le_fun_def)
+
+text_raw \<open>\DefineSnippet{SdL_fdia}{\<close>
+lift_definition SdL_fdia :: "('a, 's) shp \<Rightarrow> ('a,'s) sdl \<Rightarrow> ('a, 's) sdl" is
+  "\<lambda> \<alpha> f k \<omega>. (\<Squnion> {(case fst (\<alpha> k \<omega>) t of Some v \<Rightarrow> f v \<omega> | None \<Rightarrow> 0)
+                 | t. 0 \<le> t \<and> t \<le> snd (\<alpha> k \<omega>)})" .
+text_raw \<open>}%EndSnippet\<close>
+
+syntax "_fdia" :: "logic \<Rightarrow> logic \<Rightarrow> logic" ("\<langle>_\<rangle> _")
+translations "_fdia \<alpha> f" == "CONST SdL_fdia \<alpha> f"
+
+lemma fdia_discrete_app:
+  "SdL_fdia (discrete_SHP P) f k \<omega> = (case P k \<omega> of None \<Rightarrow> 0 | Some x \<Rightarrow> f x \<omega>)"
+  apply transfer
+  apply auto
+  apply (smt (verit, del_insts) cSup_eq_maximum mem_Collect_eq)
+  done
+
+lemma fdia_discrete:
+  "SdL_fdia (discrete_SHP P) f = mk_sdl (\<lambda>k \<omega>. (case P k \<omega> of None \<Rightarrow> 0 | Some x \<Rightarrow> f x \<omega>))"
+  by (simp add: app_sdl_inject[symmetric] mk_sdl_inverse fdia_discrete_app fun_eq_iff)
+
+lemma fdia_mono: "f \<le> g \<Longrightarrow> \<langle>\<alpha>\<rangle> f \<le> \<langle>\<alpha>\<rangle> g"
+  apply (rule SdL_leqI)
+  unfolding less_eq_sdl_def apply transfer
+  apply (rule cSup_mono)
+  using wb_SHP_D apply fastforce
+   defer
+  oops
+
+  text_raw \<open>\DefineSnippet{SdL_axioms}{\<close>
+axiomatization where
+  seq: "\<langle>\<alpha> ; \<beta>\<rangle> f \<le> \<langle>\<alpha>\<rangle> (f \<squnion> \<langle>\<beta>\<rangle> f)" and
+  seq': "f \<le> \<langle>\<beta>\<rangle> f \<Longrightarrow>  \<langle>\<alpha> ; \<beta>\<rangle> f \<le> \<langle>\<alpha>\<rangle> (\<langle>\<beta>\<rangle> f)" and
+  seq_cont: "\<langle>\<alpha> ; \<beta>\<rangle> f \<le> \<langle>\<alpha>\<rangle> (\<langle>\<beta>\<rangle> f)" and (* if \<beta> continuous at 0 a.s. *)
+  scale: "\<langle>\<alpha>\<rangle> (s *\<^sub>R f) = s *\<^sub>R \<langle>\<alpha>\<rangle> f" and
+  pos: "0 \<le> f \<Longrightarrow> 0 \<le> \<langle>\<alpha>\<rangle> f" and
+  mon: "f \<le> g \<Longrightarrow> \<langle>\<alpha>\<rangle> f \<le> \<langle>\<alpha>\<rangle> g" and
+  mon': "(\<And>k. (H \<longrightarrow>\<^sub>S f) k \<omega> \<le> l)
+       \<Longrightarrow> (\<langle>(SDE b \<sigma> H) :: ('a, 'b) shp\<rangle> f) k \<omega> \<le> l" and
+  ind: "(\<langle>\<alpha>\<rangle> g) \<le> g \<Longrightarrow> (\<langle>SHP_star \<alpha>\<rangle> g) \<le> g"
+text_raw \<open>}%EndSnippet\<close>
+
+lemma test: "\<langle>SHP_test H\<rangle> f = H \<longrightarrow>\<^sub>S f"
+  apply (simp add: SHP_test_def SdL_imp_def)
+  apply (subst fdia_discrete)
+  apply transfer
+  apply auto
+  done
+
+lemma assign: "(\<langle>SHP_assign \<sigma>\<rangle> f) k = f (\<sigma> k)"
+  unfolding SHP_assign_def fdia_discrete by (transfer, auto)
+
+lemma assign': "(\<langle>SHP_assign \<sigma>\<rangle> f) = mk_sdl (\<lambda>k. f (\<sigma> k))"
+  unfolding SHP_assign_def fdia_discrete by simp
+
+end
