@@ -1,0 +1,148 @@
+# Plan: from axioms to theorems
+
+Goal: replace every `axiomatization` in `SdL.thy` and `SdL_prob.thy` with proved
+theorems, using the sibling `Ito_Integral` session for the stochastic content.
+Phases are ordered by dependency; each ends in a checkable milestone.
+
+## Status of the axioms
+
+| Axiom | Nature | Phase |
+|---|---|---|
+| `seq`, `seq'`, `scale`, `pos`, `mon` | pathwise facts about the sup-semantics | 1 |
+| `seq_cont` | false in general; replace with `seq'` plus "β starts where it is started" | 1 |
+| `ind` | pathwise, needs a correct `SHP_star` | 1 |
+| `mon'` | pathwise, once `SDE` has a semantics | 3 |
+| `distr` | essentially `prob = integral of indicator`; needs measurability | 2 |
+| `diff` | **inconsistent as stated** (no `k > 0`); Platzer Thm 4: Dynkin + Ville | 4–5 |
+
+## Steps for Phases 0–1
+
+Validation for every step: IC2 check (Isabelle2025-2, parent heap `SdL_Base`) of
+all theories in `ROOT`, then `ic2 query sorry`; the only admitted proofs allowed
+are the pre-existing `L` computations in `SdL_example` and `temp_safe`.
+
+- [ ] 0.1 `ereal` stop times.
+  - Files: `SHP.thy`, `SdL.thy` (diamond range `ereal t ≤ stop`), `SdL_Platzer_Equiv.thy`.
+  - `SHP_seq`: if `stop_α = ∞` then β never runs and the total is `∞`.
+- [ ] 0.2 `ereal`-valued formulas and sound axiom statements.
+  - Files: `SdL.thy`, `SdL_prob.thy`, `SdL_Platzer_Equiv.thy`, `SdL_example.thy`, `SdL_thermostat.thy`.
+  - `sdl` = `'s ⇒ 'a ⇒ ereal`; drop the `real_vector`/`ring` instances in favour of
+    `zero`, `one`, `plus`, `minus`, `uminus`, `times`, `scaleR` (`r *R f = ereal r * f`).
+  - Axioms: `scale` gets `0 ≤ s`; `seq_cont` is replaced by `SHP_starts` and the
+    SDE axiom `SDE_starts`; `mon'` is restated over `closure (Collect H)` with
+    `H k` and `0 ≤ l`; `diff` is restated in `α ; SDE` form with `prob_space M`,
+    `0 < k`, `0 ≤ f` and `⟨α⟩ f ≤ k p`. `diff'` and its measurability `sorry`
+    disappear (measurability returns in Phase 2).
+- [ ] 1.1 Prove `pos`, `mon`, `fdia_mono`, `scale`.
+- [ ] 1.2 Prove `seq` (split time at `stop_α`); derive `seq'`, `starts_fdia_ge`, `seq_starts`.
+- [ ] 1.3 Correct `SHP_star`.
+  - Process at `t`: `α^n` at `t` for the least `n` with `t ≤ τ(α^n)`, else `None`;
+    stop time `⨆n. τ(α^n)`. Prove well-formedness, `⟨α^n⟩ g ≤ g` by induction, and
+    `ind` (with `0 ≤ g`, needed at a Zeno limit). Add `P_star` and its commutation
+    lemma to `SdL_Platzer_Equiv`.
+
+## Phase 0: make the statements sound
+
+- Add `0 < k` to `diff`/`diff'` and `0 ≤ s` to `scale`.
+- Make `⨆` total by taking the diamond's supremum in `ereal` (decided
+  2026-12-02), so that `mon`/`pos`/`fdia_mono` hold without `bdd_above` side
+  conditions. Formulas stay real-valued, because `L f` must be allowed to be
+  negative.
+- Restate `diff` in the `α ; SDE` form (`diff'`), since `⟨α⟩⟨SDE⟩ f` takes a
+  supremum over uncountably many restart points when α evolves continuously.
+
+Milestone: the axiom block is consistent and every statement is believed true.
+
+## Phase 1: pathwise rules (no probability)
+
+- Prove `seq` by splitting `[0, τα + τβ]` at `τα` (uses the corrected `SHP_seq`).
+- Introduce a predicate "β starts at its initial state" (`proc_β k 0 = Some k`)
+  and prove `seq'` from it; delete `seq_cont`. SDEs satisfy the predicate;
+  assignments and failing tests do not.
+- Prove `scale`, `pos`, `mon`, `fdia_mono` under the Phase 0 choice.
+- Give `SHP_star` a correct process part (run `α^n` for the least `n` whose
+  time exceeds `t`, undefined from the Zeno limit on), prove it well-formed
+  instead of using `mk_SHP` blindly, and derive `ind` from `seq` by induction on `n`.
+- Extend `SdL_Platzer_Equiv` with `φ` commutation for `SHP_star`.
+
+Milestone: `SdL.thy` has no axioms except `mon'`.
+
+## Phase 2: the probabilistic setting
+
+- Replace the free `M` and the `consts U` with a locale `sdl_space`: probability
+  space `M`, filtration `F`, Brownian motion `W` (reuse `brownian_process_driver`
+  from `Ito_Brownian`), and i.i.d. uniforms `U` independent of `W`.
+- Require càdlàg trajectories (discrete jumps plus continuous SDE pieces) and
+  continuous formulas, and prove `⟨α⟩ f` is measurable by reducing the
+  supremum to a countable dense set plus jump times. This closes the `sorry` in `diff'`.
+- Prove `distr` (pointwise `rand_assign` = `assign` at `X ω`, then
+  `prob = ∫ indicator`).
+
+Milestone: `distr` and `diff'` hold, conditional on `diff`.
+
+## Phase 3: SDE semantics (scalar)
+
+- Redesign the `SDE` signature: one real lens `x :: real ⟹ 's`, drift and
+  diffusion `'s ⇒ real`, domain `H` open (decided 2026-12-02). The current noise type
+  `real ⇒ 'a ⇒ 's ⇒ 's ⇒ 's` is replaced.
+- Define the solution from a deterministic start `k` using the Brownian
+  existence/uniqueness theorems (`brownian_local_strong_solution_exists_unique`
+  and friends), choosing a representative and fixing its value on the null set.
+- Prove the exit time from open `H` (hitting time of the closed complement) is
+  an `ito_stopping_time` for continuous adapted paths; it needs no usual conditions.
+- Define `SDE b σ H` as the solution stopped at the exit time, starting at `k`.
+- Prove `mon'`: before exit the state is in `H`, and the exit point is in the
+  closure of `H`. So require `f ≤ l` on `closure H`, or continuity of `f`.
+- Initial state from a previous discrete step: show `Y^ξ(ω) = Y^{ξ ω}(ω)` a.s. for
+  F₀-measurable `ξ`. This needs joint measurability / continuity of the flow in
+  the initial value, which is the stability estimate listed as the Ito
+  library's next extension.
+
+Milestone: `SDE` is a definition and `mon'` a theorem; the thermostat's SDEs typecheck.
+
+## Phase 4: generator and Dynkin
+
+- Define `L` for the scalar case: `L f = b · ∂ₓf + ½ σ² · ∂ₓ²f`, for `f` that is C²
+  in the `x` component. Either define it via lens derivatives in Shallow
+  Expressions, or port the `\<D>\<^bsub>x\<^esub>` derivative from IsaVODEs, as
+  in the commented-out definition in `SdL_prob.thy`.
+- From `scalar_ito_formula_local` applied to the stopped solution, prove Dynkin:
+  `f(Y_{t∧τ}) = f(Y_0) + ∫₀^{t∧τ} L f(Y_s) ds + local martingale`.
+- Prove that a non-negative local martingale is a supermartingale (conditional
+  Fatou). Conclude that `f(Y_{·∧τ})` is a non-negative supermartingale when
+  `f ≥ 0` and `L f ≤ 0` on `H`.
+
+## Phase 5: Ville's inequality and `diff`
+
+- Discrete Ville: `P(max_{k≤n} X_k ≥ c) ≤ E[X_0]/c` for non-negative
+  supermartingales, via supermartingale optional stopping. Adapt
+  `doob/Optional_Sampling` (martingales only) or use the AFP Martingales
+  supermartingale theory.
+- Continuous version by dyadic approximation and path continuity, reusing the
+  `Doob_Inequality` dyadic-supremum machinery.
+- Assemble Platzer Thm 4 / `diff'`: Phase 1 rules for the `α` part, Phase 3
+  for the initial state, Phase 4 Dynkin, and Ville with `E[f(Y_0)] ≤ k p`.
+
+Milestone: `SdL_prob.thy` has no axioms or `sorry`; the scalar instance of
+the example (`SdL_example`) can be proved apart from its `L` computation.
+
+## Phase 6: extensions (after the scalar milestone)
+
+- **Sequencing after an SDE / loops of SDEs** (thermostat): strong Markov property
+  of Brownian motion (`W_{τ+t} − W_τ` is a Brownian motion independent of
+  `F_τ`), then restart the solution at a stopping time.
+- **Multidimensional state** (`SdL_example` uses 2D `(x, y)`): vector SDE
+  existence/uniqueness and the multivariate Itô formula. This is a substantial
+  new branch of `Ito_Integral`, not a SdL task.
+- Probabilistic choice `⊕` rules, using independence of `U`.
+
+## Decisions
+
+1. Decided 2026-12-02: the diamond's supremum is taken in `ereal`.
+2. Decided 2026-12-02: the SDE domain `H` is open; `mon'` is stated over its closure.
+3. Derived 2026-12-02: formulas are `ereal`-valued, not only the supremum, so
+   that diamonds nest; stop times are `ereal` so that non-terminating loops have
+   a semantics.
+4. Open: whether to keep the pointwise formulation for SDEs, or state the SDE
+   semantics in Platzer's random-initial-state form and transport it through
+   `SdL_Platzer_Equiv`. The latter avoids the flow-measurability step.
