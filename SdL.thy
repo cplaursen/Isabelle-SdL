@@ -3,7 +3,7 @@ theory SdL
 begin
 
 text_raw \<open>\DefineSnippet{sdl_typedef}{\<close>
-typedef ('a, 's) sdl = "UNIV :: ('s \<Rightarrow> 'a \<Rightarrow> real) set"
+typedef ('a, 's) sdl = "UNIV :: ('s \<Rightarrow> 'a \<Rightarrow> ereal) set"
   morphisms app_sdl mk_sdl
   by simp
 text_raw \<open>}%EndSnippet\<close>
@@ -29,7 +29,7 @@ instance proof
   show "x \<le> x" by (transfer, auto)
   fix y :: "('a, 'b) sdl"
   show "x < y = (x \<le> y \<and> \<not> y \<le> x)"
-    by (transfer, smt (verit, ccfv_SIG) le_fun_def)
+    by (transfer, auto simp: le_fun_def not_le)
   show "x \<le> y \<Longrightarrow> y \<le> x \<Longrightarrow> x = y"
     by (transfer, auto simp add: antisym le_fun_def)
   fix z
@@ -59,11 +59,13 @@ instance
 end
 
 text_raw \<open>\DefineSnippet{real_vector_sdl}{\<close>
-instantiation sdl :: (type, type) real_vector begin
+instantiation sdl :: (type, type) "{zero, one, plus, minus, uminus, times, scaleR}" begin
 
 lift_definition uminus_sdl :: "('a, 'b) sdl \<Rightarrow> ('a, 'b) sdl" is "\<lambda>f Z \<omega>. - f Z \<omega>" .
 
 lift_definition zero_sdl :: "('a, 'b) sdl" is "\<lambda>Z \<omega>. 0" .
+
+lift_definition one_sdl :: "('a, 'b) sdl" is "\<lambda>Z \<omega>. 1" .
 
 lift_definition minus_sdl :: "('a, 'b) sdl \<Rightarrow> ('a, 'b) sdl \<Rightarrow> ('a, 'b) sdl" is
   "\<lambda>f g Z \<omega>. f Z \<omega> - g Z \<omega>" .
@@ -71,25 +73,22 @@ lift_definition minus_sdl :: "('a, 'b) sdl \<Rightarrow> ('a, 'b) sdl \<Rightarr
 lift_definition plus_sdl :: "('a, 'b) sdl \<Rightarrow> ('a, 'b) sdl \<Rightarrow> ('a, 'b) sdl" is
   "\<lambda>f g Z \<omega>. f Z \<omega> + g Z \<omega>" .
 
-lift_definition scaleR_sdl :: "real \<Rightarrow> ('a, 'b) sdl \<Rightarrow> ('a, 'b) sdl" is
-  "\<lambda>r f Z \<omega>. r * f Z \<omega>" .
-text_raw \<open>}%EndSnippet\<close>
-
-instance
-  by (intro_classes; transfer, simp add: field_simps)
-end
-
-instantiation sdl :: (type, type) ring begin
-
 lift_definition times_sdl :: "('a, 'b) sdl \<Rightarrow> ('a, 'b) sdl \<Rightarrow> ('a, 'b) sdl" is
   "\<lambda>f g Z \<omega>. f Z \<omega> * g Z \<omega>" .
 
-instance
-  by (intro_classes; transfer, simp add: field_simps)
+lift_definition scaleR_sdl :: "real \<Rightarrow> ('a, 'b) sdl \<Rightarrow> ('a, 'b) sdl" is
+  "\<lambda>r f Z \<omega>. ereal r * f Z \<omega>" .
+text_raw \<open>}%EndSnippet\<close>
+
+instance ..
 end
 
+text \<open> Formulas are @{typ ereal}-valued so that suprema always exist and diamonds
+  nest; this loses the vector-space and ring structure of the real-valued version,
+  but keeps the pointwise operations. \<close>
+
 lift_definition SdL_fun :: "('s \<Rightarrow> real) \<Rightarrow> ('a, 's) sdl" is
-  "\<lambda>P k _. P k" .
+  "\<lambda>P k _. ereal (P k)" .
 
 text_raw \<open>\DefineSnippet{iverson}{\<close>
 lift_definition iverson :: "('s \<Rightarrow> bool) \<Rightarrow> ('a, 's) sdl" is
@@ -121,25 +120,36 @@ translations "_fdia \<alpha> f" == "CONST SdL_fdia \<alpha> f"
 lemma fdia_discrete_app:
   "SdL_fdia (discrete_SHP P) f k \<omega> = (case P k \<omega> of None \<Rightarrow> 0 | Some x \<Rightarrow> f x \<omega>)"
   apply transfer
-  apply auto
-  apply (smt (verit, del_insts) cSup_eq_maximum mem_Collect_eq)
+  apply (simp add: discrete_SHP.rep_eq)
+  apply (rule Sup_eqI)
+   apply auto
   done
 
 lemma fdia_discrete:
   "SdL_fdia (discrete_SHP P) f = mk_sdl (\<lambda>k \<omega>. (case P k \<omega> of None \<Rightarrow> 0 | Some x \<Rightarrow> f x \<omega>))"
   by (simp add: app_sdl_inject[symmetric] mk_sdl_inverse fdia_discrete_app fun_eq_iff)
 
-  text_raw \<open>\DefineSnippet{SdL_axioms}{\<close>
+text \<open> A program \<^emph>\<open>starts\<close> if its process at time 0 is its initial state.
+  SDEs start; assignments and failing tests do not. \<close>
+
+definition SHP_starts :: "('a, 's) shp \<Rightarrow> bool" where
+"SHP_starts \<alpha> \<longleftrightarrow> (\<forall>k \<omega>. SHP_process \<alpha> k 0 \<omega> = Some k)"
+
+text_raw \<open>\DefineSnippet{SdL_axioms}{\<close>
 axiomatization where
   seq: "\<langle>\<alpha> ; \<beta>\<rangle> f \<le> \<langle>\<alpha>\<rangle> (f \<squnion> \<langle>\<beta>\<rangle> f)" and
   seq': "f \<le> \<langle>\<beta>\<rangle> f \<Longrightarrow>  \<langle>\<alpha> ; \<beta>\<rangle> f \<le> \<langle>\<alpha>\<rangle> (\<langle>\<beta>\<rangle> f)" and
-  seq_cont: "\<langle>\<alpha> ; \<beta>\<rangle> f \<le> \<langle>\<alpha>\<rangle> (\<langle>\<beta>\<rangle> f)" and (* if \<beta> continuous at 0 a.s. *)
-  scale: "\<langle>\<alpha>\<rangle> (s *\<^sub>R f) = s *\<^sub>R \<langle>\<alpha>\<rangle> f" and
+  scale: "0 \<le> s \<Longrightarrow> \<langle>\<alpha>\<rangle> (s *\<^sub>R f) = s *\<^sub>R \<langle>\<alpha>\<rangle> f" and
   pos: "0 \<le> f \<Longrightarrow> 0 \<le> \<langle>\<alpha>\<rangle> f" and
   mon: "f \<le> g \<Longrightarrow> \<langle>\<alpha>\<rangle> f \<le> \<langle>\<alpha>\<rangle> g" and
-  mon': "(\<And>k. (H \<longrightarrow>\<^sub>S f) k \<omega> \<le> l)
-       \<Longrightarrow> (\<langle>(SDE b \<sigma> H) :: ('a, 'b) shp\<rangle> f) k \<omega> \<le> l" and
-  ind: "(\<langle>\<alpha>\<rangle> g) \<le> g \<Longrightarrow> (\<langle>SHP_star \<alpha>\<rangle> g) \<le> g"
+  ind: "0 \<le> g \<Longrightarrow> (\<langle>\<alpha>\<rangle> g) \<le> g \<Longrightarrow> (\<langle>SHP_star \<alpha>\<rangle> g) \<le> g" and
+  SDE_starts: "SHP_starts (SDE b \<sigma> H)"
+
+text \<open> Separate block: its @{class topological_space} sort constraint must not
+  restrict the state type of the other axioms. \<close>
+axiomatization where
+  mon': "(\<And>s. s \<in> closure (Collect (H :: 's::topological_space \<Rightarrow> bool)) \<Longrightarrow> app_sdl f s \<omega> \<le> l)
+       \<Longrightarrow> H k \<Longrightarrow> 0 \<le> l \<Longrightarrow> (\<langle>(SDE b \<sigma> H) :: ('a, 's) shp\<rangle> f) k \<omega> \<le> l"
 text_raw \<open>}%EndSnippet\<close>
 
 lemma test: "\<langle>SHP_test H\<rangle> f = H \<longrightarrow>\<^sub>S f"

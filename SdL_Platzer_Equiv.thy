@@ -117,14 +117,14 @@ lemma \<phi>_cond:
 
 subsection \<open> Formulas \<close>
 
-definition \<zeta> :: "(('a \<rightharpoonup> 's) \<Rightarrow> 'a \<Rightarrow> real) \<Rightarrow> 's \<Rightarrow> 'a \<Rightarrow> real" where
+definition \<zeta> :: "(('a \<rightharpoonup> 's) \<Rightarrow> 'a \<Rightarrow> ereal) \<Rightarrow> 's \<Rightarrow> 'a \<Rightarrow> ereal" where
 "\<zeta> f k \<omega> = f (\<lambda>x \<in> {\<omega>}. Some k) \<omega>"
 
-definition wb_SdL :: "(('a \<rightharpoonup> 's) \<Rightarrow> 'a \<Rightarrow> real) \<Rightarrow> bool" where
+definition wb_SdL :: "(('a \<rightharpoonup> 's) \<Rightarrow> 'a \<Rightarrow> ereal) \<Rightarrow> bool" where
 "wb_SdL f = (\<forall>Z \<omega>. (Z \<omega> = None \<longrightarrow> f Z \<omega> = 0) \<and>
             f Z \<omega> = f (\<lambda>x\<in>{\<omega>}. Z x) \<omega>)"
 
-definition \<xi> :: "('s \<Rightarrow> 'a \<Rightarrow> real) \<Rightarrow> ('a \<rightharpoonup> 's) \<Rightarrow> 'a \<Rightarrow> real" where
+definition \<xi> :: "('s \<Rightarrow> 'a \<Rightarrow> ereal) \<Rightarrow> ('a \<rightharpoonup> 's) \<Rightarrow> 'a \<Rightarrow> ereal" where
 "\<xi> f Z \<omega> = (case Z \<omega> of None \<Rightarrow> 0 | Some x \<Rightarrow> f x \<omega>)"
 
 text_raw \<open>\DefineSnippet{wb_SdL_bij}{\<close>
@@ -138,10 +138,10 @@ text_raw \<open>}%EndSnippet\<close>
 
 text \<open> Platzer's formula operators, on raw functions. \<close>
 
-definition P_fun :: "('s \<Rightarrow> real) \<Rightarrow> ('a \<rightharpoonup> 's) \<Rightarrow> 'a \<Rightarrow> real" where
+definition P_fun :: "('s \<Rightarrow> real) \<Rightarrow> ('a \<rightharpoonup> 's) \<Rightarrow> 'a \<Rightarrow> ereal" where
 "P_fun P Z \<omega> = (case Z \<omega> of None \<Rightarrow> 0 | Some x \<Rightarrow> P x)"
 
-definition P_iverson :: "('s \<Rightarrow> bool) \<Rightarrow> ('a \<rightharpoonup> 's) \<Rightarrow> 'a \<Rightarrow> real" where
+definition P_iverson :: "('s \<Rightarrow> bool) \<Rightarrow> ('a \<rightharpoonup> 's) \<Rightarrow> 'a \<Rightarrow> ereal" where
 "P_iverson H Z \<omega> = (if map_option H (Z \<omega>) = Some True then 1 else 0)"
 
 definition P_fdia where
@@ -164,7 +164,7 @@ lemma \<xi>_plus: "\<xi> (app_sdl (f + g)) Z \<omega> = \<xi> (app_sdl f) Z \<om
   and \<xi>_minus: "\<xi> (app_sdl (f - g)) Z \<omega> = \<xi> (app_sdl f) Z \<omega> - \<xi> (app_sdl g) Z \<omega>"
   and \<xi>_uminus: "\<xi> (app_sdl (- f)) Z \<omega> = - \<xi> (app_sdl f) Z \<omega>"
   and \<xi>_times: "\<xi> (app_sdl (f * g)) Z \<omega> = \<xi> (app_sdl f) Z \<omega> * \<xi> (app_sdl g) Z \<omega>"
-  and \<xi>_scaleR: "\<xi> (app_sdl (r *\<^sub>R f)) Z \<omega> = r * \<xi> (app_sdl f) Z \<omega>"
+  and \<xi>_scaleR: "\<xi> (app_sdl (r *\<^sub>R f)) Z \<omega> = ereal r * \<xi> (app_sdl f) Z \<omega>"
   and \<xi>_sup: "\<xi> (app_sdl (f \<squnion> g)) Z \<omega> = max (\<xi> (app_sdl f) Z \<omega>) (\<xi> (app_sdl g) Z \<omega>)"
   and \<xi>_inf: "\<xi> (app_sdl (f \<sqinter> g)) Z \<omega> = min (\<xi> (app_sdl f) Z \<omega>) (\<xi> (app_sdl g) Z \<omega>)"
   and \<xi>_zero: "\<xi> (app_sdl 0) Z \<omega> = 0"

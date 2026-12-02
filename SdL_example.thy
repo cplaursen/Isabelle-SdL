@@ -37,70 +37,58 @@ end
 
 context SdL_example begin
 
+lemma fdia_seq_discrete:
+  "SdL_fdia (SHP_seq (discrete_SHP P) \<beta>) f k \<omega>
+    = (case P k \<omega> of None \<Rightarrow> 0 | Some k' \<Rightarrow> SdL_fdia \<beta> f k' \<omega>)"
+  apply (cases "P k \<omega>")
+  apply (auto simp: SdL_fdia.rep_eq SHP_seq.rep_eq discrete_SHP.rep_eq case_prod_beta)
+  apply (rule Sup_eqI)
+  apply auto
+  apply (rule arg_cong[where f=Sup])
+  apply (auto simp: not_less)
+  done
+
+lemma example_step:
+  "(\<langle>SHP_test (x\<^sup>2 + y\<^sup>2 \<le> 1/3)\<^sub>e ; SHP_assign [x \<leadsto> x/2]\<rangle>
+      (SdL_fun (x\<^sup>2 + y\<^sup>2)\<^sub>e)) Z \<omega> \<le> ereal (1 * (1/3))"
+  unfolding SHP_test_def
+  apply (simp add: fdia_seq_discrete assign SdL_fun.rep_eq)
+  apply (simp add: subst_app_def usubst_eval power_divide)
+  apply (insert zero_le_power2[of "get\<^bsub>x\<^esub> Z"])
+  apply linarith
+  done
+
 text_raw \<open>\DefineSnippet{SdL_example_proof}{\<close>
 lemma example:
   assumes "prob_space M"
-  shows "\<P>(x in M. SdL_system Z x \<ge> 1) \<le> 1/3"
-  unfolding SdL_system_def SHP_example_def
-proof (rule prob_space.diff'[OF assms])
-  text_raw \<open>}%EndSnippet\<close>
-  text_raw \<open>\DefineSnippet{SdL_example_subgoal_1}{\<close>
+  shows "\<P>(\<omega> in M. SdL_system Z \<omega> \<ge> 1) \<le> 1/3"
+text_raw \<open>}%EndSnippet\<close>
+proof -
   let ?f = "SdL_fun (x\<^sup>2 + y\<^sup>2)\<^sub>e"
-  show "0 \<le> H \<longrightarrow>\<^sub>S ?f"
-  text_raw \<open>}%EndSnippet\<close>
-    apply (rule SdL_imp_ge_0)
-    apply transfer
-    by (auto simp: le_fun_def split: option.split)
-  fix \<omega>
-  text_raw \<open>\DefineSnippet{SdL_example_subgoal_2_step_1}{\<close>
-  have "\<langle>SHP_test (x\<^sup>2 + y\<^sup>2 \<le> 1/3)\<^sub>e ; SHP_assign [x \<leadsto> x/2]\<rangle>(H \<longrightarrow>\<^sub>S ?f) \<le> 
-  \<langle>SHP_test (x\<^sup>2 + y\<^sup>2 \<le> 1/3)\<^sub>e\<rangle> (SdL_imp H ?f \<squnion> \<langle>SHP_assign [x \<leadsto> x/2]\<rangle> SdL_imp H ?f)"
-    by (rule seq)
-  text_raw \<open>}%EndSnippet\<close>
-
-  text_raw \<open>\DefineSnippet{SdL_example_subgoal_2_step_2}{\<close>
-  also have "... \<le> \<langle>SHP_test (x\<^sup>2 + y\<^sup>2 \<le> 1/3)\<^sub>e\<rangle> (H \<longrightarrow>\<^sub>S ?f)"
-    apply (simp add: test)
-    apply (insert indeps vwbs)
-    unfolding SdL_imp_def apply (subst assign')
-    apply transfer
-    apply (expr_auto add: le_fun_def field_simps)
-    done
-  text_raw \<open>}%EndSnippet\<close>
-  text_raw \<open>\DefineSnippet{SdL_example_subgoal_2_step_3}{\<close>
-  finally have *: "\<langle>SHP_test (x\<^sup>2 + y\<^sup>2 \<le> 1 / 3)\<^sub>e 
-                  ; SHP_assign [x \<leadsto> x / 2]\<rangle> H \<longrightarrow>\<^sub>S ?f
-  \<le> \<langle>SHP_test (x\<^sup>2 + y\<^sup>2 \<le> 1 / 3)\<^sub>e\<rangle> H \<longrightarrow>\<^sub>S ?f" .
-  text_raw \<open>}%EndSnippet\<close>
-  text_raw \<open>\DefineSnippet{SdL_example_subgoal_2_step_4}{\<close>
-  moreover have "\<langle>SHP_test (x\<^sup>2 + y\<^sup>2 \<le> 1/3)\<^sub>e\<rangle> (H \<longrightarrow>\<^sub>S ?f) Z \<omega> \<le> 1 * (1/3)"
-    apply (simp add: test SdL_imp_def)
-    apply transfer
-    apply auto
-    done
-  text_raw \<open>}%EndSnippet\<close>
-  text_raw \<open>\DefineSnippet{SdL_example_subgoal_2_step_5}{\<close>
-  ultimately show "(\<langle>SHP_test (x\<^sup>2 + y\<^sup>2 \<le> 1 / 3)\<^sub>e 
-    ; SHP_assign [x \<leadsto> x / 2]\<rangle> (H \<longrightarrow>\<^sub>S ?f)) Z \<omega> \<le> 1 * (1 / 3)"
-    unfolding less_eq_sdl.rep_eq le_fun_def apply auto[1]
-    apply (erule allE[where x=Z])
-    apply (erule allE[where x=\<omega>])
-    by linarith
-  text_raw \<open>}%EndSnippet\<close>
-
-  text_raw \<open>\DefineSnippet{SdL_example_subgoal_3}{\<close>
-  show "(H \<longrightarrow>\<^sub>S L (\<lambda>_. [x \<leadsto> - $x / 2, y \<leadsto> - $y / 2])
-         (\<lambda>_ _ _. [x \<leadsto> - $y, y \<leadsto> $x])
-         (SdL_fun (($x)\<^sup>2 + ($y)\<^sup>2)\<^sub>e))
-       \<le> 0"
-  text_raw \<open>}%EndSnippet\<close>
-  proof
-    have "L (\<lambda>_. [x \<leadsto> - $x / 2, y \<leadsto> - $y / 2]) (\<lambda>_ _ _. [x \<leadsto> - $y, y \<leadsto> $x]) (SdL_fun (($x)\<^sup>2 + ($y)\<^sup>2)\<^sub>e) =
-        undefined"
-      sorry
-    then show "L (\<lambda>_. [x \<leadsto> - $x / 2, y \<leadsto> - $y / 2]) (\<lambda>_ _ _. [x \<leadsto> - $y, y \<leadsto> $x]) (SdL_fun (($x)\<^sup>2 + ($y)\<^sup>2)\<^sub>e) \<le> 0"
-      sorry
+  have "\<P>(\<omega> in M. ereal 1 \<le> SdL_fdia ((SHP_test (x\<^sup>2 + y\<^sup>2 \<le> 1/3)\<^sub>e
+          ; SHP_assign [x \<leadsto> x/2]) ; example_SDE) ?f Z \<omega>) \<le> 1/3"
+  proof (rule diff[OF assms])
+    show "0 < (1::real)"
+      by simp
+    text_raw \<open>\DefineSnippet{SdL_example_subgoal_1}{\<close>
+    show "0 \<le> ?f"
+    text_raw \<open>}%EndSnippet\<close>
+      by (rule SdL_leqI) (simp add: SdL_fun.rep_eq zero_sdl.rep_eq)
+    fix \<omega>
+    text_raw \<open>\DefineSnippet{SdL_example_subgoal_2}{\<close>
+    show "(\<langle>SHP_test (x\<^sup>2 + y\<^sup>2 \<le> 1/3)\<^sub>e ; SHP_assign [x \<leadsto> x/2]\<rangle> ?f) Z \<omega>
+          \<le> ereal (1 * (1/3))"
+    text_raw \<open>}%EndSnippet\<close>
+      by (rule example_step)
+    text_raw \<open>\DefineSnippet{SdL_example_subgoal_3}{\<close>
+    show "H \<longrightarrow>\<^sub>S L (\<lambda>_. [x \<leadsto> - $x / 2, y \<leadsto> - $y / 2])
+                    (\<lambda>_ _ _. [x \<leadsto> - $y, y \<leadsto> $x]) ?f \<le> 0"
+    text_raw \<open>}%EndSnippet\<close>
+      sorry \<comment> \<open> needs a definition of the generator @{const L} (Phase 4) \<close>
   qed
+  then show ?thesis
+    unfolding SdL_system_def SHP_example_def
+    by (simp only: one_ereal_def[symmetric])
 qed
 
 end

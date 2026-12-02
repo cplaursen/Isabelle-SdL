@@ -25,7 +25,10 @@ are the pre-existing `L` computations in `SdL_example` and `temp_safe`.
   - Done: existing proofs went through unchanged; the abandoned `fdia_mono` attempt was removed (proved in 1.1).
   - Files: `SHP.thy`, `SdL.thy` (diamond range `ereal t ≤ stop`), `SdL_Platzer_Equiv.thy`.
   - `SHP_seq`: if `stop_α = ∞` then β never runs and the total is `∞`.
-- [ ] 0.2 `ereal`-valued formulas and sound axiom statements.
+- [x] 0.2 `ereal`-valued formulas and sound axiom statements.
+  - Done. `mon'` sits in its own `axiomatization`: its `topological_space` sort
+    otherwise spreads to every axiom in the block. The example now proves its
+    `α`-bound via a direct lemma `fdia_seq_discrete`; only the `L` subgoal is admitted.
   - Files: `SdL.thy`, `SdL_prob.thy`, `SdL_Platzer_Equiv.thy`, `SdL_example.thy`, `SdL_thermostat.thy`.
   - `sdl` = `'s ⇒ 'a ⇒ ereal`; drop the `real_vector`/`ring` instances in favour of
     `zero`, `one`, `plus`, `minus`, `uminus`, `times`, `scaleR` (`r *R f = ereal r * f`).
