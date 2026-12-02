@@ -1,11 +1,11 @@
 theory SHP
-  imports "Shallow_Expressions_Z.Shallow_Expressions_Z" "HOL-Library.Indicator_Function"
+  imports "Shallow_Expressions_Z.Shallow_Expressions_Z" "HOL-Library.Indicator_Function" "HOL-Library.Extended_Real"
 begin
 
 unbundle lattice_syntax
 
 text_raw\<open>\DefineSnippet{wb_SHP}{\<close>
-definition wb_SHP :: "('s \<Rightarrow> 'a \<Rightarrow> (real \<rightharpoonup> 's) \<times> real) \<Rightarrow> bool" where
+definition wb_SHP :: "('s \<Rightarrow> 'a \<Rightarrow> (real \<rightharpoonup> 's) \<times> ereal) \<Rightarrow> bool" where
 "wb_SHP \<alpha> \<equiv> \<forall>k \<omega>. snd (\<alpha> k \<omega>) \<ge> 0"
 text_raw\<open>}%EndSnippet\<close>
 
@@ -19,7 +19,7 @@ lemma wb_SHP_D:
   using assms unfolding wb_SHP_def by auto
 
 text_raw\<open>\DefineSnippet{typdef_shp}{\<close>
-typedef ('a, 's) shp = "{\<alpha> :: 's \<Rightarrow> 'a \<Rightarrow> ((real \<rightharpoonup> 's) \<times> real). wb_SHP \<alpha>}"
+typedef ('a, 's) shp = "{\<alpha> :: 's \<Rightarrow> 'a \<Rightarrow> ((real \<rightharpoonup> 's) \<times> ereal). wb_SHP \<alpha>}"
   morphisms dest_SHP mk_SHP
 
 text_raw \<open>}%EndSnippet\<close>
@@ -32,7 +32,7 @@ declare [[coercion dest_SHP]]
 lift_definition SHP_process :: "('a, 's) shp \<Rightarrow> 's \<Rightarrow> (real \<Rightarrow> 'a \<rightharpoonup> 's)" is
 "\<lambda>\<alpha> k. (\<lambda>t \<omega>. fst (\<alpha> k \<omega>) t)" .
 
-lift_definition SHP_time :: "('a, 's) shp \<Rightarrow> 's \<Rightarrow> ('a \<Rightarrow> real)" is
+lift_definition SHP_time :: "('a, 's) shp \<Rightarrow> 's \<Rightarrow> ('a \<Rightarrow> ereal)" is
 "\<lambda>\<alpha> k. (\<lambda>\<omega>. snd (\<alpha> k \<omega>))" .
 
 lemma SHP_time_nonneg[simp]: "SHP_time \<alpha> k \<omega> \<ge> 0"
@@ -96,12 +96,12 @@ text_raw \<open>}%EndSnippet\<close>
 text_raw \<open>\DefineSnippet{SHP_seq}{\<close>
 lift_definition SHP_seq :: "('a, 's) shp \<Rightarrow> ('a, 's) shp \<Rightarrow> ('a, 's) shp" (infixl "(;)" 65) is
 "\<lambda>\<alpha> \<beta>. (\<lambda>k \<omega>. let (proc_\<alpha>, stop_\<alpha>) = \<alpha> k \<omega>
-              in ((\<lambda>t. if t < stop_\<alpha>
+              in ((\<lambda>t. if ereal t < stop_\<alpha>
                     then proc_\<alpha> t
-                    else (case proc_\<alpha> stop_\<alpha> of
+                    else (case proc_\<alpha> (real_of_ereal stop_\<alpha>) of
                             None \<Rightarrow> None
-                          | Some k' \<Rightarrow> fst (\<beta> k' \<omega>) (t - stop_\<alpha>))),
-                  stop_\<alpha> + (case proc_\<alpha> stop_\<alpha> of
+                          | Some k' \<Rightarrow> fst (\<beta> k' \<omega>) (t - real_of_ereal stop_\<alpha>))),
+                  stop_\<alpha> + (case proc_\<alpha> (real_of_ereal stop_\<alpha>) of
                                 None \<Rightarrow> 0
                               | Some k' \<Rightarrow> snd (\<beta> k' \<omega>))))"
 text_raw \<open>}%EndSnippet\<close>
@@ -120,7 +120,7 @@ text_raw \<open>}%EndSnippet\<close>
 text_raw \<open>\DefineSnippet{SHP_star}{\<close>
 definition SHP_star :: "('a, 's) shp \<Rightarrow> ('a, 's) shp" where
 "SHP_star \<alpha> \<equiv> mk_SHP (\<lambda>k \<omega>. (\<lambda>t.
-              SHP_process (SHP_pow (LEAST x. snd (SHP_pow x \<alpha> k \<omega>) \<ge> t) \<alpha>) k t \<omega>,
+              SHP_process (SHP_pow (LEAST x. snd (SHP_pow x \<alpha> k \<omega>) \<ge> ereal t) \<alpha>) k t \<omega>,
               lim (\<lambda>n. SHP_time (SHP_pow n \<alpha>) k \<omega>)))"
 text_raw \<open>}%EndSnippet\<close>
 

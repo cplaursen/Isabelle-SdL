@@ -13,21 +13,21 @@ text \<open> Platzer's semantics acts on partial random states @{term "Z :: 'a \
 
 subsection \<open> Programs \<close>
 
-definition wb_SHP_Platzer :: "(('a \<rightharpoonup> 's) \<Rightarrow> ((real \<Rightarrow> 'a \<rightharpoonup> 's) \<times> ('a \<Rightarrow> real))) \<Rightarrow> bool" where
+definition wb_SHP_Platzer :: "(('a \<rightharpoonup> 's) \<Rightarrow> ((real \<Rightarrow> 'a \<rightharpoonup> 's) \<times> ('a \<Rightarrow> ereal))) \<Rightarrow> bool" where
 "wb_SHP_Platzer \<alpha> \<equiv> (\<forall>Z \<omega>. snd (\<alpha> Z) \<omega> \<ge> 0
            \<and> (Z \<omega> = None \<longrightarrow> (\<forall>t. fst (\<alpha> Z) t \<omega> = None) \<and> snd (\<alpha> Z) \<omega> = 0)
            \<and> (\<forall>t. fst (\<alpha> Z) t \<omega> = fst (\<alpha> (\<lambda>\<omega>' \<in> {\<omega>}. Z \<omega>')) t \<omega>)
            \<and> snd (\<alpha> Z) \<omega> = snd (\<alpha> (\<lambda>\<omega>' \<in> {\<omega>}. Z \<omega>')) \<omega>)"
 
 definition \<psi> :: "(('a \<Rightarrow> 'b option)
-    \<Rightarrow> (real \<Rightarrow> 'a \<Rightarrow> 'b option) \<times> ('a \<Rightarrow> real))
-   \<Rightarrow> 'b \<Rightarrow> 'a \<Rightarrow> (real \<Rightarrow> 'b option) \<times> real" where
+    \<Rightarrow> (real \<Rightarrow> 'a \<Rightarrow> 'b option) \<times> ('a \<Rightarrow> ereal))
+   \<Rightarrow> 'b \<Rightarrow> 'a \<Rightarrow> (real \<Rightarrow> 'b option) \<times> ereal" where
 "\<psi> \<alpha> k \<omega> \<equiv> let \<alpha>_val = \<alpha> (\<lambda>x \<in> {\<omega>}. Some k)
               in (\<lambda>t. (fst \<alpha>_val) t \<omega>, (snd \<alpha>_val) \<omega>)"
 
-definition \<phi> :: "('b \<Rightarrow> 'a \<Rightarrow> (real \<Rightarrow> 'b option) \<times> real)
+definition \<phi> :: "('b \<Rightarrow> 'a \<Rightarrow> (real \<Rightarrow> 'b option) \<times> ereal)
    \<Rightarrow> ('a \<Rightarrow> 'b option)
-      \<Rightarrow> (real \<Rightarrow> 'a \<Rightarrow> 'b option) \<times> ('a \<Rightarrow> real)" where
+      \<Rightarrow> (real \<Rightarrow> 'a \<Rightarrow> 'b option) \<times> ('a \<Rightarrow> ereal)" where
 "\<phi> \<alpha> Z \<equiv> let \<alpha>_val = (\<lambda>\<omega>. case Z \<omega> of Some k \<Rightarrow> \<alpha> k \<omega> | None \<Rightarrow> (\<lambda>_. None, 0))
                 in (\<lambda>t \<omega>. fst (\<alpha>_val \<omega>) t, \<lambda>\<omega>. snd (\<alpha>_val \<omega>))"
 
@@ -53,17 +53,17 @@ qed
 text \<open> Platzer's program operators, on raw functions. \<close>
 
 definition P_discrete :: "(('a \<rightharpoonup> 's) \<Rightarrow> ('a \<rightharpoonup> 's))
-    \<Rightarrow> ('a \<rightharpoonup> 's) \<Rightarrow> (real \<Rightarrow> 'a \<rightharpoonup> 's) \<times> ('a \<Rightarrow> real)" where
+    \<Rightarrow> ('a \<rightharpoonup> 's) \<Rightarrow> (real \<Rightarrow> 'a \<rightharpoonup> 's) \<times> ('a \<Rightarrow> ereal)" where
 "P_discrete f Z = (\<lambda>_ \<omega>. if Z \<omega> = None then None else f (restrict Z {\<omega>}) \<omega>, \<lambda>_. 0)"
 
-definition P_assign :: "'s subst \<Rightarrow> ('a \<rightharpoonup> 's) \<Rightarrow> (real \<Rightarrow> 'a \<rightharpoonup> 's) \<times> ('a \<Rightarrow> real)" where
+definition P_assign :: "'s subst \<Rightarrow> ('a \<rightharpoonup> 's) \<Rightarrow> (real \<Rightarrow> 'a \<rightharpoonup> 's) \<times> ('a \<Rightarrow> ereal)" where
 "P_assign \<sigma> = P_discrete (\<lambda>Z \<omega>. map_option \<sigma> (Z \<omega>))"
 
 definition P_rand_assign :: "('b \<Longrightarrow> 's) \<Rightarrow> ('a \<Rightarrow> 'b)
-    \<Rightarrow> ('a \<rightharpoonup> 's) \<Rightarrow> (real \<Rightarrow> 'a \<rightharpoonup> 's) \<times> ('a \<Rightarrow> real)" where
+    \<Rightarrow> ('a \<rightharpoonup> 's) \<Rightarrow> (real \<Rightarrow> 'a \<rightharpoonup> 's) \<times> ('a \<Rightarrow> ereal)" where
 "P_rand_assign l X = P_discrete (\<lambda>Z \<omega>. map_option (\<lambda>x. put\<^bsub>l\<^esub> x (X \<omega>)) (Z \<omega>))"
 
-definition P_test :: "('s \<Rightarrow> bool) \<Rightarrow> ('a \<rightharpoonup> 's) \<Rightarrow> (real \<Rightarrow> 'a \<rightharpoonup> 's) \<times> ('a \<Rightarrow> real)" where
+definition P_test :: "('s \<Rightarrow> bool) \<Rightarrow> ('a \<rightharpoonup> 's) \<Rightarrow> (real \<Rightarrow> 'a \<rightharpoonup> 's) \<times> ('a \<Rightarrow> ereal)" where
 "P_test H = P_discrete (\<lambda>Z \<omega>. Option.bind (Z \<omega>) (\<lambda>x. if H x then Some x else None))"
 
 definition P_oplus where
@@ -74,10 +74,11 @@ definition P_oplus where
 
 definition P_seq where
 "P_seq \<alpha> \<beta> Z = (let (proc_\<alpha>, stop_\<alpha>) = \<alpha> Z
-                  in (\<lambda>t \<omega>. if t < stop_\<alpha> \<omega>
+                  in (\<lambda>t \<omega>. if ereal t < stop_\<alpha> \<omega>
                               then proc_\<alpha> t \<omega>
-                              else fst (\<beta> (proc_\<alpha> (stop_\<alpha> \<omega>))) (t - stop_\<alpha> \<omega>) \<omega>,
-                      \<lambda>\<omega>. stop_\<alpha> \<omega> + snd (\<beta> (proc_\<alpha> (stop_\<alpha> \<omega>))) \<omega>))"
+                              else fst (\<beta> (proc_\<alpha> (real_of_ereal (stop_\<alpha> \<omega>))))
+                                     (t - real_of_ereal (stop_\<alpha> \<omega>)) \<omega>,
+                      \<lambda>\<omega>. stop_\<alpha> \<omega> + snd (\<beta> (proc_\<alpha> (real_of_ereal (stop_\<alpha> \<omega>)))) \<omega>))"
 
 definition P_cond where
 "P_cond b \<alpha> \<beta> Z = (\<lambda>t \<omega>. if map_option b (Z \<omega>) = Some True then fst (\<alpha> Z) t \<omega> else fst (\<beta> Z) t \<omega>,
@@ -144,7 +145,7 @@ definition P_iverson :: "('s \<Rightarrow> bool) \<Rightarrow> ('a \<rightharpoo
 "P_iverson H Z \<omega> = (if map_option H (Z \<omega>) = Some True then 1 else 0)"
 
 definition P_fdia where
-"P_fdia \<alpha> f Z \<omega> = (\<Squnion> {f (fst (\<alpha> Z) t) \<omega> | t. 0 \<le> t \<and> t \<le> snd (\<alpha> Z) \<omega>})"
+"P_fdia \<alpha> f Z \<omega> = (\<Squnion> {f (fst (\<alpha> Z) t) \<omega> | t. 0 \<le> t \<and> ereal t \<le> snd (\<alpha> Z) \<omega>})"
 
 text \<open> The order and the pointwise algebra correspond. \<close>
 
@@ -186,7 +187,7 @@ proof (intro ext)
   show "\<xi> (app_sdl (SdL_fdia \<alpha> f)) Z \<omega> = P_fdia (\<phi> (dest_SHP \<alpha>)) (\<xi> (app_sdl f)) Z \<omega>"
   proof (cases "Z \<omega>")
     case None
-    then have "{\<xi> (app_sdl f) (fst (\<phi> (dest_SHP \<alpha>) Z) t) \<omega> |t. 0 \<le> t \<and> t \<le> snd (\<phi> (dest_SHP \<alpha>) Z) \<omega>}
+    then have "{\<xi> (app_sdl f) (fst (\<phi> (dest_SHP \<alpha>) Z) t) \<omega> |t. 0 \<le> t \<and> ereal t \<le> snd (\<phi> (dest_SHP \<alpha>) Z) \<omega>}
                = {0}"
       by (auto simp: \<phi>_def \<xi>_def)
     with None show ?thesis

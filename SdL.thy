@@ -112,7 +112,7 @@ lemma SdL_imp_le_0 [intro]: "f \<le> 0 \<Longrightarrow> SdL_imp H f \<le> 0"
 text_raw \<open>\DefineSnippet{SdL_fdia}{\<close>
 lift_definition SdL_fdia :: "('a, 's) shp \<Rightarrow> ('a,'s) sdl \<Rightarrow> ('a, 's) sdl" is
   "\<lambda> \<alpha> f k \<omega>. (\<Squnion> {(case fst (\<alpha> k \<omega>) t of Some v \<Rightarrow> f v \<omega> | None \<Rightarrow> 0)
-                 | t. 0 \<le> t \<and> t \<le> snd (\<alpha> k \<omega>)})" .
+                 | t. 0 \<le> t \<and> ereal t \<le> snd (\<alpha> k \<omega>)})" .
 text_raw \<open>}%EndSnippet\<close>
 
 syntax "_fdia" :: "logic \<Rightarrow> logic \<Rightarrow> logic" ("\<langle>_\<rangle> _")
@@ -128,14 +128,6 @@ lemma fdia_discrete_app:
 lemma fdia_discrete:
   "SdL_fdia (discrete_SHP P) f = mk_sdl (\<lambda>k \<omega>. (case P k \<omega> of None \<Rightarrow> 0 | Some x \<Rightarrow> f x \<omega>))"
   by (simp add: app_sdl_inject[symmetric] mk_sdl_inverse fdia_discrete_app fun_eq_iff)
-
-lemma fdia_mono: "f \<le> g \<Longrightarrow> \<langle>\<alpha>\<rangle> f \<le> \<langle>\<alpha>\<rangle> g"
-  apply (rule SdL_leqI)
-  unfolding less_eq_sdl_def apply transfer
-  apply (rule cSup_mono)
-  using wb_SHP_D apply fastforce
-   defer
-  oops
 
   text_raw \<open>\DefineSnippet{SdL_axioms}{\<close>
 axiomatization where

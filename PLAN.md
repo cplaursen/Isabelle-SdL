@@ -21,7 +21,8 @@ Validation for every step: IC2 check (Isabelle2025-2, parent heap `SdL_Base`) of
 all theories in `ROOT`, then `ic2 query sorry`; the only admitted proofs allowed
 are the pre-existing `L` computations in `SdL_example` and `temp_safe`.
 
-- [ ] 0.1 `ereal` stop times.
+- [x] 0.1 `ereal` stop times.
+  - Done: existing proofs went through unchanged; the abandoned `fdia_mono` attempt was removed (proved in 1.1).
   - Files: `SHP.thy`, `SdL.thy` (diamond range `ereal t ≤ stop`), `SdL_Platzer_Equiv.thy`.
   - `SHP_seq`: if `stop_α = ∞` then β never runs and the total is `∞`.
 - [ ] 0.2 `ereal`-valued formulas and sound axiom statements.
