@@ -195,10 +195,95 @@ text \<open> A program \<^emph>\<open>starts\<close> if its process at time 0 is
 definition SHP_starts :: "('a, 's) shp \<Rightarrow> bool" where
 "SHP_starts \<alpha> \<longleftrightarrow> (\<forall>k \<omega>. SHP_process \<alpha> k 0 \<omega> = Some k)"
 
+lemma fdia_app: "\<langle>\<alpha>\<rangle> g k \<omega> = \<Squnion> {(case fst (dest_SHP \<alpha> k \<omega>) t of Some v \<Rightarrow> g v \<omega> | None \<Rightarrow> 0)
+                 | t. 0 \<le> t \<and> ereal t \<le> snd (dest_SHP \<alpha> k \<omega>)}"
+  by (simp add: SdL_fdia.rep_eq)
+
+lemma sup_sdl_app: "app_sdl ((f :: ('a, 'b) sdl) \<squnion> g) Z \<omega> = sup (f Z \<omega>) (g Z \<omega>)"
+  by (simp add: sup_sdl.rep_eq max_def sup_ereal_def)
+
+lemma seq: "\<langle>\<alpha> ; \<beta>\<rangle> f \<le> \<langle>\<alpha>\<rangle> (f \<squnion> \<langle>\<beta>\<rangle> f)"
+proof (rule SdL_leqI)
+  fix k \<omega>
+  obtain p s where ps: "dest_SHP \<alpha> k \<omega> = (p, s)" by (cases "dest_SHP \<alpha> k \<omega>")
+  have s0: "0 \<le> s"
+    using SHP_time_nonneg[of \<alpha> k \<omega>] ps by (simp add: SHP_time.rep_eq)
+  define G where "G = (\<lambda>v. sup (f v \<omega>) (\<langle>\<beta>\<rangle> f v \<omega>))"
+  define A where "A = {(case p t of Some v \<Rightarrow> G v | None \<Rightarrow> 0) | t. 0 \<le> t \<and> ereal t \<le> s}"
+  have rhs: "\<langle>\<alpha>\<rangle> (f \<squnion> \<langle>\<beta>\<rangle> f) k \<omega> = \<Squnion> A"
+    unfolding fdia_app[of \<alpha> _ k \<omega>] A_def G_def ps
+    by (simp only: sup_sdl_app fst_conv snd_conv)
+  have G_ge: "\<And>v. f v \<omega> \<le> G v" "\<And>v. \<langle>\<beta>\<rangle> f v \<omega> \<le> G v" by (simp_all add: G_def)
+  have Aup: "\<And>t. 0 \<le> t \<Longrightarrow> ereal t \<le> s \<Longrightarrow> (case p t of Some v \<Rightarrow> G v | None \<Rightarrow> 0) \<le> \<Squnion> A"
+    by (rule Sup_upper) (auto simp: A_def)
+  show "\<langle>\<alpha> ; \<beta>\<rangle> f k \<omega> \<le> \<langle>\<alpha>\<rangle> (f \<squnion> \<langle>\<beta>\<rangle> f) k \<omega>"
+    unfolding rhs fdia_app[of "\<alpha> ; \<beta>" _ k \<omega>] SHP_seq.rep_eq ps
+    apply (rule Sup_least)
+    apply (clarsimp simp: Let_def)
+    apply (intro conjI impI)
+    subgoal for t
+      apply (rule order_trans[OF _ Aup[of t]])
+        apply (auto split: option.splits intro: G_ge(1) less_imp_le)
+      done
+    subgoal for t
+    proof -
+      assume t0: "0 \<le> t" and tle: "ereal t \<le> s + (case p (real_of_ereal s) of None \<Rightarrow> 0 | Some k' \<Rightarrow> snd (dest_SHP \<beta> k' \<omega>))"
+        and ns: "\<not> ereal t < s"
+      define s' where "s' = real_of_ereal s"
+      have se: "s = ereal s'"
+        using ns s0 unfolding s'_def by (cases s) auto
+      have s't: "s' \<le> t" using ns se by simp
+      have s'0: "0 \<le> s'" using s0 se by simp
+      have Au: "(case p s' of Some v \<Rightarrow> G v | None \<Rightarrow> 0) \<le> \<Squnion> A"
+        by (rule Aup[OF s'0]) (simp add: se)
+      show "(case (case p s' of None \<Rightarrow> None | Some k' \<Rightarrow> fst (dest_SHP \<beta> k' \<omega>) (t - s')) of None \<Rightarrow> 0 | Some v \<Rightarrow> f v \<omega>) \<le> \<Squnion> A"
+        unfolding s'_def[symmetric]
+      proof (cases "p s'")
+        case None
+        then show ?thesis using Au by simp
+      next
+        case (Some k')
+        have "0 \<le> t - s'" using s't by simp
+        moreover have "ereal (t - s') \<le> snd (dest_SHP \<beta> k' \<omega>)"
+        proof -
+          have T0: "0 \<le> snd (dest_SHP \<beta> k' \<omega>)"
+            using SHP_time_nonneg[of \<beta> k' \<omega>] by (simp add: SHP_time.rep_eq)
+          have tle': "ereal t \<le> ereal s' + snd (dest_SHP \<beta> k' \<omega>)"
+            using tle Some se unfolding s'_def[symmetric] by simp
+          show ?thesis
+            using tle' T0 by (cases "snd (dest_SHP \<beta> k' \<omega>)") (auto simp: field_simps)
+        qed
+        ultimately have "(case fst (dest_SHP \<beta> k' \<omega>) (t - s') of Some v \<Rightarrow> f v \<omega> | None \<Rightarrow> 0) \<le> \<langle>\<beta>\<rangle> f k' \<omega>"
+          unfolding fdia_app[of \<beta> f k' \<omega>] by (intro Sup_upper) auto
+        also have "\<dots> \<le> G k'" by (rule G_ge)
+        also have "\<dots> \<le> \<Squnion> A" using Au Some by simp
+        finally show ?thesis using Some by (auto split: option.splits)
+      qed
+    qed
+    done
+qed
+
+lemma seq': "f \<le> \<langle>\<beta>\<rangle> f \<Longrightarrow> \<langle>\<alpha> ; \<beta>\<rangle> f \<le> \<langle>\<alpha>\<rangle> (\<langle>\<beta>\<rangle> f)"
+  by (rule order_trans[OF seq mon[OF sup_least[OF _ order_refl]]])
+
+lemma starts_fdia_ge: "SHP_starts \<beta> \<Longrightarrow> f \<le> \<langle>\<beta>\<rangle> f"
+proof (rule SdL_leqI)
+  fix k \<omega>
+  assume st: "SHP_starts \<beta>"
+  have T: "0 \<le> snd (dest_SHP \<beta> k \<omega>)"
+    using SHP_time_nonneg[of \<beta> k \<omega>] by (simp add: SHP_time.rep_eq)
+  have p0: "fst (dest_SHP \<beta> k \<omega>) 0 = Some k"
+    using st unfolding SHP_starts_def by (simp add: SHP_process.rep_eq)
+  show "f k \<omega> \<le> \<langle>\<beta>\<rangle> f k \<omega>"
+    unfolding fdia_app[of \<beta> f k \<omega>]
+    by (rule Sup_upper2[where u = "f k \<omega>"]) (use T p0 in \<open>auto simp: zero_ereal_def intro!: exI[of _ 0]\<close>)
+qed
+
+lemma seq_starts: "SHP_starts \<beta> \<Longrightarrow> \<langle>\<alpha> ; \<beta>\<rangle> f \<le> \<langle>\<alpha>\<rangle> (\<langle>\<beta>\<rangle> f)"
+  by (rule seq'[OF starts_fdia_ge])
+
 text_raw \<open>\DefineSnippet{SdL_axioms}{\<close>
 axiomatization where
-  seq: "\<langle>\<alpha> ; \<beta>\<rangle> f \<le> \<langle>\<alpha>\<rangle> (f \<squnion> \<langle>\<beta>\<rangle> f)" and
-  seq': "f \<le> \<langle>\<beta>\<rangle> f \<Longrightarrow>  \<langle>\<alpha> ; \<beta>\<rangle> f \<le> \<langle>\<alpha>\<rangle> (\<langle>\<beta>\<rangle> f)" and
   ind: "0 \<le> g \<Longrightarrow> (\<langle>\<alpha>\<rangle> g) \<le> g \<Longrightarrow> (\<langle>SHP_star \<alpha>\<rangle> g) \<le> g" and
   SDE_starts: "SHP_starts (SDE b \<sigma> H)"
 

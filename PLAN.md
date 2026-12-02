@@ -39,7 +39,8 @@ are the pre-existing `L` computations in `SdL_example` and `temp_safe`.
     disappear (measurability returns in Phase 2).
 - [x] 1.1 Prove `pos`, `mon`, `fdia_mono`, `scale`.
   - Done (`mon` subsumes `fdia_mono`): `Sup_mono`; the t = 0 element; `Sup_ereal_mult_left'`.
-- [ ] 1.2 Prove `seq` (split time at `stop_α`); derive `seq'`, `starts_fdia_ge`, `seq_starts`.
+- [x] 1.2 Prove `seq` (split time at `stop_α`); derive `seq'`, `starts_fdia_ge`, `seq_starts`.
+  - Done: case split on `ereal t < stop_α`; the β part is bounded via the α-element at `stop_α`.
 - [ ] 1.3 Correct `SHP_star`.
   - Process at `t`: `α^n` at `t` for the least `n` with `t ≤ τ(α^n)`, else `None`;
     stop time `⨆n. τ(α^n)`. Prove well-formedness, `⟨α^n⟩ g ≤ g` by induction, and
