@@ -2,7 +2,7 @@ theory SdL_thermostat
   imports SdL_prob
 begin
 
-lit_vars
+declare [[literal_variables]]
 
 datatype thermostat_state = On | Off
 
@@ -33,9 +33,9 @@ definition "Off_SDE \<equiv> SDE
 definition "update_state \<equiv> SHP_cond (temp \<le> 20)\<^sub>e (SHP_assign [state \<leadsto> On]) (SHP_assign [state \<leadsto> Off])"
 
 definition system :: "('a, 'st) shp" where
-"system \<equiv> SHP_assign [temp \<leadsto> 20] ;;
+"system \<equiv> SHP_assign [temp \<leadsto> 20] ;
    SHP_star (
-      update_state ;;
+      update_state ;
       SHP_cond (state = On)\<^sub>e
            On_SDE
            Off_SDE

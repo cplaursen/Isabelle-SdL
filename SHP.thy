@@ -96,12 +96,14 @@ text_raw \<open>}%EndSnippet\<close>
 text_raw \<open>\DefineSnippet{SHP_seq}{\<close>
 lift_definition SHP_seq :: "('a, 's) shp \<Rightarrow> ('a, 's) shp \<Rightarrow> ('a, 's) shp" (infixl "(;)" 65) is
 "\<lambda>\<alpha> \<beta>. (\<lambda>k \<omega>. let (proc_\<alpha>, stop_\<alpha>) = \<alpha> k \<omega>
-              in (case proc_\<alpha> stop_\<alpha> of
-                None \<Rightarrow> (\<lambda>t. None, stop_\<alpha>)
-              | Some k' \<Rightarrow> ((\<lambda>t. if t < stop_\<alpha>
+              in ((\<lambda>t. if t < stop_\<alpha>
                     then proc_\<alpha> t
-                    else fst (\<beta> k' \<omega>) (t - stop_\<alpha>)),
-                stop_\<alpha> + snd (\<beta> k' \<omega>))))"
+                    else (case proc_\<alpha> stop_\<alpha> of
+                            None \<Rightarrow> None
+                          | Some k' \<Rightarrow> fst (\<beta> k' \<omega>) (t - stop_\<alpha>))),
+                  stop_\<alpha> + (case proc_\<alpha> stop_\<alpha> of
+                                None \<Rightarrow> 0
+                              | Some k' \<Rightarrow> snd (\<beta> k' \<omega>))))"
 text_raw \<open>}%EndSnippet\<close>
   by (simp add: case_prod_beta wb_SHP_def split: option.splits)
 
