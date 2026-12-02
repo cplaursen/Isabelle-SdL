@@ -117,12 +117,33 @@ primrec SHP_pow :: "nat \<Rightarrow> ('a, 's) shp \<Rightarrow> ('a, 's) shp" w
 "SHP_pow (Suc n) \<alpha> = \<alpha> ; (SHP_pow n \<alpha>)"
 text_raw \<open>}%EndSnippet\<close>
 
+text \<open> Iteration. At time @{term t}, @{term "SHP_star \<alpha>"} follows the least power of
+  @{term \<alpha>} whose stop time reaches @{term t}; past every such power (a Zeno limit)
+  it is undefined. Its stop time is the supremum of the powers' stop times, which is
+  @{term \<infinity>} for a loop that runs forever. \<close>
+
 text_raw \<open>\DefineSnippet{SHP_star}{\<close>
 definition SHP_star :: "('a, 's) shp \<Rightarrow> ('a, 's) shp" where
-"SHP_star \<alpha> \<equiv> mk_SHP (\<lambda>k \<omega>. (\<lambda>t.
-              SHP_process (SHP_pow (LEAST x. snd (SHP_pow x \<alpha> k \<omega>) \<ge> ereal t) \<alpha>) k t \<omega>,
-              lim (\<lambda>n. SHP_time (SHP_pow n \<alpha>) k \<omega>)))"
+"SHP_star \<alpha> \<equiv> mk_SHP (\<lambda>k \<omega>.
+   (\<lambda>t. if \<exists>n. ereal t \<le> SHP_time (SHP_pow n \<alpha>) k \<omega>
+         then SHP_process (SHP_pow (LEAST n. ereal t \<le> SHP_time (SHP_pow n \<alpha>) k \<omega>) \<alpha>) k t \<omega>
+         else None,
+    \<Squnion>n. SHP_time (SHP_pow n \<alpha>) k \<omega>))"
 text_raw \<open>}%EndSnippet\<close>
+
+lemma SHP_star_rep:
+  "dest_SHP (SHP_star \<alpha>) = (\<lambda>k \<omega>.
+   (\<lambda>t. if \<exists>n. ereal t \<le> SHP_time (SHP_pow n \<alpha>) k \<omega>
+         then SHP_process (SHP_pow (LEAST n. ereal t \<le> SHP_time (SHP_pow n \<alpha>) k \<omega>) \<alpha>) k t \<omega>
+         else None,
+    \<Squnion>n. SHP_time (SHP_pow n \<alpha>) k \<omega>))"
+  unfolding SHP_star_def
+proof (rule mk_SHP_inverse, simp, rule wb_SHP_I, simp)
+  fix k \<omega>
+  have "0 \<le> SHP_time (SHP_pow 0 \<alpha>) k \<omega>" by simp
+  also have "\<dots> \<le> (\<Squnion>n. SHP_time (SHP_pow n \<alpha>) k \<omega>)" by (rule SUP_upper) simp
+  finally show "0 \<le> (\<Squnion>n. SHP_time (SHP_pow n \<alpha>) k \<omega>)" .
+qed
 
 type_synonym ('a, 's) SDE = "(real \<Rightarrow> 's subst) \<Rightarrow> (real \<Rightarrow> 'a \<Rightarrow> 's \<Rightarrow> 's \<Rightarrow> 's) \<Rightarrow> ('s \<Rightarrow> bool) \<Rightarrow> ('a, 's) shp"
 

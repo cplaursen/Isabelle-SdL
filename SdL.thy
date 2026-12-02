@@ -282,9 +282,63 @@ qed
 lemma seq_starts: "SHP_starts \<beta> \<Longrightarrow> \<langle>\<alpha> ; \<beta>\<rangle> f \<le> \<langle>\<alpha>\<rangle> (\<langle>\<beta>\<rangle> f)"
   by (rule seq'[OF starts_fdia_ge])
 
+lemma fdia_pow: "\<langle>\<alpha>\<rangle> g \<le> g \<Longrightarrow> \<langle>SHP_pow n \<alpha>\<rangle> g \<le> g"
+proof (induction n)
+  case 0
+  show ?case
+    by (rule SdL_leqI) (simp add: SHP_test_def fdia_discrete_app)
+next
+  case (Suc n)
+  have "\<langle>\<alpha> ; SHP_pow n \<alpha>\<rangle> g \<le> \<langle>\<alpha>\<rangle> (g \<squnion> \<langle>SHP_pow n \<alpha>\<rangle> g)" by (rule seq)
+  also have "\<dots> \<le> \<langle>\<alpha>\<rangle> g" by (rule mon) (use Suc in \<open>simp add: sup_least\<close>)
+  also have "\<dots> \<le> g" by fact
+  finally show ?case by simp
+qed
+
+text \<open> The premise @{term "0 \<le> g"} covers a Zeno limit, where the loop is undefined. \<close>
+
+lemma ind: "0 \<le> g \<Longrightarrow> \<langle>\<alpha>\<rangle> g \<le> g \<Longrightarrow> \<langle>SHP_star \<alpha>\<rangle> g \<le> g"
+proof (rule SdL_leqI)
+  fix k \<omega>
+  assume g0: "0 \<le> g" and step: "\<langle>\<alpha>\<rangle> g \<le> g"
+  have g0': "0 \<le> g k \<omega>" using g0 by (simp add: less_eq_sdl.rep_eq le_fun_def zero_sdl.rep_eq)
+  have gp: "\<And>m. \<langle>SHP_pow m \<alpha>\<rangle> g k \<omega> \<le> g k \<omega>"
+  proof -
+    fix m
+    have "\<langle>SHP_pow m \<alpha>\<rangle> g \<le> g" by (rule fdia_pow[OF step])
+    then show "\<langle>SHP_pow m \<alpha>\<rangle> g k \<omega> \<le> g k \<omega>" by (simp add: less_eq_sdl.rep_eq le_fun_def)
+  qed
+  have key: "\<And>tt :: real. 0 \<le> tt \<Longrightarrow> (case (if \<exists>n. ereal tt \<le> SHP_time (SHP_pow n \<alpha>) k \<omega>
+          then SHP_process (SHP_pow (LEAST n. ereal tt \<le> SHP_time (SHP_pow n \<alpha>) k \<omega>) \<alpha>) k tt \<omega> else None)
+          of None \<Rightarrow> 0 | Some v \<Rightarrow> g v \<omega>) \<le> g k \<omega>"
+  proof -
+    fix tt :: real assume t0: "0 \<le> tt"
+    show "(case (if \<exists>n. ereal tt \<le> SHP_time (SHP_pow n \<alpha>) k \<omega>
+          then SHP_process (SHP_pow (LEAST n. ereal tt \<le> SHP_time (SHP_pow n \<alpha>) k \<omega>) \<alpha>) k tt \<omega> else None)
+          of None \<Rightarrow> 0 | Some v \<Rightarrow> g v \<omega>) \<le> g k \<omega>"
+    proof (cases "\<exists>n. ereal tt \<le> SHP_time (SHP_pow n \<alpha>) k \<omega>")
+      case True
+      define n0 where "n0 = (LEAST n. ereal tt \<le> SHP_time (SHP_pow n \<alpha>) k \<omega>)"
+      have n0: "ereal tt \<le> SHP_time (SHP_pow n0 \<alpha>) k \<omega>"
+        unfolding n0_def using True by (rule LeastI_ex)
+      have "(case SHP_process (SHP_pow n0 \<alpha>) k tt \<omega> of None \<Rightarrow> 0 | Some v \<Rightarrow> g v \<omega>) \<le> \<langle>SHP_pow n0 \<alpha>\<rangle> g k \<omega>"
+        unfolding fdia_app[of "SHP_pow n0 \<alpha>" g k \<omega>]
+        using t0 n0 by (intro Sup_upper CollectI exI[of _ tt] conjI) (simp_all add: SHP_process.rep_eq SHP_time.rep_eq)
+      also have "\<dots> \<le> g k \<omega>" by (rule gp)
+      finally show ?thesis using True unfolding n0_def[symmetric] by simp
+    next
+      case False
+      then show ?thesis using g0' by simp
+    qed
+  qed
+  show "\<langle>SHP_star \<alpha>\<rangle> g k \<omega> \<le> g k \<omega>"
+    unfolding fdia_app[of "SHP_star \<alpha>" g k \<omega>] SHP_star_rep
+    apply (simp only: fst_conv snd_conv)
+    by (rule Sup_least) (blast intro: key)
+qed
+
 text_raw \<open>\DefineSnippet{SdL_axioms}{\<close>
 axiomatization where
-  ind: "0 \<le> g \<Longrightarrow> (\<langle>\<alpha>\<rangle> g) \<le> g \<Longrightarrow> (\<langle>SHP_star \<alpha>\<rangle> g) \<le> g" and
   SDE_starts: "SHP_starts (SDE b \<sigma> H)"
 
 text \<open> Separate block: its @{class topological_space} sort constraint must not

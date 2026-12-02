@@ -84,6 +84,16 @@ definition P_cond where
 "P_cond b \<alpha> \<beta> Z = (\<lambda>t \<omega>. if map_option b (Z \<omega>) = Some True then fst (\<alpha> Z) t \<omega> else fst (\<beta> Z) t \<omega>,
                     \<lambda>\<omega>. if map_option b (Z \<omega>) = Some True then snd (\<alpha> Z) \<omega> else snd (\<beta> Z) \<omega>)"
 
+primrec P_pow where
+"P_pow 0 \<alpha> = P_test (\<lambda>_. True)" |
+"P_pow (Suc n) \<alpha> = P_seq \<alpha> (P_pow n \<alpha>)"
+
+definition P_star where
+"P_star \<alpha> Z = (\<lambda>t \<omega>. if \<exists>n. ereal t \<le> snd (P_pow n \<alpha> Z) \<omega>
+                          then fst (P_pow (LEAST n. ereal t \<le> snd (P_pow n \<alpha> Z) \<omega>) \<alpha> Z) t \<omega>
+                          else None,
+                  \<lambda>\<omega>. \<Squnion>n. snd (P_pow n \<alpha> Z) \<omega>)"
+
 text \<open> The operators of \<^verbatim>\<open>SHP\<close> commute with @{const \<phi>}. \<close>
 
 lemma \<phi>_discrete_SHP:
@@ -114,6 +124,17 @@ lemma \<phi>_seq:
 lemma \<phi>_cond:
   "\<phi> (dest_SHP (SHP_cond b \<alpha> \<beta>)) = P_cond b (\<phi> (dest_SHP \<alpha>)) (\<phi> (dest_SHP \<beta>))"
   by (auto simp: \<phi>_def P_cond_def SHP_cond.rep_eq split: option.split intro!: ext)
+
+lemma \<phi>_pow:
+  "\<phi> (dest_SHP (SHP_pow n \<alpha>)) = P_pow n (\<phi> (dest_SHP \<alpha>))"
+  by (induction n) (simp_all add: \<phi>_test \<phi>_seq)
+
+lemma \<phi>_star:
+  "\<phi> (dest_SHP (SHP_star \<alpha>)) = P_star (\<phi> (dest_SHP \<alpha>))"
+  unfolding P_star_def \<phi>_pow[symmetric] SHP_star_rep
+  apply (rule ext)
+  apply (simp add: \<phi>_def fun_eq_iff SHP_time.rep_eq SHP_process.rep_eq split: option.splits)
+  done
 
 subsection \<open> Formulas \<close>
 

@@ -41,11 +41,14 @@ are the pre-existing `L` computations in `SdL_example` and `temp_safe`.
   - Done (`mon` subsumes `fdia_mono`): `Sup_mono`; the t = 0 element; `Sup_ereal_mult_left'`.
 - [x] 1.2 Prove `seq` (split time at `stop_α`); derive `seq'`, `starts_fdia_ge`, `seq_starts`.
   - Done: case split on `ereal t < stop_α`; the β part is bounded via the α-element at `stop_α`.
-- [ ] 1.3 Correct `SHP_star`.
+- [x] 1.3 Correct `SHP_star`.
   - Process at `t`: `α^n` at `t` for the least `n` with `t ≤ τ(α^n)`, else `None`;
     stop time `⨆n. τ(α^n)`. Prove well-formedness, `⟨α^n⟩ g ≤ g` by induction, and
     `ind` (with `0 ≤ g`, needed at a Zeno limit). Add `P_star` and its commutation
     lemma to `SdL_Platzer_Equiv`.
+  - Done: `SHP_star_rep` via `mk_SHP_inverse`; `ind` takes the least power reaching t
+    (`LeastI_ex`) and `fdia_pow`. Phase 1 milestone reached: the only remaining
+    axioms are `SDE_starts`, `mon'` (SDE semantics, Phase 3), `distr` and `diff`.
 
 ## Phase 0: make the statements sound
 
