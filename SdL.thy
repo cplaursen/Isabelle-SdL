@@ -129,6 +129,66 @@ lemma fdia_discrete:
   "SdL_fdia (discrete_SHP P) f = mk_sdl (\<lambda>k \<omega>. (case P k \<omega> of None \<Rightarrow> 0 | Some x \<Rightarrow> f x \<omega>))"
   by (simp add: app_sdl_inject[symmetric] mk_sdl_inverse fdia_discrete_app fun_eq_iff)
 
+subsection \<open> Pathwise rules \<close>
+
+lemma mon: "f \<le> g \<Longrightarrow> \<langle>\<alpha>\<rangle> f \<le> \<langle>\<alpha>\<rangle> g"
+proof (rule SdL_leqI)
+  fix k \<omega>
+  assume fg: "f \<le> g"
+  have fg': "\<And>v w. f v w \<le> g v w"
+    using fg by (simp add: less_eq_sdl.rep_eq le_fun_def)
+  show "\<langle>\<alpha>\<rangle> f k \<omega> \<le> \<langle>\<alpha>\<rangle> g k \<omega>"
+    unfolding SdL_fdia.rep_eq
+  proof (rule Sup_mono)
+    fix x assume "x \<in> {(case fst (\<alpha> k \<omega>) t of Some v \<Rightarrow> f v \<omega> | None \<Rightarrow> 0) | t. 0 \<le> t \<and> ereal t \<le> snd (\<alpha> k \<omega>)}"
+    then obtain t where t: "0 \<le> t" "ereal t \<le> snd (\<alpha> k \<omega>)"
+      and x: "x = (case fst (\<alpha> k \<omega>) t of Some v \<Rightarrow> f v \<omega> | None \<Rightarrow> 0)" by blast
+    show "\<exists>y\<in>{(case fst (\<alpha> k \<omega>) t of Some v \<Rightarrow> g v \<omega> | None \<Rightarrow> 0) | t. 0 \<le> t \<and> ereal t \<le> snd (\<alpha> k \<omega>)}. x \<le> y"
+    proof (rule bexI[of _ "case fst (\<alpha> k \<omega>) t of Some v \<Rightarrow> g v \<omega> | None \<Rightarrow> 0"])
+      show "x \<le> (case fst (\<alpha> k \<omega>) t of Some v \<Rightarrow> g v \<omega> | None \<Rightarrow> 0)"
+        using x fg' by (auto split: option.splits)
+      show "(case fst (\<alpha> k \<omega>) t of Some v \<Rightarrow> g v \<omega> | None \<Rightarrow> 0) \<in> {(case fst (\<alpha> k \<omega>) t of Some v \<Rightarrow> g v \<omega> | None \<Rightarrow> 0) | t. 0 \<le> t \<and> ereal t \<le> snd (\<alpha> k \<omega>)}"
+        using t by blast
+    qed
+  qed
+qed
+
+lemma pos: "0 \<le> f \<Longrightarrow> 0 \<le> \<langle>\<alpha>\<rangle> f"
+proof (rule SdL_leqI)
+  fix k \<omega>
+  assume f0: "0 \<le> f"
+  have f0': "\<And>v w. 0 \<le> f v w"
+    using f0 by (simp add: less_eq_sdl.rep_eq le_fun_def zero_sdl.rep_eq)
+  have T: "0 \<le> snd ((\<alpha> :: ('a,'b) shp) k \<omega>)"
+    using SHP_time_nonneg[of \<alpha> k \<omega>] by (simp add: SHP_time.rep_eq)
+  show "(0 :: ('a,'b) sdl) k \<omega> \<le> \<langle>\<alpha>\<rangle> f k \<omega>"
+    unfolding SdL_fdia.rep_eq zero_sdl.rep_eq
+  proof (rule Sup_upper2)
+    show "(case fst (\<alpha> k \<omega>) 0 of Some v \<Rightarrow> f v \<omega> | None \<Rightarrow> 0) \<in> {(case fst (\<alpha> k \<omega>) t of Some v \<Rightarrow> f v \<omega> | None \<Rightarrow> 0) | t. 0 \<le> t \<and> ereal t \<le> snd (\<alpha> k \<omega>)}"
+      using T by (intro CollectI exI[of _ 0] conjI refl) (simp_all add: zero_ereal_def)
+    show "0 \<le> (case fst (\<alpha> k \<omega>) 0 of Some v \<Rightarrow> f v \<omega> | None \<Rightarrow> 0)"
+      using f0' by (auto split: option.splits)
+  qed
+qed
+
+lemma scale: "0 \<le> s \<Longrightarrow> \<langle>\<alpha>\<rangle> (s *\<^sub>R f) = s *\<^sub>R \<langle>\<alpha>\<rangle> f"
+proof (rule app_sdl_inject[THEN iffD1], intro ext)
+  fix k \<omega>
+  assume s: "0 \<le> s"
+  have T: "0 \<le> snd ((\<alpha> :: ('a,'b) shp) k \<omega>)"
+    using SHP_time_nonneg[of \<alpha> k \<omega>] by (simp add: SHP_time.rep_eq)
+  have eq: "{(case fst (\<alpha> k \<omega>) t of Some v \<Rightarrow> ereal s * f v \<omega> | None \<Rightarrow> 0) | t. 0 \<le> t \<and> ereal t \<le> snd (\<alpha> k \<omega>)}
+      = (*) (ereal s) ` {(case fst (\<alpha> k \<omega>) t of Some v \<Rightarrow> f v \<omega> | None \<Rightarrow> 0) | t. 0 \<le> t \<and> ereal t \<le> snd (\<alpha> k \<omega>)}"
+    unfolding setcompr_eq_image image_image
+    by (rule image_cong[OF refl]) (auto split: option.splits)
+  have ne: "{(case fst (\<alpha> k \<omega>) t of Some v \<Rightarrow> f v \<omega> | None \<Rightarrow> 0) | t. 0 \<le> t \<and> ereal t \<le> snd (\<alpha> k \<omega>)} \<noteq> {}"
+    using T by (auto intro: exI[of _ 0] simp: zero_ereal_def)
+  show "\<langle>\<alpha>\<rangle> (s *\<^sub>R f) k \<omega> = (s *\<^sub>R \<langle>\<alpha>\<rangle> f) k \<omega>"
+    unfolding SdL_fdia.rep_eq scaleR_sdl.rep_eq
+    apply (subst eq)
+    using Sup_ereal_mult_left'[OF ne s, of id] s by (simp add: image_image)
+qed
+
 text \<open> A program \<^emph>\<open>starts\<close> if its process at time 0 is its initial state.
   SDEs start; assignments and failing tests do not. \<close>
 
@@ -139,9 +199,6 @@ text_raw \<open>\DefineSnippet{SdL_axioms}{\<close>
 axiomatization where
   seq: "\<langle>\<alpha> ; \<beta>\<rangle> f \<le> \<langle>\<alpha>\<rangle> (f \<squnion> \<langle>\<beta>\<rangle> f)" and
   seq': "f \<le> \<langle>\<beta>\<rangle> f \<Longrightarrow>  \<langle>\<alpha> ; \<beta>\<rangle> f \<le> \<langle>\<alpha>\<rangle> (\<langle>\<beta>\<rangle> f)" and
-  scale: "0 \<le> s \<Longrightarrow> \<langle>\<alpha>\<rangle> (s *\<^sub>R f) = s *\<^sub>R \<langle>\<alpha>\<rangle> f" and
-  pos: "0 \<le> f \<Longrightarrow> 0 \<le> \<langle>\<alpha>\<rangle> f" and
-  mon: "f \<le> g \<Longrightarrow> \<langle>\<alpha>\<rangle> f \<le> \<langle>\<alpha>\<rangle> g" and
   ind: "0 \<le> g \<Longrightarrow> (\<langle>\<alpha>\<rangle> g) \<le> g \<Longrightarrow> (\<langle>SHP_star \<alpha>\<rangle> g) \<le> g" and
   SDE_starts: "SHP_starts (SDE b \<sigma> H)"
 
