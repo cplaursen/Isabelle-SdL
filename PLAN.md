@@ -106,7 +106,8 @@ program, a formula and a fixed initial state `k`, proved per construct.
     into `option_measure S`), `shp_rcont α f`. Bridge lemma
     `fdia_borel_measurable`: these three and `k ∈ space S` make `ω ↦ ⟨α⟩ f k ω`
     measurable. The filtration and Brownian motion join in Phase 3.
-- [ ] 2.4a Closure for discrete programs and conditionals.
+- [x] 2.4a Closure for discrete programs and conditionals.
+  - Done (`borel` needs an explicit `real measure` type in the joint statements).
   - `shp_measurable` for `discrete_SHP`, assignment, random assignment, test,
     `SHP_cond` (given measurable maps / guard sets); `shp_rcont` is vacuous for
     discrete programs (stop time 0) and inherited by `SHP_cond`.

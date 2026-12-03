@@ -179,4 +179,100 @@ qed
 
 end
 
+subsection \<open> Closure of measurability and right-continuity \<close>
+
+lemma shp_rcont_discrete: "shp_rcont (discrete_SHP P) f"
+  unfolding shp_rcont_def by simp
+
+lemma shp_rcont_assign: "shp_rcont (SHP_assign \<sigma>) f"
+  unfolding shp_rcont_def by simp
+
+lemma shp_rcont_rand_assign: "shp_rcont (SHP_rand_assign l X) f"
+  unfolding shp_rcont_def by simp
+
+lemma shp_rcont_test: "shp_rcont (SHP_test H) f"
+  unfolding shp_rcont_def SHP_test_def by simp
+
+lemma shp_rcont_cond: "shp_rcont \<alpha> f \<Longrightarrow> shp_rcont \<beta> f \<Longrightarrow> shp_rcont (SHP_cond b \<alpha> \<beta>) f"
+  unfolding shp_rcont_def by (simp add: SHP_cond.rep_eq SHP_process_def SHP_time_def fdia_val_def)
+
+context sdl_space
+begin
+
+lemma shp_measurable_discrete:
+  "(\<lambda>(k, \<omega>). P k \<omega>) \<in> S \<Otimes>\<^sub>M M \<rightarrow>\<^sub>M option_measure S \<Longrightarrow> shp_measurable (discrete_SHP P)"
+  unfolding shp_measurable_def
+proof (intro conjI)
+  assume P: "(\<lambda>(k, \<omega>). P k \<omega>) \<in> S \<Otimes>\<^sub>M M \<rightarrow>\<^sub>M option_measure S"
+  show "(\<lambda>(k, \<omega>). SHP_time (discrete_SHP P) k \<omega>) \<in> borel_measurable (S \<Otimes>\<^sub>M M)"
+    by simp
+  have "(\<lambda>(k, \<omega>). P k \<omega>) \<circ> snd \<in> borel \<Otimes>\<^sub>M (S \<Otimes>\<^sub>M M) \<rightarrow>\<^sub>M option_measure S"
+    by (rule measurable_comp[OF measurable_snd P])
+  then show "(\<lambda>(t, (k, \<omega>)). SHP_process (discrete_SHP P) k t \<omega>) \<in> borel \<Otimes>\<^sub>M (S \<Otimes>\<^sub>M M) \<rightarrow>\<^sub>M option_measure S"
+    by (simp add: comp_def split_def)
+qed
+
+lemma shp_measurable_assign: "\<sigma> \<in> S \<rightarrow>\<^sub>M S \<Longrightarrow> shp_measurable (SHP_assign \<sigma>)"
+  unfolding SHP_assign_def
+  by (rule shp_measurable_discrete) (simp add: split_def measurable_compose[OF _ measurable_Some_option_measure] measurable_compose[OF measurable_fst])
+
+lemma shp_measurable_rand_assign:
+  "(\<lambda>(k, \<omega>). put\<^bsub>l\<^esub> k (X \<omega>)) \<in> S \<Otimes>\<^sub>M M \<rightarrow>\<^sub>M S \<Longrightarrow> shp_measurable (SHP_rand_assign l X)"
+  unfolding SHP_rand_assign_def
+  by (rule shp_measurable_discrete) (simp add: split_def measurable_compose[OF _ measurable_Some_option_measure])
+
+lemma shp_measurable_test: "{k \<in> space S. H k} \<in> sets S \<Longrightarrow> shp_measurable (SHP_test H)"
+  unfolding SHP_test_def
+  by (rule shp_measurable_discrete) (simp add: split_def)
+
+lemma shp_measurable_cond:
+  "{k \<in> space S. b k} \<in> sets S \<Longrightarrow> shp_measurable \<alpha> \<Longrightarrow> shp_measurable \<beta> \<Longrightarrow> shp_measurable (SHP_cond b \<alpha> \<beta>)"
+  unfolding shp_measurable_def
+proof (intro conjI)
+  assume G: "{k \<in> space S. b k} \<in> sets S"
+    and A: "(\<lambda>(k, \<omega>). SHP_time \<alpha> k \<omega>) \<in> borel_measurable (S \<Otimes>\<^sub>M M) \<and>
+            (\<lambda>(t, (k, \<omega>)). SHP_process \<alpha> k t \<omega>) \<in> borel \<Otimes>\<^sub>M (S \<Otimes>\<^sub>M M) \<rightarrow>\<^sub>M option_measure S"
+    and B: "(\<lambda>(k, \<omega>). SHP_time \<beta> k \<omega>) \<in> borel_measurable (S \<Otimes>\<^sub>M M) \<and>
+            (\<lambda>(t, (k, \<omega>)). SHP_process \<beta> k t \<omega>) \<in> borel \<Otimes>\<^sub>M (S \<Otimes>\<^sub>M M) \<rightarrow>\<^sub>M option_measure S"
+  have g1: "{x \<in> space (S \<Otimes>\<^sub>M M). b (fst x)} \<in> sets (S \<Otimes>\<^sub>M M)"
+  proof -
+    have "(fst :: 's \<times> 'a \<Rightarrow> 's) \<in> S \<Otimes>\<^sub>M M \<rightarrow>\<^sub>M S" by simp
+    from measurable_sets[OF this G] show ?thesis
+      by (rule back_subst) (auto simp: space_pair_measure)
+  qed
+  have g2: "{x \<in> space ((borel :: real measure) \<Otimes>\<^sub>M (S \<Otimes>\<^sub>M M)). b (fst (snd x))} \<in> sets ((borel :: real measure) \<Otimes>\<^sub>M (S \<Otimes>\<^sub>M M))"
+  proof -
+    have "(fst \<circ> snd :: real \<times> ('s \<times> 'a) \<Rightarrow> 's) \<in> borel \<Otimes>\<^sub>M (S \<Otimes>\<^sub>M M) \<rightarrow>\<^sub>M S"
+      by (rule measurable_comp[OF measurable_snd measurable_fst])
+    from measurable_sets[OF this G]
+    have h1: "((fst \<circ> snd) :: real \<times> ('s \<times> 'a) \<Rightarrow> 's) -` {k \<in> space S. b k} \<inter> space (borel \<Otimes>\<^sub>M (S \<Otimes>\<^sub>M M)) \<in> sets (borel \<Otimes>\<^sub>M (S \<Otimes>\<^sub>M M))" .
+    have h2: "((fst \<circ> snd) :: real \<times> ('s \<times> 'a) \<Rightarrow> 's) -` {k \<in> space S. b k} \<inter> space (borel \<Otimes>\<^sub>M (S \<Otimes>\<^sub>M M))
+      = {x \<in> space (borel \<Otimes>\<^sub>M (S \<Otimes>\<^sub>M M)). b (fst (snd x))}"
+      by (auto simp: space_pair_measure comp_def)
+    show ?thesis using h1 unfolding h2 .
+  qed
+  show "(\<lambda>(k, \<omega>). SHP_time (SHP_cond b \<alpha> \<beta>) k \<omega>) \<in> borel_measurable (S \<Otimes>\<^sub>M M)"
+  proof -
+    have h: "(\<lambda>x. if b (fst x) then (case x of (k, \<omega>) \<Rightarrow> SHP_time \<alpha> k \<omega>) else (case x of (k, \<omega>) \<Rightarrow> SHP_time \<beta> k \<omega>))
+      \<in> borel_measurable (S \<Otimes>\<^sub>M M)"
+      by (rule measurable_If[OF conjunct1[OF A] conjunct1[OF B] g1])
+    have eq: "(\<lambda>x. case x of (k, \<omega>) \<Rightarrow> SHP_time (SHP_cond b \<alpha> \<beta>) k \<omega>) =
+      (\<lambda>x. if b (fst x) then (case x of (k, \<omega>) \<Rightarrow> SHP_time \<alpha> k \<omega>) else (case x of (k, \<omega>) \<Rightarrow> SHP_time \<beta> k \<omega>))"
+      by (rule ext) (auto simp: SHP_time_def SHP_cond.rep_eq split: prod.splits)
+    show ?thesis by (subst eq) (rule h)
+  qed
+  show "(\<lambda>(t, (k, \<omega>)). SHP_process (SHP_cond b \<alpha> \<beta>) k t \<omega>) \<in> borel \<Otimes>\<^sub>M (S \<Otimes>\<^sub>M M) \<rightarrow>\<^sub>M option_measure S"
+  proof -
+    have h: "(\<lambda>x. if b (fst (snd x)) then (case x of (t, k, \<omega>) \<Rightarrow> SHP_process \<alpha> k t \<omega>) else (case x of (t, k, \<omega>) \<Rightarrow> SHP_process \<beta> k t \<omega>))
+      \<in> (borel :: real measure) \<Otimes>\<^sub>M (S \<Otimes>\<^sub>M M) \<rightarrow>\<^sub>M option_measure S"
+      by (rule measurable_If[OF conjunct2[OF A] conjunct2[OF B] g2])
+    have eq: "(\<lambda>x. case x of (t, k, \<omega>) \<Rightarrow> SHP_process (SHP_cond b \<alpha> \<beta>) k t \<omega>) =
+      (\<lambda>x. if b (fst (snd x)) then (case x of (t, k, \<omega>) \<Rightarrow> SHP_process \<alpha> k t \<omega>) else (case x of (t, k, \<omega>) \<Rightarrow> SHP_process \<beta> k t \<omega>))"
+      by (rule ext) (auto simp: SHP_process_def SHP_cond.rep_eq split: prod.splits)
+    show ?thesis by (subst eq) (rule h)
+  qed
+qed
+
+end
+
 end
