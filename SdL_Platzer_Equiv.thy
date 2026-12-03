@@ -89,7 +89,9 @@ primrec P_pow where
 "P_pow (Suc n) \<alpha> = P_seq \<alpha> (P_pow n \<alpha>)"
 
 definition P_star where
-"P_star \<alpha> Z = (\<lambda>t \<omega>. if \<exists>n. ereal t \<le> snd (P_pow n \<alpha> Z) \<omega>
+"P_star \<alpha> Z = (\<lambda>t \<omega>. if \<exists>n. ereal t < snd (P_pow n \<alpha> Z) \<omega>
+                          then fst (P_pow (LEAST n. ereal t < snd (P_pow n \<alpha> Z) \<omega>) \<alpha> Z) t \<omega>
+                          else if \<exists>n. ereal t \<le> snd (P_pow n \<alpha> Z) \<omega>
                           then fst (P_pow (LEAST n. ereal t \<le> snd (P_pow n \<alpha> Z) \<omega>) \<alpha> Z) t \<omega>
                           else None,
                   \<lambda>\<omega>. \<Squnion>n. snd (P_pow n \<alpha> Z) \<omega>)"

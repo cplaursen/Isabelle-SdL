@@ -471,4 +471,121 @@ qed
 
 end
 
+subsection \<open> Iteration \<close>
+
+lemma shp_rcont_pow: "shp_rcont \<alpha> f \<Longrightarrow> shp_rcont (SHP_pow n \<alpha>) f"
+  by (induction n) (simp_all add: shp_rcont_test shp_rcont_seq)
+
+text \<open> Right after @{term t}, the loop stays in the least power whose stop time lies
+  strictly beyond @{term t}, so it inherits that power's right-continuity. \<close>
+
+lemma shp_rcont_star:
+  assumes A: "shp_rcont \<alpha> f"
+  shows "shp_rcont (SHP_star \<alpha>) f"
+  unfolding shp_rcont_def
+proof (intro allI impI)
+  fix k \<omega> and t :: real
+  assume t0: "0 \<le> t" and tl: "ereal t < SHP_time (SHP_star \<alpha>) k \<omega>"
+  define \<tau> where "\<tau> n = SHP_time (SHP_pow n \<alpha>) k \<omega>" for n
+  have ex: "\<exists>n. ereal t < \<tau> n"
+    using tl by (simp add: SHP_time_star less_SUP_iff \<tau>_def)
+  define n0 where "n0 = (LEAST n. ereal t < \<tau> n)"
+  have n0: "ereal t < \<tau> n0"
+    unfolding n0_def using ex by (rule LeastI_ex)
+  have below: "\<tau> m \<le> ereal t" if "m < n0" for m
+    using not_less_Least[OF that[unfolded n0_def]] by (simp add: n0_def not_less)
+  have eq: "SHP_process (SHP_star \<alpha>) k s \<omega> = SHP_process (SHP_pow n0 \<alpha>) k s \<omega>"
+    if "t \<le> s" "ereal s < \<tau> n0" for s
+  proof -
+    have exs: "\<exists>n. ereal s < \<tau> n" using that by blast
+    have "(LEAST n. ereal s < \<tau> n) = n0"
+    proof (rule Least_equality)
+      show "ereal s < \<tau> n0" by fact
+      show "n0 \<le> m" if "ereal s < \<tau> m" for m
+      proof (rule ccontr)
+        assume "\<not> n0 \<le> m"
+        then have "\<tau> m \<le> ereal t" by (intro below) simp
+        moreover have "ereal t \<le> ereal s" using \<open>t \<le> s\<close> by simp
+        ultimately show False using that by (meson leD order_trans)
+      qed
+    qed
+    with exs show ?thesis by (simp add: SHP_process_star \<tau>_def)
+  qed
+  have ev: "eventually (\<lambda>s. t \<le> s \<and> ereal s < \<tau> n0) (at_right t)"
+  proof (cases "\<tau> n0")
+    case (real a)
+    with n0 have "t < a" by simp
+    then show ?thesis using real
+      by (auto simp: eventually_at_right intro!: exI[of _ a])
+  next
+    case PInf
+    show ?thesis
+      by (rule eventually_mono[OF eventually_at_right_less[of t]]) (simp add: PInf)
+  next
+    case MInf with n0 show ?thesis by simp
+  qed
+  have c: "continuous (at_right t) (\<lambda>s. fdia_val (SHP_pow n0 \<alpha>) f k s \<omega>)"
+    using shp_rcont_pow[OF A, of n0] t0 n0 unfolding shp_rcont_def \<tau>_def by blast
+  have eqv: "fdia_val (SHP_star \<alpha>) f k s \<omega> = fdia_val (SHP_pow n0 \<alpha>) f k s \<omega>"
+    if "t \<le> s" "ereal s < \<tau> n0" for s
+    using eq[OF that] unfolding fdia_val_def by simp
+  have eqt: "fdia_val (SHP_star \<alpha>) f k t \<omega> = fdia_val (SHP_pow n0 \<alpha>) f k t \<omega>"
+    using eqv n0 by simp
+  show "continuous (at_right t) (\<lambda>s. fdia_val (SHP_star \<alpha>) f k s \<omega>)"
+    using c unfolding continuous_within eqt
+    by (rule Lim_transform_eventually) (use ev eqv in \<open>auto elim: eventually_mono\<close>)
+qed
+
+context sdl_space
+begin
+
+lemma shp_measurable_pow: "shp_measurable \<alpha> \<Longrightarrow> shp_measurable (SHP_pow n \<alpha>)"
+proof (induction n)
+  case 0
+  have "shp_measurable (SHP_test (\<lambda>_. True) :: ('a, 's) shp)"
+    by (rule shp_measurable_test) simp
+  then show ?case by simp
+next
+  case (Suc n)
+  then show ?case by (simp add: shp_measurable_seq)
+qed
+
+lemma shp_measurable_star:
+  assumes a: "shp_measurable \<alpha>"
+  shows "shp_measurable (SHP_star \<alpha>)"
+proof -
+  define PM where "PM = (borel :: real measure) \<Otimes>\<^sub>M (S \<Otimes>\<^sub>M M)"
+  have T: "(\<lambda>x. SHP_time (SHP_pow n \<alpha>) (fst x) (snd x)) \<in> borel_measurable (S \<Otimes>\<^sub>M M)" for n
+    using shp_measurable_pow[OF a, of n] unfolding shp_measurable_def by (simp add: split_def)
+  have P: "(\<lambda>x. SHP_process (SHP_pow n \<alpha>) (fst (snd x)) (fst x) (snd (snd x))) \<in> PM \<rightarrow>\<^sub>M option_measure S" for n
+    using shp_measurable_pow[OF a, of n] unfolding shp_measurable_def PM_def by (simp add: split_def)
+  have T': "(\<lambda>x. SHP_time (SHP_pow n \<alpha>) (fst (snd x)) (snd (snd x))) \<in> borel_measurable PM" for n
+    unfolding PM_def using measurable_compose[OF measurable_snd[of "borel :: real measure" "S \<Otimes>\<^sub>M M"] T[of n]] by simp
+  have tm: "(\<lambda>x. ereal (fst x)) \<in> borel_measurable PM"
+    unfolding PM_def by measurable
+  have Lt: "Measurable.pred PM (\<lambda>x. ereal (fst x) < SHP_time (SHP_pow n \<alpha>) (fst (snd x)) (snd (snd x)))" for n
+    using tm T' by measurable
+  have Le: "Measurable.pred PM (\<lambda>x. ereal (fst x) \<le> SHP_time (SHP_pow n \<alpha>) (fst (snd x)) (snd (snd x)))" for n
+    using tm T' by measurable
+  have sel: "(\<lambda>x. SHP_process (SHP_pow (N x) \<alpha>) (fst (snd x)) (fst x) (snd (snd x))) \<in> PM \<rightarrow>\<^sub>M option_measure S"
+    if N: "N \<in> PM \<rightarrow>\<^sub>M count_space UNIV" for N
+    by (rule measurable_compose_countable'[OF P N]) simp
+  show ?thesis
+    unfolding shp_measurable_def
+  proof (intro conjI)
+    show "(\<lambda>(k, \<omega>). SHP_time (SHP_star \<alpha>) k \<omega>) \<in> borel_measurable (S \<Otimes>\<^sub>M M)"
+      using T by (simp add: SHP_time_star split_def)
+    have "(\<lambda>x. if \<exists>n. ereal (fst x) < SHP_time (SHP_pow n \<alpha>) (fst (snd x)) (snd (snd x))
+          then SHP_process (SHP_pow (LEAST n. ereal (fst x) < SHP_time (SHP_pow n \<alpha>) (fst (snd x)) (snd (snd x))) \<alpha>) (fst (snd x)) (fst x) (snd (snd x))
+          else if \<exists>n. ereal (fst x) \<le> SHP_time (SHP_pow n \<alpha>) (fst (snd x)) (snd (snd x))
+          then SHP_process (SHP_pow (LEAST n. ereal (fst x) \<le> SHP_time (SHP_pow n \<alpha>) (fst (snd x)) (snd (snd x))) \<alpha>) (fst (snd x)) (fst x) (snd (snd x))
+          else None) \<in> PM \<rightarrow>\<^sub>M option_measure S"
+      using Lt Le by (intro measurable_If sel measurable_Least measurable_const) (auto simp: space_option_measure)
+    then show "(\<lambda>(t, (k, \<omega>)). SHP_process (SHP_star \<alpha>) k t \<omega>) \<in> borel \<Otimes>\<^sub>M (S \<Otimes>\<^sub>M M) \<rightarrow>\<^sub>M option_measure S"
+      unfolding PM_def by (simp add: SHP_process_star split_def)
+  qed
+qed
+
+end
+
 end

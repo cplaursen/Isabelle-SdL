@@ -308,33 +308,24 @@ proof (rule SdL_leqI)
     have "\<langle>SHP_pow m \<alpha>\<rangle> g \<le> g" by (rule fdia_pow[OF step])
     then show "\<langle>SHP_pow m \<alpha>\<rangle> g k \<omega> \<le> g k \<omega>" by (simp add: less_eq_sdl.rep_eq le_fun_def)
   qed
-  have key: "\<And>tt :: real. 0 \<le> tt \<Longrightarrow> (case (if \<exists>n. ereal tt \<le> SHP_time (SHP_pow n \<alpha>) k \<omega>
-          then SHP_process (SHP_pow (LEAST n. ereal tt \<le> SHP_time (SHP_pow n \<alpha>) k \<omega>) \<alpha>) k tt \<omega> else None)
-          of None \<Rightarrow> 0 | Some v \<Rightarrow> g v \<omega>) \<le> g k \<omega>"
-  proof -
-    fix tt :: real assume t0: "0 \<le> tt"
-    show "(case (if \<exists>n. ereal tt \<le> SHP_time (SHP_pow n \<alpha>) k \<omega>
-          then SHP_process (SHP_pow (LEAST n. ereal tt \<le> SHP_time (SHP_pow n \<alpha>) k \<omega>) \<alpha>) k tt \<omega> else None)
-          of None \<Rightarrow> 0 | Some v \<Rightarrow> g v \<omega>) \<le> g k \<omega>"
-    proof (cases "\<exists>n. ereal tt \<le> SHP_time (SHP_pow n \<alpha>) k \<omega>")
-      case True
-      define n0 where "n0 = (LEAST n. ereal tt \<le> SHP_time (SHP_pow n \<alpha>) k \<omega>)"
-      have n0: "ereal tt \<le> SHP_time (SHP_pow n0 \<alpha>) k \<omega>"
-        unfolding n0_def using True by (rule LeastI_ex)
-      have "(case SHP_process (SHP_pow n0 \<alpha>) k tt \<omega> of None \<Rightarrow> 0 | Some v \<Rightarrow> g v \<omega>) \<le> \<langle>SHP_pow n0 \<alpha>\<rangle> g k \<omega>"
-        unfolding fdia_app[of "SHP_pow n0 \<alpha>" g k \<omega>]
-        using t0 n0 by (intro Sup_upper CollectI exI[of _ tt] conjI) (simp_all add: SHP_process.rep_eq SHP_time.rep_eq)
-      also have "\<dots> \<le> g k \<omega>" by (rule gp)
-      finally show ?thesis using True unfolding n0_def[symmetric] by simp
-    next
-      case False
-      then show ?thesis using g0' by simp
-    qed
+  have key: "(case SHP_process (SHP_star \<alpha>) k tt \<omega> of None \<Rightarrow> 0 | Some v \<Rightarrow> g v \<omega>) \<le> g k \<omega>"
+    if t0: "0 \<le> tt" for tt :: real
+    using SHP_process_star_cases[of \<alpha> k tt \<omega>]
+  proof (elim disjE exE conjE)
+    assume "SHP_process (SHP_star \<alpha>) k tt \<omega> = None"
+    then show ?thesis using g0' by simp
+  next
+    fix n0 assume n0: "ereal tt \<le> SHP_time (SHP_pow n0 \<alpha>) k \<omega>"
+      and eq: "SHP_process (SHP_star \<alpha>) k tt \<omega> = SHP_process (SHP_pow n0 \<alpha>) k tt \<omega>"
+    have "(case SHP_process (SHP_pow n0 \<alpha>) k tt \<omega> of None \<Rightarrow> 0 | Some v \<Rightarrow> g v \<omega>) \<le> \<langle>SHP_pow n0 \<alpha>\<rangle> g k \<omega>"
+      unfolding fdia_app[of "SHP_pow n0 \<alpha>" g k \<omega>]
+      using t0 n0 by (intro Sup_upper CollectI exI[of _ tt] conjI) (simp_all add: SHP_process.rep_eq SHP_time.rep_eq)
+    also have "\<dots> \<le> g k \<omega>" by (rule gp)
+    finally show ?thesis unfolding eq .
   qed
   show "\<langle>SHP_star \<alpha>\<rangle> g k \<omega> \<le> g k \<omega>"
-    unfolding fdia_app[of "SHP_star \<alpha>" g k \<omega>] SHP_star_rep
-    apply (simp only: fst_conv snd_conv)
-    by (rule Sup_least) (blast intro: key)
+    unfolding fdia_app[of "SHP_star \<alpha>" g k \<omega>]
+    by (rule Sup_least) (use key in \<open>auto simp: SHP_process.rep_eq SHP_time.rep_eq\<close>)
 qed
 
 text_raw \<open>\DefineSnippet{SdL_axioms}{\<close>

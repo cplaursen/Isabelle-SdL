@@ -118,14 +118,21 @@ primrec SHP_pow :: "nat \<Rightarrow> ('a, 's) shp \<Rightarrow> ('a, 's) shp" w
 text_raw \<open>}%EndSnippet\<close>
 
 text \<open> Iteration. At time @{term t}, @{term "SHP_star \<alpha>"} follows the least power of
-  @{term \<alpha>} whose stop time reaches @{term t}; past every such power (a Zeno limit)
-  it is undefined. Its stop time is the supremum of the powers' stop times, which is
-  @{term \<infinity>} for a loop that runs forever. \<close>
+  @{term \<alpha>} whose stop time lies strictly beyond @{term t}. At an iteration boundary,
+  where @{term t} is the stop time of the @{term n}-th power, this is a later power,
+  which has already moved on from the end state of the @{term n}-th power, so the trajectory is right-continuous whenever the
+  powers are. If no power runs strictly beyond @{term t}, then @{term t} can only be
+  the largest stop time, attained by some power; there it follows the least power
+  attaining @{term t}. Past every power (a Zeno limit) it is undefined. Its stop time
+  is the supremum of the powers' stop times, which is @{term \<infinity>} for a loop that
+  runs forever. \<close>
 
 text_raw \<open>\DefineSnippet{SHP_star}{\<close>
 definition SHP_star :: "('a, 's) shp \<Rightarrow> ('a, 's) shp" where
 "SHP_star \<alpha> \<equiv> mk_SHP (\<lambda>k \<omega>.
-   (\<lambda>t. if \<exists>n. ereal t \<le> SHP_time (SHP_pow n \<alpha>) k \<omega>
+   (\<lambda>t. if \<exists>n. ereal t < SHP_time (SHP_pow n \<alpha>) k \<omega>
+         then SHP_process (SHP_pow (LEAST n. ereal t < SHP_time (SHP_pow n \<alpha>) k \<omega>) \<alpha>) k t \<omega>
+         else if \<exists>n. ereal t \<le> SHP_time (SHP_pow n \<alpha>) k \<omega>
          then SHP_process (SHP_pow (LEAST n. ereal t \<le> SHP_time (SHP_pow n \<alpha>) k \<omega>) \<alpha>) k t \<omega>
          else None,
     \<Squnion>n. SHP_time (SHP_pow n \<alpha>) k \<omega>))"
@@ -133,7 +140,9 @@ text_raw \<open>}%EndSnippet\<close>
 
 lemma SHP_star_rep:
   "dest_SHP (SHP_star \<alpha>) = (\<lambda>k \<omega>.
-   (\<lambda>t. if \<exists>n. ereal t \<le> SHP_time (SHP_pow n \<alpha>) k \<omega>
+   (\<lambda>t. if \<exists>n. ereal t < SHP_time (SHP_pow n \<alpha>) k \<omega>
+         then SHP_process (SHP_pow (LEAST n. ereal t < SHP_time (SHP_pow n \<alpha>) k \<omega>) \<alpha>) k t \<omega>
+         else if \<exists>n. ereal t \<le> SHP_time (SHP_pow n \<alpha>) k \<omega>
          then SHP_process (SHP_pow (LEAST n. ereal t \<le> SHP_time (SHP_pow n \<alpha>) k \<omega>) \<alpha>) k t \<omega>
          else None,
     \<Squnion>n. SHP_time (SHP_pow n \<alpha>) k \<omega>))"
@@ -143,6 +152,44 @@ proof (rule mk_SHP_inverse, simp, rule wb_SHP_I, simp)
   have "0 \<le> SHP_time (SHP_pow 0 \<alpha>) k \<omega>" by simp
   also have "\<dots> \<le> (\<Squnion>n. SHP_time (SHP_pow n \<alpha>) k \<omega>)" by (rule SUP_upper) simp
   finally show "0 \<le> (\<Squnion>n. SHP_time (SHP_pow n \<alpha>) k \<omega>)" .
+qed
+
+lemma SHP_process_star:
+  "SHP_process (SHP_star \<alpha>) k t \<omega> =
+   (if \<exists>n. ereal t < SHP_time (SHP_pow n \<alpha>) k \<omega>
+    then SHP_process (SHP_pow (LEAST n. ereal t < SHP_time (SHP_pow n \<alpha>) k \<omega>) \<alpha>) k t \<omega>
+    else if \<exists>n. ereal t \<le> SHP_time (SHP_pow n \<alpha>) k \<omega>
+    then SHP_process (SHP_pow (LEAST n. ereal t \<le> SHP_time (SHP_pow n \<alpha>) k \<omega>) \<alpha>) k t \<omega>
+    else None)"
+  by (simp add: SHP_process.rep_eq SHP_star_rep)
+
+lemma SHP_time_star: "SHP_time (SHP_star \<alpha>) k \<omega> = (\<Squnion>n. SHP_time (SHP_pow n \<alpha>) k \<omega>)"
+  by (simp add: SHP_time.rep_eq SHP_star_rep)
+
+text \<open> The state of the loop at time @{term t} is the state of some power reaching
+  @{term t}, or undefined. \<close>
+
+lemma SHP_process_star_cases:
+  "SHP_process (SHP_star \<alpha>) k t \<omega> = None \<or>
+   (\<exists>n. ereal t \<le> SHP_time (SHP_pow n \<alpha>) k \<omega> \<and>
+        SHP_process (SHP_star \<alpha>) k t \<omega> = SHP_process (SHP_pow n \<alpha>) k t \<omega>)"
+proof (cases "\<exists>n. ereal t < SHP_time (SHP_pow n \<alpha>) k \<omega>")
+  case True
+  then have "ereal t < SHP_time (SHP_pow (LEAST n. ereal t < SHP_time (SHP_pow n \<alpha>) k \<omega>) \<alpha>) k \<omega>"
+    by (rule LeastI_ex)
+  with True show ?thesis by (auto simp: SHP_process_star intro!: exI[of _ "LEAST n. ereal t < SHP_time (SHP_pow n \<alpha>) k \<omega>"])
+next
+  case F: False
+  show ?thesis
+  proof (cases "\<exists>n. ereal t \<le> SHP_time (SHP_pow n \<alpha>) k \<omega>")
+    case True
+    then have "ereal t \<le> SHP_time (SHP_pow (LEAST n. ereal t \<le> SHP_time (SHP_pow n \<alpha>) k \<omega>) \<alpha>) k \<omega>"
+      by (rule LeastI_ex)
+    with F True show ?thesis by (auto simp: SHP_process_star intro!: exI[of _ "LEAST n. ereal t \<le> SHP_time (SHP_pow n \<alpha>) k \<omega>"])
+  next
+    case False
+    with F show ?thesis by (simp add: SHP_process_star)
+  qed
 qed
 
 type_synonym ('a, 's) SDE = "(real \<Rightarrow> 's subst) \<Rightarrow> (real \<Rightarrow> 'a \<Rightarrow> 's \<Rightarrow> 's \<Rightarrow> 's) \<Rightarrow> ('s \<Rightarrow> bool) \<Rightarrow> ('a, 's) shp"

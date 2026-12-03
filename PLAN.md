@@ -115,17 +115,13 @@ program, a formula and a fixed initial state `k`, proved per construct.
   - Measurability via `measurable_case_option_measure`, composing with
     `((t, k, ω), k') ↦ (t − τα, k', ω)`. Right-continuity needs no extra
     hypothesis: at `t ≥ τα` the trajectory is β's, restarted at `t − τα`.
-- [ ] 2.4c Closure for `SHP_star`.
-  - First change `SHP_star`: at time `t` follow the least power with
-    `t < τ(αⁿ)` (strictly), and at the final stop time the least power attaining
-    it. The current non-strict choice shows the *end* state of `αⁿ` at `τₙ`,
-    while just after `τₙ` the trajectory is in `αⁿ⁺¹`, possibly after an
-    assignment, so it is not right-continuous there. Requiring
-    `SHP_starts α` instead would exclude loop bodies that begin with an
-    assignment (the thermostat). Re-prove `SHP_star_rep`, `ind`, `φ_star`.
-  - Lemmas: `τ(αⁿ)` monotone in `n`; prefix consistency (`αⁿ⁺¹` agrees with
-    `αⁿ` on `[0, τₙ)`); `shp_rcont (αⁿ) f` by induction from 2.4b;
-    measurability of the selected power `n(t, k, ω)` into `count_space UNIV`.
+- [x] 2.4c Closure for `SHP_star`.
+  - `SHP_star` now follows the least power with `t < τ(αⁿ)` (strictly), and at an
+    attained final stop time the least power reaching it; `P_star` mirrors this
+    so `φ_star` keeps its statement. `ind` re-proved, statement unchanged.
+  - `shp_rcont_pow/star`, `shp_measurable_pow/star`. Neither monotonicity of
+    `τ(αⁿ)` nor prefix consistency was needed: just after `t` the loop agrees with
+    one fixed power.
 - Known gap: `SHP_oplus` reuses one global `U` for every choice, so choices in a
   loop are perfectly correlated. Fresh randomness per execution needs a
   different design; deferred to Phase 6 since no axiom involves `⊕`.
