@@ -144,7 +144,7 @@ almost surely; there is no exit-time lemma. Work in `relative_brownian_motion W 
 - [ ] 3.1 Signature and locale. `SDE x b σ H` with a real lens `x`, `b σ :: 's ⇒ real`
   (lifted to the coordinate as `λ_ v. b (put⇘x⇙ k v)`, time-homogeneous), open
   `H`. Hypothesis predicate `sde_coeffs x b σ`: global Lipschitz and linear
-  growth in the coordinate (decision 5). Locale
+  Lipschitz on compact subsets of the coordinate slice of `H` (decision 5). Locale
   `sdl_brownian = relative_brownian_motion W F` with `sdl_space (proc_source W) S`.
   `SDE` is defined inside it; for coefficients failing `sde_coeffs` it is a
   stop-immediately program, so `SDE` is total.
@@ -153,8 +153,13 @@ almost surely; there is no exit-time lemma. Work in `relative_brownian_motion W 
   It is an `ito_stopping_time` for any adapted `Y` by construction, and equals
   the true first exit time on continuous paths. Template: `ito_announced_stop`,
   `brownian_common_state_stop`.
-- [ ] 3.3 Pointwise solution. From `brownian_strong_solution_exists` with
-  `ξ = λ_. x₀`, take `Y`, and a measurable null set `N` outside which paths
+- [ ] 3.3 Pointwise solution. Take compact sets `Kₙ ↑ U` exhausting the
+  coordinate slice `U` of `H`, and globally Lipschitz bounded coefficients
+  `bₙ, σₙ` agreeing with `b, σ` on `Kₙ`. From `brownian_strong_solution_exists`
+  with `ξ = λ_. x₀` get `Yₙ`; show `Yₙ` and `Yₙ₊₁` agree (a.s.) up to the exit
+  time `τₙ` from `Kₙ` (template: `brownian_common_state_stop`,
+  `brownian_stopped_difference_equation`), and glue them into `Y` on
+  `[0, sup τₙ)`. Then take `Y`, and a measurable null set `N` outside which paths
   are continuous. The SDE's trajectory is `Y` modified to the constant start on
   `N` (all paths continuous, jointly measurable in `(t, ω)`, but adapted only
   up to `N`). Adaptedness-based arguments (stopping, Itô, Dynkin) use the raw
@@ -239,8 +244,9 @@ Milestone: `diff` holds when the SDE starts from the random end state of `α`.
    Platzer's random-initial-state form would avoid it, but SDE solutions are
    only unique up to null sets, so its locality condition would have to hold
    only almost surely, weakening the whole semantics.
-5. Provisional 2026-12-03 (orchestrator; to confirm): SDE coefficients are
-   globally Lipschitz with linear growth in the coordinate, matching
-   `Ito_Integral`'s existence theorems; covers linear SDEs and the examples.
-   Locally Lipschitz coefficients on `H` (cutoff and gluing of solutions across
-   cutoffs) are a Phase 6 extension.
+5. Decided 2026-12-03: SDE coefficients are locally Lipschitz on `H` (Lipschitz
+   on every compact subset of the open coordinate slice of `H`), with no growth
+   condition. `Ito_Integral` needs global Lipschitz and linear growth, so the
+   solution is built from cut-off coefficients on a compact exhaustion of `H`
+   and glued (step 3.3). The solution may explode; the stop time is then the
+   limit of the compact exit times, with no state at it.
