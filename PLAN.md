@@ -247,6 +247,9 @@ Milestone: `SDE` is a definition and `mon'` a theorem; the thermostat's SDEs typ
 
 ## Phase 5: Ville's inequality and `diff`
 
+- [x] Done in Ito_Integral `50f329f` (`doob/Ville_Inequality.thy`): `ville_nat_nonneg`,
+  `ville_nat_infinite`, `ville_continuous`, `ville_continuous_horizon` (right-
+  continuous paths, raw filtration).
 - **[Ito_Integral, `thys/doob`]** Discrete Ville: `P(max_{k≤n} X_k ≥ c) ≤ E[X_0]/c` for non-negative
   supermartingales, via supermartingale optional stopping. Adapt
   `doob/Optional_Sampling` (martingales only) or use the AFP Martingales
