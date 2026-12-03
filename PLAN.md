@@ -88,7 +88,9 @@ program, a formula and a fixed initial state `k`, proved per construct.
     measure of `{ω. v ω ∈ S ω}`. Case split on measurability of that set:
     `measure_def`/`integral_indicator` when measurable and of finite measure;
     both sides are 0 otherwise.
-- [ ] 2.2 Measurability of the diamond by countable reduction.
+- [x] 2.2 Measurability of the diamond by countable reduction.
+  - Done: supremum over rationals indexed by `rat`; right-continuity enters via
+    `order_tendstoD` and `Rats_dense_in_real`.
   - Files: `SdL_prob.thy`.
   - Define `fdia_val α f k t ω` (the value at time `t`, `0` when undefined).
   - `fdia_measurable`: if the stop time, every fixed-time value and the
