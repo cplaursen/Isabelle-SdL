@@ -221,15 +221,18 @@ suffices for `SdL_example` apart from computing `L`.
 
 Milestone: `diff` holds when the SDE starts from the random end state of `α`.
 
-## Phase 6: extensions (after the scalar milestone)
+## Phase 6: extensions (in scope; after the scalar milestone)
+
+Per the user (2026-12-03), every item here is part of the target, not optional.
 
 - **Sequencing after an SDE / loops of SDEs** (thermostat): strong Markov property
   of Brownian motion (`W_{τ+t} − W_τ` is a Brownian motion independent of
   `F_τ`), then restart the solution at a stopping time.
 - **Multidimensional state** (`SdL_example` uses 2D `(x, y)`): vector SDE
   existence/uniqueness and the multivariate Itô formula. This is a substantial
-  new branch of `Ito_Integral`, not a SdL task.
-- Probabilistic choice `⊕` rules, using independence of `U`.
+  new branch of `Ito_Integral`, done there and then used here.
+- Probabilistic choice `⊕` rules: first fix the known gap (independent
+  randomness per choice, not one global `U`), then prove the rules.
 
 ## Decisions
 
@@ -250,3 +253,7 @@ Milestone: `diff` holds when the SDE starts from the random end state of `α`.
    solution is built from cut-off coefficients on a compact exhaustion of `H`
    and glued (step 3.3). The solution may explode; the stop time is then the
    limit of the compact exit times, with no state at it.
+6. Decided 2026-12-03 (standing rule from the user): when a design choice
+   arises, take the most ambitious version (weakest hypotheses, most general
+   statement). Special cases may come first as milestones, but the general
+   version stays in scope.
