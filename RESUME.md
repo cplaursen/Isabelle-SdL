@@ -50,3 +50,23 @@ before committing, add the theory to ROOT and run a full
   status: see "Agent status".
 
 ## Agent status at pause
+
+- Ville (Sonnet): items 1–2 checked ok (`measure_le_set_integral`,
+  `ville_nat_general`); file checks, no sorry. Items 3–6 designed, not written.
+  Next: finiteness lemma `emeasure {∃k≤n. c ≤ X k} < ∞` (Markov on
+  `Σ_{k≤n} |X k|`), then item 3 (`ville_nat_nonneg`, `ville_nat_infinite` via
+  `SUP_emeasure_incseq`), item 4 (needs the lemma "integral of cond_exp =
+  integral", name not yet found), item 5, item 6 via a generic
+  `ville_cont_gen` over a dense grid, instances `k/2^n` and `min (k/2^n) T`.
+- Local-Lipschitz SDE (Opus design, 3.2b/3.3): nothing written yet; stub only.
+  Planned: `F' t = sigma (space M) (sets (F t) ∪ null_sets M)`, prove
+  `filtered_probability_space M F'` and `relative_brownian_motion W F'`
+  (independence preserved by adding null sets, via generating π-systems);
+  then predicate `ito_local_lipschitz_on G b σ`, cutoff (clamp or McShane),
+  Picard instances, consistency up to τₙ, gluing, existence/uniqueness — with
+  sorries + sketches for Sonnet.
+- Strong Markov: waiting for Sonnet fill (26 sorries).
+
+Resume order: (1) local-Lipschitz design (critical path for SdL 3.4),
+(2) Ville fill, in parallel (2-server limit), then (3) strong Markov fill.
+All IC2 servers are stopped; no REPLs are left.
