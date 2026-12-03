@@ -143,7 +143,7 @@ almost surely; there is no exit-time lemma. Work in `relative_brownian_motion W 
   importing both `Ito_Integral` and `Shallow_Expressions_Z` has no clashes.
 - [ ] 3.1 Signature and locale. `SDE x b σ H` with a real lens `x`, `b σ :: 's ⇒ real`
   (lifted to the coordinate as `λ_ v. b (put⇘x⇙ k v)`, time-homogeneous), open
-  `H`. Hypothesis predicate `sde_coeffs x b σ`: global Lipschitz and linear
+  `H`. Hypothesis predicate `sde_coeffs x b σ H`: continuous and
   Lipschitz on compact subsets of the coordinate slice of `H` (decision 5). Locale
   `sdl_brownian = relative_brownian_motion W F` with `sdl_space (proc_source W) S`.
   `SDE` is defined inside it; for coefficients failing `sde_coeffs` it is a
