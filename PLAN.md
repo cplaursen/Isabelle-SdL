@@ -166,11 +166,16 @@ almost surely; there is no exit-time lemma. Work in `relative_brownian_motion W 
     (`dx = -x/2 dt - y dW`, `dy = -y/2 dt + x dW`); it is replaced for now by
     the scalar `dx = -x/2 dt + x dW` (generator of `x² + y²` is still 0). The 2D
     original returns with the multidimensional extension (Phase 6).
-- [ ] 3.2 **[Ito_Integral]** Exit time without usual conditions. Define the exit time from rational
-  observations: `τ ≤ t` iff `inf {infdist (Y q ω) (-H) | q ∈ ℚ ∩ [0,t] ∪ {t}} = 0`.
-  It is an `ito_stopping_time` for any adapted `Y` by construction, and equals
-  the true first exit time on continuous paths. Template: `ito_announced_stop`,
-  `brownian_common_state_stop`.
+- [ ] 3.2 **[Ito_Integral]** Exit time (`thys/Ito_Exit_Time.thy`): the hitting
+  time of a closed set by an adapted process with *all* paths continuous is an
+  `ito_stopping_time` on the raw filtration; attainment, monotonicity in the
+  set, exit from open sets, suprema of stopping times. (For merely a.s.
+  continuous paths the hitting time is only an `F_{t+}` stopping time, so the
+  rational-observation idea alone does not suffice.)
+- [ ] 3.2b **[Ito_Integral]** Completing a filtration with the null sets of `M`
+  preserves `relative_brownian_motion`. Then solutions have versions with all
+  paths continuous that are adapted to the completed filtration, and 3.2
+  applies to them.
 - [ ] 3.3 **[Ito_Integral]** Locally Lipschitz solutions up to explosion, then
   **[SdL]** the pointwise version. Take compact sets `Kₙ ↑ U` exhausting the
   coordinate slice `U` of `H`, and globally Lipschitz bounded coefficients
@@ -249,7 +254,8 @@ Milestone: `diff` holds when the SDE starts from the random end state of `α`.
 Per the user (2026-12-03), every item here is part of the target, not optional.
 
 - **Sequencing after an SDE / loops of SDEs** (thermostat): strong Markov property
-  of Brownian motion **[Brownian_Motion]** (`W_{τ+t} − W_τ` is a Brownian motion independent of
+  of Brownian motion **[Ito_Integral, `thys/Ito_Strong_Markov.thy`]** (relative
+  to a filtration, so it lives where `relative_brownian_motion` is; `W_{τ+t} − W_τ` is a Brownian motion independent of
   `F_τ`), then restart the solution at a stopping time.
 - **Multidimensional state** (`SdL_example` uses 2D `(x, y)`; restore its
   original SDE): vector SDE
