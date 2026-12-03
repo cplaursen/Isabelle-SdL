@@ -78,16 +78,38 @@ Milestone: `SdL.thy` has no axioms except `mon'`.
 
 ## Phase 2: the probabilistic setting
 
-- Replace the free `M` and the `consts U` with a locale `sdl_space`: probability
-  space `M`, filtration `F`, Brownian motion `W` (reuse `brownian_process_driver`
-  from `Ito_Brownian`), and i.i.d. uniforms `U` independent of `W`.
-- Require càdlàg trajectories (discrete jumps plus continuous SDE pieces) and
-  continuous formulas, and prove `⟨α⟩ f` is measurable by reducing the
-  supremum to a countable dense set plus jump times. This closes the `sorry` in `diff'`.
-- Prove `distr` (pointwise `rand_assign` = `assign` at `X ω`, then
-  `prob = ∫ indicator`).
+Programs stay pointwise (decision 4), so measurability is a property of a
+program, a formula and a fixed initial state `k`, proved per construct.
 
-Milestone: `distr` and `diff'` hold, conditional on `diff`.
+- [ ] 2.1 Prove `distr`.
+  - Files: `SdL_prob.thy`.
+  - Both diamonds equal `f (put x k (X ω)) ω` pointwise, so both sides are the
+    measure of `{ω. v ω ∈ S ω}`. Case split on measurability of that set:
+    `measure_def`/`integral_indicator` when measurable and of finite measure;
+    both sides are 0 otherwise.
+- [ ] 2.2 Measurability of the diamond by countable reduction.
+  - Files: `SdL_prob.thy`.
+  - Define `fdia_val α f k t ω` (the value at time `t`, `0` when undefined).
+  - `fdia_measurable`: if the stop time, every fixed-time value and the
+    endpoint value `fdia_val … (real_of_ereal τ)` are measurable in ω, and
+    `t ↦ fdia_val … t ω` is right-continuous on `[0, τ)`, then `ω ↦ ⟨α⟩ f k ω`
+    is measurable. Proof: the supremum over `[0, τ]` is the maximum of the
+    endpoint value and a countable supremum over rationals below `τ`.
+- [ ] 2.3 State-space σ-algebra and the probability locale (design).
+  - A locale fixing `prob_space M` and a measurable space `S :: 's measure` on
+    states. Dataspace states get `S` as the σ-algebra induced by their lenses.
+    Formulas are measurable on `S ⊗ M`; programs map measurable
+    `(k, ω)` to measurable fixed-time states. Needed because after a random
+    assignment the next program starts from a random state.
+  - The filtration and Brownian motion join the locale in Phase 3, when the
+    session imports `Ito_Integral`.
+- [ ] 2.4 Closure lemmas: the 2.2 hypotheses hold for discrete programs, `;`,
+  conditionals and `SHP_star`, given measurable components.
+- Known gap: `SHP_oplus` reuses one global `U` for every choice, so choices in a
+  loop are perfectly correlated. Fresh randomness per execution needs a
+  different design; deferred to Phase 6 since no axiom involves `⊕`.
+
+Milestone: `distr` is a theorem; `⟨α⟩ f` is measurable for discrete programs.
 
 ## Phase 3: SDE semantics (scalar)
 
@@ -102,10 +124,11 @@ Milestone: `distr` and `diff'` hold, conditional on `diff`.
 - Define `SDE b σ H` as the solution stopped at the exit time, starting at `k`.
 - Prove `mon'`: before exit the state is in `H`, and the exit point is in the
   closure of `H`. So require `f ≤ l` on `closure H`, or continuity of `f`.
-- Initial state from a previous discrete step: show `Y^ξ(ω) = Y^{ξ ω}(ω)` a.s. for
-  F₀-measurable `ξ`. This needs joint measurability / continuity of the flow in
-  the initial value, which is the stability estimate listed as the Ito
-  library's next extension.
+- Flow theorem (decision 4): a version of `(k, ω) ↦ Yᵏ(ω)` that is jointly
+  measurable and continuous in `k`, and `Y^{X(ω)}(ω) = Y^X(ω)` a.s. for
+  F₀-measurable `X`. Route: an L² stability estimate in the initial value (the
+  Ito library's planned next extension), then Kolmogorov–Chentsov (AFP) for a
+  continuous version in `(k, t)`. Prove it for the scalar Lipschitz case first.
 
 Milestone: `SDE` is a definition and `mon'` a theorem; the thermostat's SDEs typecheck.
 
@@ -152,6 +175,9 @@ the example (`SdL_example`) can be proved apart from its `L` computation.
 3. Derived 2026-12-02: formulas are `ereal`-valued, not only the supremum, so
    that diamonds nest; stop times are `ereal` so that non-terminating loops have
    a semantics.
-4. Open: whether to keep the pointwise formulation for SDEs, or state the SDE
-   semantics in Platzer's random-initial-state form and transport it through
-   `SdL_Platzer_Equiv`. The latter avoids the flow-measurability step.
+4. Decided 2026-12-03: the SDE semantics stays pointwise. Programs remain
+   plain functions, so the Phase 0–1 rules hold for every ω and
+   `SdL_Platzer_Equiv` stays exact. The cost is the flow theorem in Phase 3.
+   Platzer's random-initial-state form would avoid it, but SDE solutions are
+   only unique up to null sets, so its locality condition would have to hold
+   only almost surely, weakening the whole semantics.
