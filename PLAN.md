@@ -138,7 +138,7 @@ filtrations are raw (no usual conditions); solution paths are continuous only
 almost surely; there is no exit-time lemma. Work in `relative_brownian_motion W F`
 (Ito_Brownian.thy) with `M = proc_source W`.
 
-- [ ] 3.0 Parent heap: `SdL_Base` gains `Ito_Integral` (and its `-d` dirs:
+- [x] 3.0 Parent heap: `SdL_Base` gains `Ito_Integral` (and its `-d` dirs:
   Brownian_Motion, Kolmogorov_Chentsov, Martingales, Lp). Check that a theory
   importing both `Ito_Integral` and `Shallow_Expressions_Z` has no clashes.
 - [ ] 3.1 Signature and locale. `SDE x b σ H` with a real lens `x`, `b σ :: 's ⇒ real`

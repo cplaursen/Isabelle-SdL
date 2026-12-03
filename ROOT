@@ -1,4 +1,4 @@
-session SdL_Base in "base" = "HOL-Probability" +
+session SdL_Base in "base" = Ito_Integral +
   description "Upstream dependencies of SdL, as a parent heap for interactive work."
   options [document = false]
   sessions
