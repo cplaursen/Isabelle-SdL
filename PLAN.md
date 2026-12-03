@@ -166,12 +166,16 @@ almost surely; there is no exit-time lemma. Work in `relative_brownian_motion W 
     (`dx = -x/2 dt - y dW`, `dy = -y/2 dt + x dW`); it is replaced for now by
     the scalar `dx = -x/2 dt + x dW` (generator of `x² + y²` is still 0). The 2D
     original returns with the multidimensional extension (Phase 6).
-- [ ] 3.2 **[Ito_Integral]** Exit time (`thys/Ito_Exit_Time.thy`): the hitting
+- [x] 3.2 **[Ito_Integral]** Exit time (`thys/Ito_Exit_Time.thy`): the hitting
   time of a closed set by an adapted process with *all* paths continuous is an
   `ito_stopping_time` on the raw filtration; attainment, monotonicity in the
   set, exit from open sets, suprema of stopping times. (For merely a.s.
   continuous paths the hitting time is only an `F_{t+}` stopping time, so the
   rational-observation idea alone does not suffice.)
+  - Done in Ito_Integral `0891398`: `ito_hitting_time`, `ito_exit_time` (any
+    metric space), `ito_hitting_time_stopping_time`, `ito_exit_time_stopping_time`,
+    `ito_stopping_time_SUP[_nat]`, `ito_exit_time_SUP_stopping_time` (explosion
+    times), `ito_exit_time_closure`/`_frontier`, `ito_exit_time_SUP_exhaustion`.
 - [ ] 3.2b **[Ito_Integral]** Completing a filtration with the null sets of `M`
   preserves `relative_brownian_motion`. Then solutions have versions with all
   paths continuous that are adapted to the completed filtration, and 3.2
