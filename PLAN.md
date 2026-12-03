@@ -150,13 +150,22 @@ almost surely; there is no exit-time lemma. Work in `relative_brownian_motion W 
 - [x] 3.0 Parent heap: `SdL_Base` gains `Ito_Integral` (and its `-d` dirs:
   Brownian_Motion, Kolmogorov_Chentsov, Martingales, Lp). Check that a theory
   importing both `Ito_Integral` and `Shallow_Expressions_Z` has no clashes.
-- [ ] 3.1 Signature and locale. `SDE x b σ H` with a real lens `x`, `b σ :: 's ⇒ real`
-  (lifted to the coordinate as `λ_ v. b (put⇘x⇙ k v)`, time-homogeneous), open
-  `H`. Hypothesis predicate `sde_coeffs x b σ H`: continuous and
-  Lipschitz on compact subsets of the coordinate slice of `H` (decision 5). Locale
-  `sdl_brownian = relative_brownian_motion W F` with `sdl_space (proc_source W) S`.
-  `SDE` is defined inside it; for coefficients failing `sde_coeffs` it is a
-  stop-immediately program, so `SDE` is total.
+- [x] 3.1 Signature and locale. Done in `SdL_SDE.thy`; no `axiomatization` is left.
+  - `sde_coeffs x b σ H` (continuous and Lipschitz on compacts of each slice
+    `{v. H (put⇘x⇙ k v)}`), `sde_open x H`, locale
+    `sdl_brownian = relative_brownian_motion W F + sdl_space (proc_source W) S`.
+  - Former axioms are locale assumptions: `sdl_sde` fixes `SDE` and assumes
+    `SDE_starts` (needs `vwb_lens x`) and `mon'` (now over the closure of the
+    slice through `k`, which is stronger); `sdl_diff` adds `diff` (with
+    `sde_coeffs`, `sde_open`). Steps 3.2–3.5 discharge `sdl_sde` by
+    interpretation; `diff` stays assumed until Phase 5.
+  - `SDE` must be total: bad coefficients or `¬ H k` give stop time 0 with
+    `Some k` at time 0.
+  - Examples: the thermostat's SDEs are literal translations (drift
+    `temp + increase_rate`, as in the source). `SdL_example`'s SDE is 2D
+    (`dx = -x/2 dt - y dW`, `dy = -y/2 dt + x dW`); it is replaced for now by
+    the scalar `dx = -x/2 dt + x dW` (generator of `x² + y²` is still 0). The 2D
+    original returns with the multidimensional extension (Phase 6).
 - [ ] 3.2 **[Ito_Integral]** Exit time without usual conditions. Define the exit time from rational
   observations: `τ ≤ t` iff `inf {infdist (Y q ω) (-H) | q ∈ ℚ ∩ [0,t] ∪ {t}} = 0`.
   It is an `ito_stopping_time` for any adapted `Y` by construction, and equals
@@ -196,6 +205,8 @@ Milestone: `SDE` is a definition and `mon'` a theorem; the thermostat's SDEs typ
   in the commented-out definition in `SdL_prob.thy`.
 - **[Ito_Integral]** `scalar_ito_formula_local` needs `f` C² on all of ℝ; for `f` that is C² only
   near `closure H`, extend it with a smooth cutoff (new lemma).
+- `L x b σ f` is defined for `f` C² in the coordinate near the closure of each
+  slice; `diff` gains that regularity premise.
 - **[Ito_Integral]** From `scalar_ito_formula_local` applied to the stopped solution, prove Dynkin:
   `f(Y_{t∧τ}) = f(Y_0) + ∫₀^{t∧τ} L f(Y_s) ds + local martingale`.
 - **[Ito_Integral]** Prove that a non-negative local martingale is a supermartingale (conditional
@@ -240,7 +251,8 @@ Per the user (2026-12-03), every item here is part of the target, not optional.
 - **Sequencing after an SDE / loops of SDEs** (thermostat): strong Markov property
   of Brownian motion **[Brownian_Motion]** (`W_{τ+t} − W_τ` is a Brownian motion independent of
   `F_τ`), then restart the solution at a stopping time.
-- **Multidimensional state** (`SdL_example` uses 2D `(x, y)`): vector SDE
+- **Multidimensional state** (`SdL_example` uses 2D `(x, y)`; restore its
+  original SDE): vector SDE
   existence/uniqueness and the multivariate Itô formula. This is a substantial
   new branch of `Ito_Integral`, done there and then used here.
 - Probabilistic choice `⊕` rules: first fix the known gap (independent

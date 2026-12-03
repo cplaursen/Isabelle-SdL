@@ -192,13 +192,4 @@ next
   qed
 qed
 
-type_synonym ('a, 's) SDE = "(real \<Rightarrow> 's subst) \<Rightarrow> (real \<Rightarrow> 'a \<Rightarrow> 's \<Rightarrow> 's \<Rightarrow> 's) \<Rightarrow> ('s \<Rightarrow> bool) \<Rightarrow> ('a, 's) shp"
-
-text_raw \<open>\DefineSnippet{SHP_SDE}{\<close>
-consts SDE :: "(real \<Rightarrow> 's subst) \<comment> \<open> Drift \<close>
-            \<Rightarrow> (real \<Rightarrow> 'a \<Rightarrow> 's \<Rightarrow> 's \<Rightarrow> 's) \<comment> \<open> Noise \<close>
-            \<Rightarrow> ('s \<Rightarrow> bool) \<comment> \<open> Boundary \<close>
-            \<Rightarrow> ('a, 's) shp"
-text_raw\<open>}%EndSnippet\<close>
-
 end

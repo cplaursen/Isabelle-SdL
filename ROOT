@@ -13,6 +13,7 @@ session SdL = SdL_Base +
     SdL
     SdL_prob
     SdL_measurable
+    SdL_SDE
     SdL_Platzer_Equiv
     SdL_example
     SdL_thermostat

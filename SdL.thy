@@ -328,17 +328,6 @@ proof (rule SdL_leqI)
     by (rule Sup_least) (use key in \<open>auto simp: SHP_process.rep_eq SHP_time.rep_eq\<close>)
 qed
 
-text_raw \<open>\DefineSnippet{SdL_axioms}{\<close>
-axiomatization where
-  SDE_starts: "SHP_starts (SDE b \<sigma> H)"
-
-text \<open> Separate block: its @{class topological_space} sort constraint must not
-  restrict the state type of the other axioms. \<close>
-axiomatization where
-  mon': "(\<And>s. s \<in> closure (Collect (H :: 's::topological_space \<Rightarrow> bool)) \<Longrightarrow> app_sdl f s \<omega> \<le> l)
-       \<Longrightarrow> H k \<Longrightarrow> 0 \<le> l \<Longrightarrow> (\<langle>(SDE b \<sigma> H) :: ('a, 's) shp\<rangle> f) k \<omega> \<le> l"
-text_raw \<open>}%EndSnippet\<close>
-
 lemma test: "\<langle>SHP_test H\<rangle> f = H \<longrightarrow>\<^sub>S f"
   apply (simp add: SHP_test_def SdL_imp_def)
   apply (subst fdia_discrete)

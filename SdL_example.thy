@@ -1,5 +1,5 @@
 theory SdL_example
-  imports SdL_prob
+  imports SdL_SDE
 begin
 
 text_raw \<open>\DefineSnippet{SdL_example_dataspace}{\<close>
@@ -16,23 +16,6 @@ text_raw \<open>\DefineSnippet{SdL_example_H}{\<close>
 abbreviation "H \<equiv> (x\<^sup>2 + y\<^sup>2 < 10)\<^sub>e"
 text_raw \<open>}%EndSnippet\<close>
 
-text_raw \<open>\DefineSnippet{SdL_example_sde}{\<close>
-abbreviation "example_SDE \<equiv> SDE
-    (\<lambda>_. [x \<leadsto> -x/2, y \<leadsto> -y/2])
-    (\<lambda>_ _ _. [x \<leadsto> -y, y \<leadsto> x])
-    H"
-  text_raw \<open>}%EndSnippet\<close>
-
-text_raw \<open>\DefineSnippet{SdL_example_SHP}{\<close>
-definition "SHP_example \<equiv> ((SHP_test (x\<^sup>2 + y\<^sup>2 \<le> 1/3)\<^sub>e 
-  ; SHP_assign [x \<leadsto> x/2])
-  ; example_SDE)"
-  text_raw \<open>}%EndSnippet\<close>
-
-text_raw \<open>\DefineSnippet{SdL_example_SdL}{\<close>
-definition "SdL_system \<equiv> \<langle>SHP_example\<rangle> (SdL_fun (x\<^sup>2 + y\<^sup>2)\<^sub>e)"
-text_raw \<open>}%EndSnippet\<close>
-(* definition "L \<equiv> undefined" *)
 end
 
 context SdL_example begin
@@ -58,16 +41,53 @@ lemma example_step:
   apply linarith
   done
 
+end
+
+text \<open> The example in a probabilistic setting with SDE semantics. \<close>
+
+locale SdL_example_sde = SdL_example x y + sdl_diff W F S SDE
+  for x y :: "real \<Longrightarrow> 's::scene_space"
+    and W :: "(real, 'a, real) stochastic_process" and F :: "real \<Rightarrow> 'a measure"
+    and S :: "'s measure"
+    and SDE :: "(real \<Longrightarrow> 's) \<Rightarrow> ('s \<Rightarrow> real) \<Rightarrow> ('s \<Rightarrow> real) \<Rightarrow> ('s \<Rightarrow> bool) \<Rightarrow> ('a, 's) shp"
+begin
+
+text \<open> Scalar version of the original two-dimensional SDE
+  @{text "dx = -x/2 dt - y dW, dy = -y/2 dt + x dW"}: only @{term x} moves, by
+  @{text "dx = -x/2 dt + x dW"}, so that the generator of @{text "x\<^sup>2 + y\<^sup>2"} is still 0. \<close>
+
+text_raw \<open>\DefineSnippet{SdL_example_sde}{\<close>
+abbreviation "example_SDE \<equiv> SDE x (- $x / 2)\<^sub>e ($x)\<^sub>e H"
+text_raw \<open>}%EndSnippet\<close>
+
+text_raw \<open>\DefineSnippet{SdL_example_SHP}{\<close>
+definition "SHP_example \<equiv> ((SHP_test (x\<^sup>2 + y\<^sup>2 \<le> 1/3)\<^sub>e
+  ; SHP_assign [x \<leadsto> x/2])
+  ; example_SDE)"
+text_raw \<open>}%EndSnippet\<close>
+
+text_raw \<open>\DefineSnippet{SdL_example_SdL}{\<close>
+definition "SdL_system \<equiv> \<langle>SHP_example\<rangle> (SdL_fun (x\<^sup>2 + y\<^sup>2)\<^sub>e)"
+text_raw \<open>}%EndSnippet\<close>
+
+lemma example_coeffs: "sde_coeffs x (- $x / 2)\<^sub>e ($x)\<^sub>e H"
+  by (rule sde_coeffs_global[of 1]) simp_all
+
+lemma example_open: "sde_open x H"
+  unfolding sde_open_def by (simp, intro allI open_Collect_less continuous_intros)
+
 text_raw \<open>\DefineSnippet{SdL_example_proof}{\<close>
 lemma example:
-  assumes "prob_space M"
   shows "\<P>(\<omega> in M. SdL_system Z \<omega> \<ge> 1) \<le> 1/3"
 text_raw \<open>}%EndSnippet\<close>
 proof -
   let ?f = "SdL_fun (x\<^sup>2 + y\<^sup>2)\<^sub>e"
   have "\<P>(\<omega> in M. ereal 1 \<le> SdL_fdia ((SHP_test (x\<^sup>2 + y\<^sup>2 \<le> 1/3)\<^sub>e
           ; SHP_assign [x \<leadsto> x/2]) ; example_SDE) ?f Z \<omega>) \<le> 1/3"
-  proof (rule diff[OF assms])
+  proof (rule diff)
+    show "vwb_lens x" by simp
+    show "sde_coeffs x (- $x / 2)\<^sub>e ($x)\<^sub>e H" by (rule example_coeffs)
+    show "sde_open x H" by (rule example_open)
     show "0 < (1::real)"
       by simp
     text_raw \<open>\DefineSnippet{SdL_example_subgoal_1}{\<close>
@@ -81,8 +101,7 @@ proof -
     text_raw \<open>}%EndSnippet\<close>
       by (rule example_step)
     text_raw \<open>\DefineSnippet{SdL_example_subgoal_3}{\<close>
-    show "H \<longrightarrow>\<^sub>S L (\<lambda>_. [x \<leadsto> - $x / 2, y \<leadsto> - $y / 2])
-                    (\<lambda>_ _ _. [x \<leadsto> - $y, y \<leadsto> $x]) ?f \<le> 0"
+    show "H \<longrightarrow>\<^sub>S L x (- $x / 2)\<^sub>e ($x)\<^sub>e ?f \<le> 0"
     text_raw \<open>}%EndSnippet\<close>
       sorry \<comment> \<open> needs a definition of the generator @{const L} (Phase 4) \<close>
   qed

@@ -16,7 +16,7 @@ begin
 (* definition L :: "('a \<Longrightarrow> 's) \<Rightarrow> (real \<Rightarrow> 's subst) \<Rightarrow> (real \<Rightarrow> 'a \<Rightarrow> 's \<Rightarrow> 's \<Rightarrow> 's) \<Rightarrow> ('a, 's) sdl \<Rightarrow> ('a, 's) sdl" where
 "L x b \<sigma> f \<equiv> \<D>\<^bsub>x\<^esub>\<langle> b \<rangle> f" *)
 
-consts L :: "(real \<Rightarrow> 's subst) \<Rightarrow> (real \<Rightarrow> 'a \<Rightarrow> 's \<Rightarrow> 's \<Rightarrow> 's) \<Rightarrow> ('a, 's) sdl \<Rightarrow> ('a, 's) sdl"
+text \<open> The generator @{text L} is declared in @{text SdL_SDE}. \<close>
 
 (* Question: what's the best way of supplying/constructing this probability measure? *)
 (* consts M :: "'a measure" *)
@@ -170,12 +170,5 @@ proof -
     using assms(3) meas_T unfolding v_def \<tau>_def by (intro borel_measurable_max) auto
   thus ?thesis using key by simp
 qed
-
-text_raw \<open>\DefineSnippet{SdL_axioms_prob}{\<close>
-axiomatization where
-  diff: "\<lbrakk>prob_space M; 0 < k; \<And>\<omega>. SdL_fdia \<alpha> f Z \<omega> \<le> ereal (k * p); 0 \<le> f;
-          SdL_imp H (L b \<sigma> f) \<le> 0\<rbrakk> \<Longrightarrow>
-    \<P>(\<omega> in M. ereal k \<le> SdL_fdia (\<alpha> ; SDE b \<sigma> H) f Z \<omega>) \<le> p"
-text_raw \<open>}%EndSnippet\<close>
 
 end
