@@ -1,5 +1,5 @@
 theory SdL_example
-  imports SdL_SDE
+  imports SdL_SDE_sem
 begin
 
 text_raw \<open>\DefineSnippet{SdL_example_dataspace}{\<close>
@@ -45,11 +45,10 @@ end
 
 text \<open> The example in a probabilistic setting with SDE semantics. \<close>
 
-locale SdL_example_sde = SdL_example x y + sdl_diff W F S SDE
+locale SdL_example_sde = SdL_example x y + sdl_diff W F S
   for x y :: "real \<Longrightarrow> 's::scene_space"
     and W :: "(real, 'a, real) stochastic_process" and F :: "real \<Rightarrow> 'a measure"
     and S :: "'s measure"
-    and SDE :: "(real \<Longrightarrow> 's) \<Rightarrow> ('s \<Rightarrow> real) \<Rightarrow> ('s \<Rightarrow> real) \<Rightarrow> ('s \<Rightarrow> bool) \<Rightarrow> ('a, 's) shp"
 begin
 
 text \<open> Scalar version of the original two-dimensional SDE

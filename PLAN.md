@@ -201,10 +201,24 @@ almost surely; there is no exit-time lemma. Work in `relative_brownian_motion W 
   lifetime), `ito_lsde_exists`, `ito_lsde_unique`, and
   `ito_lsde_exists_deterministic` (deterministic start, conclusions for every
   ω) — the entry point for 3.4. Work in the augmented filtration throughout.
-- [ ] 3.4 `SDE x b σ H` from a deterministic start `k`: trajectory
+- [x] 3.4 `SDE x b σ H` from a deterministic start `k`: trajectory
   `put⇘x⇙ k (Y t ω)` up to and including the exit time, stop time = exit time
   (`ennreal` → `ereal`). Prove `SDE_starts` and `shp_rcont` for continuous `f`.
-- [ ] 3.5 `mon'`: before exit the state is in `H`, at exit in `closure H`.
+  - Done in the new theory `SdL_SDE_sem.thy`: `sde_coeffs_ito_lsde` (bridge, Lipschitz
+    constant `max L 0`); in `sdl_brownian`, `sde_sol` chooses (`SOME`) a pair satisfying
+    `sde_sol_props` (the conclusions of `ito_lsde_exists_deterministic`), `sde_path`,
+    `sde_exit`, and `SDE` via `mk_SHP` (stops at time 0 in `k` unless
+    `sde_ok x b σ H k` = `vwb_lens x ∧ sde_coeffs ∧ sde_open ∧ H k`).
+    `sublocale sdl_brownian ⊆ sde: sdl_sde W F S SDE`. Per-start lemmas:
+    `SDE_process_measurable` (joint in `(t, ω)` into `option_measure S`, given
+    `vwb_lens x` and `put⇘x⇙ k ∈ borel →⇩M S`; from progressiveness),
+    `SDE_time_measurable`, `SDE_rcont` (f continuous on every slice through an `H`
+    state), `SDE_fdia_borel_measurable` (diamond measurable from a fixed start).
+  - `sdl_diff` moved to `SdL_SDE_sem` and now extends `sdl_brownian` with `diff` for
+    the concrete `SDE`; the examples use `sdl_diff` / `sdl_brownian` and no longer fix
+    an SDE parameter. `sdl_sde` stays in `SdL_SDE.thy` as the interface (snippet).
+- [x] 3.5 `mon'`: before exit the state is in `H`, at exit in `closure H`.
+  - Done (`SDE_mon`): the path lies in the closure of the slice at all times ≥ 0.
 - SDEs start from deterministic states in this phase: `α ; SDE` is covered when
   `α`'s end state is not random (as in `SdL_example`). Random starting states
   need the flow theorem, deferred to Phase 5b. Measurability is then needed only

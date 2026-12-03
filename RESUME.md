@@ -11,8 +11,8 @@ run a memory watchdog while two are up.
 - Done: Phases 0–2; Phase 3 steps 3.0 (SdL_Base on Ito_Integral), 3.1
   (`SdL_SDE.thy`: `sde_coeffs`, `sde_open`, locales `sdl_brownian`, `sdl_sde`,
   `sdl_diff`; no axiomatization left), 3.2 (exit time, in Ito_Integral).
-- Next SdL step: 3.4 (define `SDE` from the 3.3 solution, interpret `sdl_sde`),
-  then 3.5 (`mon'`). Blocked on 3.2b/3.3 in Ito_Integral.
+- Done since: 3.4 and 3.5 (`SdL_SDE_sem.thy`: concrete `SDE`, `sdl_brownian` is a
+  sublocale of `sdl_sde`; `sdl_diff` moved there). Next: Phase 4.
 - After Ito_Integral changes land: rebuild heaps
   `isabelle build -b -j 1 -o threads=2 -d <isabelle-utp>/Shallow-Expressions/Z
    -d ../Brownian_Motion -d ../Ito_Integral -d . SdL_Base`, then restart

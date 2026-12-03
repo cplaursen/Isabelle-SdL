@@ -78,9 +78,10 @@ subsection \<open> SDE programs \<close>
 
 text \<open> @{term "SDE x b \<sigma> H"} evolves the coordinate @{term x} by
   @{text "dx = b dt + \<sigma> dW"} while the state stays in @{term H}, and stops at the exit
-  time. Its definition (Phase 3.2--3.4) needs the solution and exit time; until then the
-  locale @{text sdl_sde} fixes the program and assumes the pathwise facts that the
-  definition will satisfy. \<close>
+  time. The locale @{text sdl_sde} states the pathwise facts that the SDE semantics
+  satisfies, for an arbitrary program. The concrete program is defined in
+  @{text SdL_SDE_sem}, where @{locale sdl_brownian} is shown to be a sublocale of
+  @{text sdl_sde}. \<close>
 
 text_raw \<open>\DefineSnippet{SdL_axioms}{\<close>
 locale sdl_sde = sdl_brownian W F S
@@ -96,20 +97,6 @@ locale sdl_sde = sdl_brownian W F S
                \<And>v. v \<in> closure {v. H (put\<^bsub>x\<^esub> k v)} \<Longrightarrow> app_sdl f (put\<^bsub>x\<^esub> k v) \<omega> \<le> l;
                H k; 0 \<le> l\<rbrakk>
        \<Longrightarrow> (\<langle>SDE x b \<sigma> H\<rangle> f) k \<omega> \<le> l"
-text_raw \<open>}%EndSnippet\<close>
-
-text \<open> The differential rule (Platzer Thm 4) is proved in Phase 5; until then it is a
-  hypothesis of its own locale, so that @{locale sdl_sde} can be discharged first. \<close>
-
-text_raw \<open>\DefineSnippet{SdL_axioms_prob}{\<close>
-locale sdl_diff = sdl_sde W F S SDE
-  for W :: "(real, 'a, real) stochastic_process" and F :: "real \<Rightarrow> 'a measure"
-    and S :: "'s measure"
-    and SDE :: "(real \<Longrightarrow> 's) \<Rightarrow> ('s \<Rightarrow> real) \<Rightarrow> ('s \<Rightarrow> real) \<Rightarrow> ('s \<Rightarrow> bool) \<Rightarrow> ('a, 's) shp" +
-  assumes diff: "\<lbrakk>vwb_lens x; sde_coeffs x b \<sigma> H; sde_open x H;
-                  0 < k; \<And>\<omega>. SdL_fdia \<alpha> f Z \<omega> \<le> ereal (k * p); 0 \<le> f;
-                  SdL_imp H (L x b \<sigma> f) \<le> 0\<rbrakk> \<Longrightarrow>
-    \<P>(\<omega> in M. ereal k \<le> SdL_fdia (\<alpha> ; SDE x b \<sigma> H) f Z \<omega>) \<le> p"
 text_raw \<open>}%EndSnippet\<close>
 
 end
