@@ -130,25 +130,46 @@ Milestone: `distr` is a theorem; `⟨α⟩ f` is measurable for discrete program
 
 ## Phase 3: SDE semantics (scalar)
 
-- Redesign the `SDE` signature: one real lens `x :: real ⟹ 's`, drift and
-  diffusion `'s ⇒ real`, domain `H` open (decided 2026-12-02). The current noise type
-  `real ⇒ 'a ⇒ 's ⇒ 's ⇒ 's` is replaced.
-- Define the solution from a deterministic start `k` using the Brownian
-  existence/uniqueness theorems (`brownian_local_strong_solution_exists_unique`
-  and friends), choosing a representative and fixing its value on the null set.
-- Prove the exit time from open `H` (hitting time of the closed complement) is
-  an `ito_stopping_time` for continuous adapted paths; it needs no usual conditions.
-- Define `SDE b σ H` as the solution stopped at the exit time, starting at `k`.
-- Prove `mon'`: before exit the state is in `H`, and the exit point is in the
-  closure of `H`. So require `f ≤ l` on `closure H`, or continuity of `f`.
+Library facts (survey 2026-12-03): `Ito_Integral` proves existence and
+uniqueness only for globally Lipschitz, linear-growth coefficients
+`b σ :: real ⇒ real ⇒ real` (`brownian_picard`,
+`brownian_strong_solution_exists`, `brownian_local_strong_solution_exists_unique`);
+filtrations are raw (no usual conditions); solution paths are continuous only
+almost surely; there is no exit-time lemma. Work in `relative_brownian_motion W F`
+(Ito_Brownian.thy) with `M = proc_source W`.
+
+- [ ] 3.0 Parent heap: `SdL_Base` gains `Ito_Integral` (and its `-d` dirs:
+  Brownian_Motion, Kolmogorov_Chentsov, Martingales, Lp). Check that a theory
+  importing both `Ito_Integral` and `Shallow_Expressions_Z` has no clashes.
+- [ ] 3.1 Signature and locale. `SDE x b σ H` with a real lens `x`, `b σ :: 's ⇒ real`
+  (lifted to the coordinate as `λ_ v. b (put⇘x⇙ k v)`, time-homogeneous), open
+  `H`. Hypothesis predicate `sde_coeffs x b σ`: global Lipschitz and linear
+  growth in the coordinate (decision 5). Locale
+  `sdl_brownian = relative_brownian_motion W F` with `sdl_space (proc_source W) S`.
+  `SDE` is defined inside it; for coefficients failing `sde_coeffs` it is a
+  stop-immediately program, so `SDE` is total.
+- [ ] 3.2 Exit time without usual conditions. Define the exit time from rational
+  observations: `τ ≤ t` iff `inf {infdist (Y q ω) (-H) | q ∈ ℚ ∩ [0,t] ∪ {t}} = 0`.
+  It is an `ito_stopping_time` for any adapted `Y` by construction, and equals
+  the true first exit time on continuous paths. Template: `ito_announced_stop`,
+  `brownian_common_state_stop`.
+- [ ] 3.3 Pointwise solution. From `brownian_strong_solution_exists` with
+  `ξ = λ_. x₀`, take `Y`, and a measurable null set `N` outside which paths
+  are continuous. The SDE's trajectory is `Y` modified to the constant start on
+  `N` (all paths continuous, jointly measurable in `(t, ω)`, but adapted only
+  up to `N`). Adaptedness-based arguments (stopping, Itô, Dynkin) use the raw
+  `Y` and transfer along `AE` equality.
+- [ ] 3.4 `SDE x b σ H` from a deterministic start `k`: trajectory
+  `put⇘x⇙ k (Y t ω)` up to and including the exit time, stop time = exit time
+  (`ennreal` → `ereal`). Prove `SDE_starts` and `shp_rcont` for continuous `f`.
+- [ ] 3.5 `mon'`: before exit the state is in `H`, at exit in `closure H`.
 - SDEs start from deterministic states in this phase: `α ; SDE` is covered when
   `α`'s end state is not random (as in `SdL_example`). Random starting states
-  need the flow theorem, deferred to Phase 5b.
-  Measurability is then needed only per starting state: for each fixed `k`, the
-  SDE's process is measurable in `(t, ω)`. `shp_measurable` (joint in `k`) is
-  not available for SDEs until Phase 5b, so the `diff` proof takes the
-  measurability of `⟨α ; SDE⟩ f k` for deterministic `α` directly from
-  `fdia_measurable`, not via the closure lemmas.
+  need the flow theorem, deferred to Phase 5b. Measurability is then needed only
+  per starting state: for each fixed `k`, the SDE's process is measurable in
+  `(t, ω)`. `shp_measurable` (joint in `k`) is not available for SDEs until
+  Phase 5b, so the `diff` proof takes the measurability of `⟨α ; SDE⟩ f k` for
+  deterministic `α` directly from `fdia_measurable`.
 
 Milestone: `SDE` is a definition and `mon'` a theorem; the thermostat's SDEs typecheck.
 
@@ -158,6 +179,8 @@ Milestone: `SDE` is a definition and `mon'` a theorem; the thermostat's SDEs typ
   in the `x` component. Either define it via lens derivatives in Shallow
   Expressions, or port the `\<D>\<^bsub>x\<^esub>` derivative from IsaVODEs, as
   in the commented-out definition in `SdL_prob.thy`.
+- `scalar_ito_formula_local` needs `f` C² on all of ℝ; for `f` that is C² only
+  near `closure H`, extend it with a smooth cutoff (new lemma).
 - From `scalar_ito_formula_local` applied to the stopped solution, prove Dynkin:
   `f(Y_{t∧τ}) = f(Y_0) + ∫₀^{t∧τ} L f(Y_s) ds + local martingale`.
 - Prove that a non-negative local martingale is a supermartingale (conditional
@@ -216,3 +239,8 @@ Milestone: `diff` holds when the SDE starts from the random end state of `α`.
    Platzer's random-initial-state form would avoid it, but SDE solutions are
    only unique up to null sets, so its locality condition would have to hold
    only almost surely, weakening the whole semantics.
+5. Provisional 2026-12-03 (orchestrator; to confirm): SDE coefficients are
+   globally Lipschitz with linear growth in the coordinate, matching
+   `Ito_Integral`'s existence theorems; covers linear SDEs and the examples.
+   Locally Lipschitz coefficients on `H` (cutoff and gluing of solutions across
+   cutoffs) are a Phase 6 extension.
