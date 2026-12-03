@@ -98,16 +98,33 @@ program, a formula and a fixed initial state `k`, proved per construct.
     `t ↦ fdia_val … t ω` is right-continuous on `[0, τ)`, then `ω ↦ ⟨α⟩ f k ω`
     is measurable. Proof: the supremum over `[0, τ]` is the maximum of the
     endpoint value and a countable supremum over rationals below `τ`.
-- [ ] 2.3 State-space σ-algebra and the probability locale (design).
-  - A locale fixing `prob_space M` and a measurable space `S :: 's measure` on
-    states. Dataspace states get `S` as the σ-algebra induced by their lenses.
-    Formulas are measurable on `S ⊗ M`; programs map measurable
-    `(k, ω)` to measurable fixed-time states. Needed because after a random
-    assignment the next program starts from a random state.
-  - The filtration and Brownian motion join the locale in Phase 3, when the
-    session imports `Ito_Integral`.
-- [ ] 2.4 Closure lemmas: the 2.2 hypotheses hold for discrete programs, `;`,
-  conditionals and `SHP_star`, given measurable components.
+- [x] 2.3 State-space σ-algebra and the probability locale (design).
+  - Done in `SdL_measurable.thy`: `option_measure S` (HOL-Probability has none;
+    `None` is an atom), `measurable_case_option_measure`; locale
+    `sdl_space = prob_space M + fixes S`; `sdl_measurable f` (joint in `(k, ω)`),
+    `shp_measurable α` (stop time joint in `(k, ω)`, process joint in `(t, k, ω)`
+    into `option_measure S`), `shp_rcont α f`. Bridge lemma
+    `fdia_borel_measurable`: these three and `k ∈ space S` make `ω ↦ ⟨α⟩ f k ω`
+    measurable. The filtration and Brownian motion join in Phase 3.
+- [ ] 2.4a Closure for discrete programs and conditionals.
+  - `shp_measurable` for `discrete_SHP`, assignment, random assignment, test,
+    `SHP_cond` (given measurable maps / guard sets); `shp_rcont` is vacuous for
+    discrete programs (stop time 0) and inherited by `SHP_cond`.
+- [ ] 2.4b Closure for `;`.
+  - Measurability via `measurable_case_option_measure`, composing with
+    `((t, k, ω), k') ↦ (t − τα, k', ω)`. Right-continuity needs no extra
+    hypothesis: at `t ≥ τα` the trajectory is β's, restarted at `t − τα`.
+- [ ] 2.4c Closure for `SHP_star`.
+  - First change `SHP_star`: at time `t` follow the least power with
+    `t < τ(αⁿ)` (strictly), and at the final stop time the least power attaining
+    it. The current non-strict choice shows the *end* state of `αⁿ` at `τₙ`,
+    while just after `τₙ` the trajectory is in `αⁿ⁺¹`, possibly after an
+    assignment, so it is not right-continuous there. Requiring
+    `SHP_starts α` instead would exclude loop bodies that begin with an
+    assignment (the thermostat). Re-prove `SHP_star_rep`, `ind`, `φ_star`.
+  - Lemmas: `τ(αⁿ)` monotone in `n`; prefix consistency (`αⁿ⁺¹` agrees with
+    `αⁿ` on `[0, τₙ)`); `shp_rcont (αⁿ) f` by induction from 2.4b;
+    measurability of the selected power `n(t, k, ω)` into `count_space UNIV`.
 - Known gap: `SHP_oplus` reuses one global `U` for every choice, so choices in a
   loop are perfectly correlated. Fresh randomness per execution needs a
   different design; deferred to Phase 6 since no axiom involves `⊕`.
