@@ -145,11 +145,14 @@ Milestone: `distr` is a theorem; `⟨α⟩ f` is measurable for discrete program
 - Define `SDE b σ H` as the solution stopped at the exit time, starting at `k`.
 - Prove `mon'`: before exit the state is in `H`, and the exit point is in the
   closure of `H`. So require `f ≤ l` on `closure H`, or continuity of `f`.
-- Flow theorem (decision 4): a version of `(k, ω) ↦ Yᵏ(ω)` that is jointly
-  measurable and continuous in `k`, and `Y^{X(ω)}(ω) = Y^X(ω)` a.s. for
-  F₀-measurable `X`. Route: an L² stability estimate in the initial value (the
-  Ito library's planned next extension), then Kolmogorov–Chentsov (AFP) for a
-  continuous version in `(k, t)`. Prove it for the scalar Lipschitz case first.
+- SDEs start from deterministic states in this phase: `α ; SDE` is covered when
+  `α`'s end state is not random (as in `SdL_example`). Random starting states
+  need the flow theorem, deferred to Phase 5b.
+  Measurability is then needed only per starting state: for each fixed `k`, the
+  SDE's process is measurable in `(t, ω)`. `shp_measurable` (joint in `k`) is
+  not available for SDEs until Phase 5b, so the `diff` proof takes the
+  measurability of `⟨α ; SDE⟩ f k` for deterministic `α` directly from
+  `fdia_measurable`, not via the closure lemmas.
 
 Milestone: `SDE` is a definition and `mon'` a theorem; the thermostat's SDEs typecheck.
 
@@ -176,8 +179,23 @@ Milestone: `SDE` is a definition and `mon'` a theorem; the thermostat's SDEs typ
 - Assemble Platzer Thm 4 / `diff'`: Phase 1 rules for the `α` part, Phase 3
   for the initial state, Phase 4 Dynkin, and Ville with `E[f(Y_0)] ≤ k p`.
 
-Milestone: `SdL_prob.thy` has no axioms or `sorry`; the scalar instance of
-the example (`SdL_example`) can be proved apart from its `L` computation.
+Milestone: `diff` is a theorem for SDEs started from deterministic states;
+the scalar instance of the example (`SdL_example`) can be proved apart from its
+`L` computation.
+
+## Phase 5b: random starting states (flow theorem)
+
+Deferred (2026-12-03) so the riskiest piece is off the critical path: Phases
+3–5 first prove `diff` for SDEs started from deterministic states, which
+suffices for `SdL_example` apart from computing `L`.
+
+- Flow theorem (decision 4): a version of `(k, ω) ↦ Yᵏ(ω)` that is jointly
+  measurable and continuous in `k`, and `Y^{X(ω)}(ω) = Y^X(ω)` a.s. for
+  F₀-measurable `X`. Route: an L² stability estimate in the initial value (the
+  Ito library's planned next extension), then Kolmogorov–Chentsov (AFP) for a
+  continuous version in `(k, t)`. Prove it for the scalar Lipschitz case first.
+
+Milestone: `diff` holds when the SDE starts from the random end state of `α`.
 
 ## Phase 6: extensions (after the scalar milestone)
 
