@@ -1,87 +1,80 @@
-# Resume notes (paused 2026-12-03, usage limit)
+# Resume instructions (paused 2026-12-03)
 
-Read with PLAN.md. Rules in force: decisions 5–7 in PLAN.md (locally Lipschitz
-coefficients; most ambitious choice; library extensions go into Ito_Integral /
-Brownian_Motion). Model choice: Opus designs, Sonnet fills long proofs.
-At most two IC2 servers at once on this machine (each grows to 10–15 GB);
-run a memory watchdog while two are up.
+Read together with PLAN.md (phases, decisions 1–7). Standing rules:
+- Most ambitious version of every design choice (decision 6).
+- General results extending our libraries go into Ito_Integral /
+  Brownian_Motion (decision 7); commit there on master.
+- Opus designs (definitions, exact statements, sketches); Sonnet fills long
+  proofs. Never Haiku.
+- ONE subagent and ONE IC2 server at a time (user needs the resources;
+  Ito-heap servers grow to 10–15 GB). threads=2, builds `-j 1 -o threads=2`.
+- Commit only named files (never `git commit -a` while agents edit).
 
-## SdL (this repo, branch `ai-rewrite`, not pushed)
+## State
 
-- Done: Phases 0–2; Phase 3 steps 3.0 (SdL_Base on Ito_Integral), 3.1
-  (`SdL_SDE.thy`: `sde_coeffs`, `sde_open`, locales `sdl_brownian`, `sdl_sde`,
-  `sdl_diff`; no axiomatization left), 3.2 (exit time, in Ito_Integral).
-- Done since: 3.4 and 3.5 (`SdL_SDE_sem.thy`: concrete `SDE`, `sdl_brownian` is a
-  sublocale of `sdl_sde`; `sdl_diff` moved there). Next: Phase 4.
-- After Ito_Integral changes land: rebuild heaps
-  `isabelle build -b -j 1 -o threads=2 -d <isabelle-utp>/Shallow-Expressions/Z
-   -d ../Brownian_Motion -d ../Ito_Integral -d . SdL_Base`, then restart
-  `sdl_check` with the same `-d` dirs and `-l SdL_Base` (it is stopped).
-- Tag `backup/pre-tidy` holds the pre-rewrite history; delete when no longer wanted.
+SdL (branch `ai-rewrite`, not pushed): Phases 0–3 done. No axioms; the only
+assumption left is `diff` (locale `sdl_diff` in `SdL_SDE_sem.thy`). Existing
+sorries: `SdL_example` (the `L` subgoal), `SdL_thermostat` (`temp_safe`).
+Tag `backup/pre-tidy` = history before the tidy rewrite (deletable).
 
-## Ito_Integral (master) — work in progress, uncommitted
+Ito_Integral (master), committed: `Ito_Exit_Time` (0891398),
+`Ito_Local_Lipschitz_SDE` (239716d), `doob/Ville_Inequality` (50f329f).
+Uncommitted, untracked, NOT in ROOT (work in progress):
+- `thys/Ito_Dynkin.thy` — Phase 4 design (Opus) done; checks; 5 sorries:
+  1. `exit_stopping_time` (medium): exit time of `Y` from inner U is a
+     stopping time for `ito_augment M F` although paths are only continuous
+     before ζ (redo the rational argument with `cont_upto_exit`, or a.s.
+     equality with the continuous cut-off solution + null sets in Fa).
+  2. `dynkin_bounds` (short): compactness + continuity.
+  3. `dynkin_martingale` (long): C² extension (`ito_c2_extension`, proved),
+     cut-off solution Z agreeing with Y up to τ_U, Itô formula for g(Z),
+     bounded integrand ⇒ true martingale, stop (`martingale_ito_stop`),
+     transfer (`martingale_fixed_time_AE_cong`).
+  4. `dynkin_supermartingale` (medium): via 3 and
+     `supermartingale_of_set_integral_ge`.
+  5. `ville_lsde` (medium): `ville_continuous` on each `ito_lsde_exhaust G n`,
+     continuity from below to [0, ζ).
+  Optional later: (e) non-negative local martingale ⇒ supermartingale.
+- `thys/Ito_Strong_Markov.thy` — Phase 6 item; part (a) proved; 26 sorries
+  with sketches (hard: `strong_markov_increment`, `restart_adapted`,
+  `indep_sets_increments_filtration`, `restarted_borel_brownian_motion`).
 
-New theories are kept OUT of ROOT while in development (IC2 treats theories
-listed in the parent session's ROOT as already loaded, giving false "ok").
-Develop on a server `-l Ito_Integral -d ../Brownian_Motion -d ../Ito_Integral`;
-before committing, add the theory to ROOT and run a full
-`isabelle build -b -j 1 -o threads=2 -d ../Brownian_Motion -d . Ito_Integral`.
+## Next steps, in order
 
-- `thys/Ito_Exit_Time.thy` — DONE, committed (0891398).
-- `thys/doob/Ville_Inequality.thy` — Sonnet filling (plan items 1–6 below);
-  status: see "Agent status".
-  1. `measure_le_set_integral`; 2. `ville_nat_general` (first-hit induction);
-  3. non-negative discrete corollaries (finite and infinite horizon);
-  4. `supermartingale_sampled` (copy `Sampled_Martingale.martingale_sampled`);
-  5. grid-family bound (dyadic grids, continuity from below);
-  6. continuous-time Ville under right-continuous paths: sup-event and strict
-     event measurable with the bound; finite-horizon forms; literal `≥ c` form
-     via measurable superset (its measurability is not claimed).
-- `thys/Ito_Strong_Markov.thy` — Opus design done: part (a) proved (F_τ,
-  F_{τ+}, optional times, `distr_AE_limit_const`); 26 `sorry`s with proof
-  sketches in comments, to be filled by Sonnet. Hard ones:
-  `strong_markov_increment`, `restart_adapted`,
-  `indep_sets_increments_filtration`, `restarted_borel_brownian_motion`.
-  Restarted process is a grid limit (`ito_restart`), filtration
-  `G s = F_{(τ+s)+}`, conditioned on {τ < ∞}.
-- `thys/Ito_Local_Lipschitz_SDE.thy` — Opus design of 3.2b (filtration
-  completion preserves `relative_brownian_motion`; continuous versions) and
-  3.3 (locally Lipschitz solutions up to exit/explosion by cutoff + gluing);
-  status: see "Agent status".
+1. Sonnet: fill the 5 sorries of `Ito_Dynkin.thy` (in order 1,2,3,4,5; 3 is
+   the big one — give it its own agent). Then add `Ito_Dynkin` to ROOT after
+   `"doob/Ville_Inequality"`, run the full build, commit, add a README line.
+2. Rebuild heaps (below), restart `sdl_check`.
+3. SdL Phase 4/5 (Opus design, then fill): define `L x b σ f` from
+   `ito_generator` on the slice (f along the slice C² on an open V ⊇ slice,
+   with explicit f', f''; `diff` gains that premise and requires f not to
+   depend on ω), instantiate `ito_lsde_process` from `sde_sol_props`
+   (`ito_lsde_process.intro`), prove `diff` from `ville_lsde` with
+   ξ = λ_. x0 plus the Phase 1 rules for the `α ;` prefix (deterministic α
+   end state), then discharge the `sdl_diff` locale. Then the example's `L`
+   subgoal.
+4. Strong Markov fill (Sonnet), then Phase 5b (flow theorem) and Phase 6.
 
-## Agent status at pause
+## Commands
 
-- Ville (Sonnet): items 1–2 checked ok (`measure_le_set_integral`,
-  `ville_nat_general`); file checks, no sorry. Items 3–6 designed, not written.
-  Next: finiteness lemma `emeasure {∃k≤n. c ≤ X k} < ∞` (Markov on
-  `Σ_{k≤n} |X k|`), then item 3 (`ville_nat_nonneg`, `ville_nat_infinite` via
-  `SUP_emeasure_incseq`), item 4 (needs the lemma "integral of cond_exp =
-  integral", name not yet found), item 5, item 6 via a generic
-  `ville_cont_gen` over a dense grid, instances `k/2^n` and `min (k/2^n) T`.
-- Local-Lipschitz SDE (Opus design, 3.2b/3.3): nothing written yet; stub only.
-  Planned: `F' t = sigma (space M) (sets (F t) ∪ null_sets M)`, prove
-  `filtered_probability_space M F'` and `relative_brownian_motion W F'`
-  (independence preserved by adding null sets, via generating π-systems);
-  then predicate `ito_local_lipschitz_on G b σ`, cutoff (clamp or McShane),
-  Picard instances, consistency up to τₙ, gluing, existence/uniqueness — with
-  sorries + sketches for Sonnet.
-- Strong Markov: waiting for Sonnet fill (26 sorries).
+    ISA=~/fv/toolchains/isabelle/Isabelle2025-2/bin/isabelle
+    UTP=/home/cplaursen/fv/src/isabelle-utp/Shallow-Expressions/Z
+    D=/home/cplaursen/Documents/Isabelle
+    # Ito_Integral development server (theory under development NOT in ROOT):
+    $ISA ic2 server start --daemon -N -n ito_dev -l Ito_Integral \
+      -d $D/Brownian_Motion -d $D/Ito_Integral -o threads=2
+    # Ito_Integral full build (after adding a theory to ROOT):
+    (cd $D/Ito_Integral && $ISA build -b -j 1 -o threads=2 -d ../Brownian_Motion -d . Ito_Integral)
+    # SdL base heap and server:
+    (cd $D/Isabelle-SdL && $ISA build -b -j 1 -o threads=2 -d $UTP \
+      -d ../Brownian_Motion -d ../Ito_Integral -d . SdL_Base)
+    $ISA ic2 server start --daemon -N -n sdl_check -l SdL_Base -d $UTP \
+      -d $D/Brownian_Motion -d $D/Ito_Integral -d $D/Isabelle-SdL -o threads=2
+    # SdL full build:
+    (cd $D/Isabelle-SdL && $ISA build -j 1 -o threads=2 -d $UTP \
+      -d ../Brownian_Motion -d ../Ito_Integral -d . SdL)
 
-Resume order: (1) local-Lipschitz design (critical path for SdL 3.4),
-(2) Ville fill, in parallel (2-server limit), then (3) strong Markov fill.
-All IC2 servers are stopped; no REPLs are left.
-
-## Update (resumed, one subagent at a time per user)
-
-- `Ito_Local_Lipschitz_SDE.thy` design done (~1035 lines, checks): part A
-  (`ito_augment`, `relative_brownian_motion_ito_augment`,
-  `ito_augment_continuous_version`, `brownian_lipschitz_solution_continuous`)
-  fully proved. Part B: `ito_lsde_coeffs`, McShane cutoff, exhaustion,
-  `ito_lsde_solution` (intrinsic: agrees with every globally Lipschitz
-  modification up to exit from every relatively compact open U ⊆ G),
-  `ito_lsde_exists_deterministic` (for SdL 3.4). 4 sorries, filled in order:
-  1. `brownian_local_solution_agree_until` (hard; in progress, Sonnet)
-  2. `ito_continuous_adapted_progressive` (medium)
-  3. `ito_lsde_exists` (hard; split into ~6 lemmas per its sketch)
-  4. `ito_lsde_unique` (medium)
-  Later generalisations: time-dependent coefficients; unbounded F₀ starts.
+Pitfall: a theory listed in the parent session's ROOT is treated as already
+loaded by IC2 (false "ok"); keep theories out of ROOT while developing, and
+confirm once per server that a planted error is reported.
+All servers are stopped; no REPLs are left.
