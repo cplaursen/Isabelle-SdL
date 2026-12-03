@@ -70,3 +70,18 @@ before committing, add the theory to ROOT and run a full
 Resume order: (1) local-Lipschitz design (critical path for SdL 3.4),
 (2) Ville fill, in parallel (2-server limit), then (3) strong Markov fill.
 All IC2 servers are stopped; no REPLs are left.
+
+## Update (resumed, one subagent at a time per user)
+
+- `Ito_Local_Lipschitz_SDE.thy` design done (~1035 lines, checks): part A
+  (`ito_augment`, `relative_brownian_motion_ito_augment`,
+  `ito_augment_continuous_version`, `brownian_lipschitz_solution_continuous`)
+  fully proved. Part B: `ito_lsde_coeffs`, McShane cutoff, exhaustion,
+  `ito_lsde_solution` (intrinsic: agrees with every globally Lipschitz
+  modification up to exit from every relatively compact open U ⊆ G),
+  `ito_lsde_exists_deterministic` (for SdL 3.4). 4 sorries, filled in order:
+  1. `brownian_local_solution_agree_until` (hard; in progress, Sonnet)
+  2. `ito_continuous_adapted_progressive` (medium)
+  3. `ito_lsde_exists` (hard; split into ~6 lemmas per its sketch)
+  4. `ito_lsde_unique` (medium)
+  Later generalisations: time-dependent coefficients; unbounded F₀ starts.
