@@ -176,11 +176,11 @@ almost surely; there is no exit-time lemma. Work in `relative_brownian_motion W 
     metric space), `ito_hitting_time_stopping_time`, `ito_exit_time_stopping_time`,
     `ito_stopping_time_SUP[_nat]`, `ito_exit_time_SUP_stopping_time` (explosion
     times), `ito_exit_time_closure`/`_frontier`, `ito_exit_time_SUP_exhaustion`.
-- [ ] 3.2b **[Ito_Integral]** Completing a filtration with the null sets of `M`
+- [x] 3.2b **[Ito_Integral]** Completing a filtration with the null sets of `M`
   preserves `relative_brownian_motion`. Then solutions have versions with all
   paths continuous that are adapted to the completed filtration, and 3.2
   applies to them.
-- [ ] 3.3 **[Ito_Integral]** Locally Lipschitz solutions up to explosion, then
+- [x] 3.3 **[Ito_Integral]** Locally Lipschitz solutions up to explosion, then
   **[SdL]** the pointwise version. Take compact sets `Kₙ ↑ U` exhausting the
   coordinate slice `U` of `H`, and globally Lipschitz bounded coefficients
   `bₙ, σₙ` agreeing with `b, σ` on `Kₙ`. From `brownian_strong_solution_exists`
@@ -192,6 +192,15 @@ almost surely; there is no exit-time lemma. Work in `relative_brownian_motion W 
   `N` (all paths continuous, jointly measurable in `(t, ω)`, but adapted only
   up to `N`). Adaptedness-based arguments (stopping, Itô, Dynkin) use the raw
   `Y` and transfer along `AE` equality.
+- Done (3.2b, 3.3) in Ito_Integral `239716d`, `Ito_Local_Lipschitz_SDE.thy`:
+  `ito_augment`, `relative_brownian_motion_ito_augment`,
+  `ito_augment_continuous_version`; `ito_lsde_coeffs G b σ`,
+  `ito_lsde_solution` (agrees with every globally Lipschitz modification up to
+  exit from every relatively compact open `U ⊆ G`; lifetime = SUP of those
+  exits; a.s. continuous before it; leaves every such `U` before a finite
+  lifetime), `ito_lsde_exists`, `ito_lsde_unique`, and
+  `ito_lsde_exists_deterministic` (deterministic start, conclusions for every
+  ω) — the entry point for 3.4. Work in the augmented filtration throughout.
 - [ ] 3.4 `SDE x b σ H` from a deterministic start `k`: trajectory
   `put⇘x⇙ k (Y t ω)` up to and including the exit time, stop time = exit time
   (`ennreal` → `ereal`). Prove `SDE_starts` and `shp_rcont` for continuous `f`.
