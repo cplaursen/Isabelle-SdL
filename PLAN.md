@@ -81,7 +81,8 @@ Milestone: `SdL.thy` has no axioms except `mon'`.
 Programs stay pointwise (decision 4), so measurability is a property of a
 program, a formula and a fixed initial state `k`, proved per construct.
 
-- [ ] 2.1 Prove `distr`.
+- [x] 2.1 Prove `distr`.
+  - Done: unconditional; three cases on the event (finite measure, infinite, non-measurable).
   - Files: `SdL_prob.thy`.
   - Both diamonds equal `f (put x k (X ω)) ω` pointwise, so both sides are the
     measure of `{ω. v ω ∈ S ω}`. Case split on measurability of that set:

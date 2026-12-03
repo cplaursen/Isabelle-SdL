@@ -1,7 +1,13 @@
-session SdL = "HOL-Probability" +
-  options [document = false, quick_and_dirty]
+session SdL_Base in "base" = "HOL-Probability" +
+  description "Upstream dependencies of SdL, as a parent heap for interactive work."
+  options [document = false]
   sessions
     Shallow_Expressions_Z
+  theories
+    "Shallow_Expressions_Z.Shallow_Expressions_Z"
+
+session SdL = SdL_Base +
+  options [document = false, quick_and_dirty]
   theories
     SHP
     SdL
