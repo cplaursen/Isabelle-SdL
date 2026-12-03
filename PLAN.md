@@ -128,6 +128,15 @@ program, a formula and a fixed initial state `k`, proved per construct.
 
 Milestone: `distr` is a theorem; `⟨α⟩ f` is measurable for discrete programs.
 
+## Where results go
+
+General results that extend a library we control go into that library, as new
+theories of its session, committed there (user, 2026-12-03); SdL keeps only
+SdL-specific material. Steps are tagged **[Ito_Integral]**, **[Brownian_Motion]**
+or **[SdL]** (untagged steps are SdL). Library theories are developed on an IC2
+server whose parent heap lies below the library (`-l Brownian_Motion` for
+Ito_Integral); after they land, rebuild the library heap and `SdL_Base`.
+
 ## Phase 3: SDE semantics (scalar)
 
 Library facts (survey 2026-12-03): `Ito_Integral` proves existence and
@@ -148,12 +157,13 @@ almost surely; there is no exit-time lemma. Work in `relative_brownian_motion W 
   `sdl_brownian = relative_brownian_motion W F` with `sdl_space (proc_source W) S`.
   `SDE` is defined inside it; for coefficients failing `sde_coeffs` it is a
   stop-immediately program, so `SDE` is total.
-- [ ] 3.2 Exit time without usual conditions. Define the exit time from rational
+- [ ] 3.2 **[Ito_Integral]** Exit time without usual conditions. Define the exit time from rational
   observations: `τ ≤ t` iff `inf {infdist (Y q ω) (-H) | q ∈ ℚ ∩ [0,t] ∪ {t}} = 0`.
   It is an `ito_stopping_time` for any adapted `Y` by construction, and equals
   the true first exit time on continuous paths. Template: `ito_announced_stop`,
   `brownian_common_state_stop`.
-- [ ] 3.3 Pointwise solution. Take compact sets `Kₙ ↑ U` exhausting the
+- [ ] 3.3 **[Ito_Integral]** Locally Lipschitz solutions up to explosion, then
+  **[SdL]** the pointwise version. Take compact sets `Kₙ ↑ U` exhausting the
   coordinate slice `U` of `H`, and globally Lipschitz bounded coefficients
   `bₙ, σₙ` agreeing with `b, σ` on `Kₙ`. From `brownian_strong_solution_exists`
   with `ξ = λ_. x₀` get `Yₙ`; show `Yₙ` and `Yₙ₊₁` agree (a.s.) up to the exit
@@ -184,21 +194,21 @@ Milestone: `SDE` is a definition and `mon'` a theorem; the thermostat's SDEs typ
   in the `x` component. Either define it via lens derivatives in Shallow
   Expressions, or port the `\<D>\<^bsub>x\<^esub>` derivative from IsaVODEs, as
   in the commented-out definition in `SdL_prob.thy`.
-- `scalar_ito_formula_local` needs `f` C² on all of ℝ; for `f` that is C² only
+- **[Ito_Integral]** `scalar_ito_formula_local` needs `f` C² on all of ℝ; for `f` that is C² only
   near `closure H`, extend it with a smooth cutoff (new lemma).
-- From `scalar_ito_formula_local` applied to the stopped solution, prove Dynkin:
+- **[Ito_Integral]** From `scalar_ito_formula_local` applied to the stopped solution, prove Dynkin:
   `f(Y_{t∧τ}) = f(Y_0) + ∫₀^{t∧τ} L f(Y_s) ds + local martingale`.
-- Prove that a non-negative local martingale is a supermartingale (conditional
+- **[Ito_Integral]** Prove that a non-negative local martingale is a supermartingale (conditional
   Fatou). Conclude that `f(Y_{·∧τ})` is a non-negative supermartingale when
   `f ≥ 0` and `L f ≤ 0` on `H`.
 
 ## Phase 5: Ville's inequality and `diff`
 
-- Discrete Ville: `P(max_{k≤n} X_k ≥ c) ≤ E[X_0]/c` for non-negative
+- **[Ito_Integral, `thys/doob`]** Discrete Ville: `P(max_{k≤n} X_k ≥ c) ≤ E[X_0]/c` for non-negative
   supermartingales, via supermartingale optional stopping. Adapt
   `doob/Optional_Sampling` (martingales only) or use the AFP Martingales
   supermartingale theory.
-- Continuous version by dyadic approximation and path continuity, reusing the
+- **[Ito_Integral, `thys/doob`]** Continuous version by dyadic approximation and path continuity, reusing the
   `Doob_Inequality` dyadic-supremum machinery.
 - Assemble Platzer Thm 4 / `diff'`: Phase 1 rules for the `α` part, Phase 3
   for the initial state, Phase 4 Dynkin, and Ville with `E[f(Y_0)] ≤ k p`.
@@ -208,6 +218,8 @@ the scalar instance of the example (`SdL_example`) can be proved apart from its
 `L` computation.
 
 ## Phase 5b: random starting states (flow theorem)
+
+The L² stability estimate and the continuous flow are **[Ito_Integral]**.
 
 Deferred (2026-12-03) so the riskiest piece is off the critical path: Phases
 3–5 first prove `diff` for SDEs started from deterministic states, which
@@ -226,7 +238,7 @@ Milestone: `diff` holds when the SDE starts from the random end state of `α`.
 Per the user (2026-12-03), every item here is part of the target, not optional.
 
 - **Sequencing after an SDE / loops of SDEs** (thermostat): strong Markov property
-  of Brownian motion (`W_{τ+t} − W_τ` is a Brownian motion independent of
+  of Brownian motion **[Brownian_Motion]** (`W_{τ+t} − W_τ` is a Brownian motion independent of
   `F_τ`), then restart the solution at a stopping time.
 - **Multidimensional state** (`SdL_example` uses 2D `(x, y)`): vector SDE
   existence/uniqueness and the multivariate Itô formula. This is a substantial
@@ -257,3 +269,5 @@ Per the user (2026-12-03), every item here is part of the target, not optional.
    arises, take the most ambitious version (weakest hypotheses, most general
    statement). Special cases may come first as milestones, but the general
    version stays in scope.
+7. Decided 2026-12-03 (user): extensions of libraries we control (Ito_Integral,
+   Brownian_Motion) go into those libraries; see "Where results go".
