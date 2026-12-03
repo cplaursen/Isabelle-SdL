@@ -111,7 +111,7 @@ program, a formula and a fixed initial state `k`, proved per construct.
   - `shp_measurable` for `discrete_SHP`, assignment, random assignment, test,
     `SHP_cond` (given measurable maps / guard sets); `shp_rcont` is vacuous for
     discrete programs (stop time 0) and inherited by `SHP_cond`.
-- [ ] 2.4b Closure for `;`.
+- [x] 2.4b Closure for `;`.
   - Measurability via `measurable_case_option_measure`, composing with
     `((t, k, ω), k') ↦ (t − τα, k', ω)`. Right-continuity needs no extra
     hypothesis: at `t ≥ τα` the trajectory is β's, restarted at `t − τα`.
