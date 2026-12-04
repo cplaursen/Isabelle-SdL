@@ -150,3 +150,16 @@ exists, and the fix.
 - Fix: `temp_safe` is removed. The true pathwise fact `On_SDE_temp_bound`
   (heating never overshoots 25) replaces it. A probabilistic safety bound for
   the loop is a Phase 6 target.
+
+### 17. Sequencing reuses the noise (semantic gap, not inconsistent)
+- `SHP_seq` runs β from α's end state `k'` as `β k' ω`, the trajectory of β
+  started at time 0 under the same outcome. Its time axis is then shifted to
+  start at α's stop time `s`. When β is an SDE, it is therefore driven by
+  `W_0, W_1, …` rather than by the fresh increments `W_{s+t} − W_s`. After a
+  time-consuming α (for example another SDE), both phases use the same Brownian
+  path, so the composite is not the intended Markov concatenation.
+- No proved theorem is affected. `diff` is only proved for a prefix with a
+  deterministic end state, where an SDE driven by `W` from time 0 has the right
+  law. Rules that sequence after SDEs (thermostat loop) need the restarted
+  noise. Phase 6 must change the SDE semantics to use the noise after the
+  start time (using `Ito_Strong_Markov`) before proving them.

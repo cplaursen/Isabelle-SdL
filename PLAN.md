@@ -287,6 +287,18 @@ suffices for `SdL_example` apart from computing `L`.
   Ito library's planned next extension), then Kolmogorov–Chentsov (AFP) for a
   continuous version in `(k, t)`. Prove it for the scalar Lipschitz case first.
 
+- [ ] 5b.1 **[Ito_Integral]** `thys/Ito_Flow.thy` (design 2026-12-04, global
+  Lipschitz): `kolmogorov_dyadic_holder` (chaining for random pseudo-distances),
+  `ito_lipschitz_coeffs`, `ito_flow_L2_stability`, `ito_flow`
+  (solutions in `ito_augment`, all paths jointly continuous in `(x, t)`),
+  `ito_flow_measurable`, `ito_flow_exists`, `ito_strong_solution_on_F0_paste`,
+  `ito_flow_substitution` (`Φ (ξ ω) t ω` solves from an `F₀`-measurable L² `ξ`).
+- [ ] 5b.2 Extend to locally Lipschitz coefficients up to exit (cut-offs on a
+  compact exhaustion; lifetime measurable in `(x, ω)`), then use it in SdL. This
+  covers `SDE_fdia_borel_measurable` jointly in `k` (`shp_measurable`) and `diff`
+  for discrete α with an `F₀`-measurable random end state. A time-consuming α
+  needs the restarted noise of SOUNDNESS.md #17 (Phase 6).
+
 Milestone: `diff` holds when the SDE starts from the random end state of `α`.
 
 ## Phase 6: extensions (in scope; after the scalar milestone)
