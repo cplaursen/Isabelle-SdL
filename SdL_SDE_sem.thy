@@ -63,46 +63,67 @@ definition sde_sol_props ::
    (\<forall>w U. \<zeta> w < \<infinity> \<longrightarrow> U \<in> ito_lsde_inner G \<longrightarrow> ito_exit_time Y U w < \<zeta> w) \<and>
    (\<forall>w. \<zeta> w = (\<Squnion>U\<in>ito_lsde_inner G. ito_exit_time Y U w))"
 
-lemma sde_sol_props_exist:
-  assumes "open G" "ito_lsde_coeffs G b \<sigma>" "x0 \<in> G"
-  shows "\<exists>Y \<zeta>. sde_sol_props G b \<sigma> x0 Y \<zeta>"
-  by (rule ito_lsde_exists_deterministic[OF assms]) (unfold sde_sol_props_def, blast)
+lemma sde_sol_props_iff: "sde_sol_props G b \<sigma> x0 Y \<zeta> \<longleftrightarrow> ito_lsde_props G b \<sigma> (\<lambda>_. x0) Y \<zeta>"
+  unfolding sde_sol_props_def ito_lsde_props_def by simp
 
-definition sde_sol :: "real set \<Rightarrow> (real \<Rightarrow> real) \<Rightarrow> (real \<Rightarrow> real) \<Rightarrow> real \<Rightarrow>
-    (real \<Rightarrow> 'a \<Rightarrow> real) \<times> ('a \<Rightarrow> ennreal)" where
-"sde_sol G b \<sigma> x0 = (SOME p. sde_sol_props G b \<sigma> x0 (fst p) (snd p))"
+text \<open> The solutions from all initial values of one slice are taken from a single flow
+  of the sliced coefficients (@{thm ito_lsde_flow_exists}), so that they depend jointly
+  measurably and continuously on the initial value. \<close>
 
-lemma sde_sol:
-  assumes "open G" "ito_lsde_coeffs G b \<sigma>" "x0 \<in> G"
-  shows "sde_sol_props G b \<sigma> x0 (fst (sde_sol G b \<sigma> x0)) (snd (sde_sol G b \<sigma> x0))"
+definition sde_flow :: "real set \<Rightarrow> (real \<Rightarrow> real) \<Rightarrow> (real \<Rightarrow> real) \<Rightarrow>
+    (real \<Rightarrow> real \<Rightarrow> 'a \<Rightarrow> real) \<times> (real \<Rightarrow> 'a \<Rightarrow> ennreal)" where
+"sde_flow G b \<sigma> = (SOME p. ito_lsde_flow G b \<sigma> (fst p) (snd p))"
+
+lemma sde_flow:
+  assumes "open G" "ito_lsde_coeffs G b \<sigma>"
+  shows "ito_lsde_flow G b \<sigma> (fst (sde_flow G b \<sigma>)) (snd (sde_flow G b \<sigma>))"
 proof -
-  obtain Y \<zeta> where "sde_sol_props G b \<sigma> x0 Y \<zeta>" using sde_sol_props_exist[OF assms] by blast
+  obtain \<Phi> \<zeta> where "ito_lsde_flow G b \<sigma> \<Phi> \<zeta>" by (rule ito_lsde_flow_exists[OF assms])
   then show ?thesis
-    unfolding sde_sol_def by (rule someI[of "\<lambda>p. sde_sol_props G b \<sigma> x0 (fst p) (snd p)" "(Y, \<zeta>)", simplified])
+    unfolding sde_flow_def by (rule someI[of "\<lambda>p. ito_lsde_flow G b \<sigma> (fst p) (snd p)" "(\<Phi>, \<zeta>)", simplified])
 qed
+
+text \<open> The flow of the slice through @{term k}; it is the same for every state on that slice. \<close>
+
+definition sde_slice_flow :: "(real \<Longrightarrow> 's) \<Rightarrow> ('s \<Rightarrow> real) \<Rightarrow> ('s \<Rightarrow> real) \<Rightarrow> ('s \<Rightarrow> bool) \<Rightarrow> 's \<Rightarrow>
+    (real \<Rightarrow> real \<Rightarrow> 'a \<Rightarrow> real) \<times> (real \<Rightarrow> 'a \<Rightarrow> ennreal)" where
+"sde_slice_flow x b \<sigma> H k = sde_flow {v. H (put\<^bsub>x\<^esub> k v)} (\<lambda>v. b (put\<^bsub>x\<^esub> k v)) (\<lambda>v. \<sigma> (put\<^bsub>x\<^esub> k v))"
+
+lemma sde_slice_flow_put: "vwb_lens x \<Longrightarrow> sde_slice_flow x b \<sigma> H (put\<^bsub>x\<^esub> k v) = sde_slice_flow x b \<sigma> H k"
+  by (simp add: sde_slice_flow_def)
 
 text \<open> The path of the moving coordinate and its exit time, from initial state @{term k}. \<close>
 
 definition sde_path :: "(real \<Longrightarrow> 's) \<Rightarrow> ('s \<Rightarrow> real) \<Rightarrow> ('s \<Rightarrow> real) \<Rightarrow> ('s \<Rightarrow> bool) \<Rightarrow> 's \<Rightarrow>
     real \<Rightarrow> 'a \<Rightarrow> real" where
-"sde_path x b \<sigma> H k = fst (sde_sol {v. H (put\<^bsub>x\<^esub> k v)}
-   (\<lambda>v. b (put\<^bsub>x\<^esub> k v)) (\<lambda>v. \<sigma> (put\<^bsub>x\<^esub> k v)) (get\<^bsub>x\<^esub> k))"
+"sde_path x b \<sigma> H k = fst (sde_slice_flow x b \<sigma> H k) (get\<^bsub>x\<^esub> k)"
 
 definition sde_exit :: "(real \<Longrightarrow> 's) \<Rightarrow> ('s \<Rightarrow> real) \<Rightarrow> ('s \<Rightarrow> real) \<Rightarrow> ('s \<Rightarrow> bool) \<Rightarrow> 's \<Rightarrow>
     'a \<Rightarrow> ennreal" where
-"sde_exit x b \<sigma> H k = snd (sde_sol {v. H (put\<^bsub>x\<^esub> k v)}
-   (\<lambda>v. b (put\<^bsub>x\<^esub> k v)) (\<lambda>v. \<sigma> (put\<^bsub>x\<^esub> k v)) (get\<^bsub>x\<^esub> k))"
+"sde_exit x b \<sigma> H k = snd (sde_slice_flow x b \<sigma> H k) (get\<^bsub>x\<^esub> k)"
+
+lemma sde_path_put: "vwb_lens x \<Longrightarrow> sde_path x b \<sigma> H (put\<^bsub>x\<^esub> k v) = fst (sde_slice_flow x b \<sigma> H k) v"
+  and sde_exit_put: "vwb_lens x \<Longrightarrow> sde_exit x b \<sigma> H (put\<^bsub>x\<^esub> k v) = snd (sde_slice_flow x b \<sigma> H k) v"
+  by (simp_all add: sde_path_def sde_exit_def sde_slice_flow_put)
+
+lemma sde_slice_flow_ok:
+  assumes "vwb_lens x" "sde_coeffs x b \<sigma> H" "sde_open x H"
+  shows "ito_lsde_flow {v. H (put\<^bsub>x\<^esub> k v)} (\<lambda>v. b (put\<^bsub>x\<^esub> k v)) (\<lambda>v. \<sigma> (put\<^bsub>x\<^esub> k v))
+    (fst (sde_slice_flow x b \<sigma> H k)) (snd (sde_slice_flow x b \<sigma> H k))"
+  unfolding sde_slice_flow_def
+  using assms by (intro sde_flow) (simp_all add: sde_open_def sde_coeffs_ito_lsde)
 
 lemma sde_ok_props:
   assumes "sde_ok x b \<sigma> H k"
   shows "sde_sol_props {v. H (put\<^bsub>x\<^esub> k v)} (\<lambda>v. b (put\<^bsub>x\<^esub> k v)) (\<lambda>v. \<sigma> (put\<^bsub>x\<^esub> k v))
            (get\<^bsub>x\<^esub> k) (sde_path x b \<sigma> H k) (sde_exit x b \<sigma> H k)"
-  unfolding sde_path_def sde_exit_def
-proof (rule sde_sol)
-  show "open {v. H (put\<^bsub>x\<^esub> k v)}" using assms by (simp add: sde_ok_def sde_open_def)
-  show "ito_lsde_coeffs {v. H (put\<^bsub>x\<^esub> k v)} (\<lambda>v. b (put\<^bsub>x\<^esub> k v)) (\<lambda>v. \<sigma> (put\<^bsub>x\<^esub> k v))"
-    using assms by (simp add: sde_ok_def sde_coeffs_ito_lsde)
-  show "get\<^bsub>x\<^esub> k \<in> {v. H (put\<^bsub>x\<^esub> k v)}" using assms by (simp add: sde_ok_def)
+proof -
+  have "ito_lsde_flow {v. H (put\<^bsub>x\<^esub> k v)} (\<lambda>v. b (put\<^bsub>x\<^esub> k v)) (\<lambda>v. \<sigma> (put\<^bsub>x\<^esub> k v))
+    (fst (sde_slice_flow x b \<sigma> H k)) (snd (sde_slice_flow x b \<sigma> H k))"
+    using assms by (intro sde_slice_flow_ok) (simp_all add: sde_ok_def)
+  moreover have "get\<^bsub>x\<^esub> k \<in> {v. H (put\<^bsub>x\<^esub> k v)}" using assms by (simp add: sde_ok_def)
+  ultimately show ?thesis
+    unfolding sde_sol_props_iff sde_path_def sde_exit_def ito_lsde_flow_def by blast
 qed
 
 subsection \<open> The SDE program \<close>

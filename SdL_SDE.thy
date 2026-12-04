@@ -1,5 +1,5 @@
 theory SdL_SDE
-  imports SdL_measurable "Ito_Integral.Ito_Brownian_Local_Uniqueness" "Ito_Integral.Ito_Dynkin"
+  imports SdL_measurable "Ito_Integral.Ito_Brownian_Local_Uniqueness" "Ito_Integral.Ito_Dynkin" "Ito_Integral.Ito_Local_Flow"
 begin
 
 section \<open> Scalar SDEs: signature and setting \<close>
