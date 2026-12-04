@@ -287,7 +287,7 @@ suffices for `SdL_example` apart from computing `L`.
   Ito library's planned next extension), then Kolmogorov–Chentsov (AFP) for a
   continuous version in `(k, t)`. Prove it for the scalar Lipschitz case first.
 
-- [ ] 5b.1 **[Ito_Integral]** `thys/Ito_Flow.thy` (design 2026-12-04, global
+- [x] 5b.1 **[Ito_Integral]** `thys/Ito_Flow.thy` + `Dyadic_Extras.thy` (done 2026-12-04, global
   Lipschitz): `kolmogorov_dyadic_holder` (chaining for random pseudo-distances),
   `ito_lipschitz_coeffs`, `ito_flow_L2_stability`, `ito_flow`
   (solutions in `ito_augment`, all paths jointly continuous in `(x, t)`),
