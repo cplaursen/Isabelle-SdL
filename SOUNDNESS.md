@@ -1,0 +1,134 @@
+# Soundness issues in the original development
+
+This file records every soundness problem found in the original axiomatic SdL
+development (commit `d38c2e7`, "Initial commit") and in its later designs, with
+the fix adopted. "Inconsistent" means the axioms derive `False`. "False" means
+the statement has counterexamples under the intended semantics, though the
+axioms might still be consistent with some interpretation of the unspecified
+constants. "Unjustified" means no proof is known and the statement was changed.
+
+Every entry gives the original statement, the problem, a witness where one
+exists, and the fix.
+
+## Probabilistic axioms (`SdL_prob.thy`)
+
+### 1. `diff` is inconsistent: no `0 < k`
+- Original: `⟦∀ω. ⟨α⟩ (H →S f) Z ω ≤ k*p; H →S f ≥ 0; H →S (L b σ f) ≤ 0⟧ ⟹
+  P(ω in M. ⟨α⟩ (⟨SDE b σ H⟩ f) Z ω ≥ k) ≤ p`.
+- Witness: take `k = 0` and `f = 0`. Then every premise holds for every `p`,
+  since `k*p = 0`. The event `{… ≥ 0}` is the whole space, because diamonds of
+  non-negative formulas are non-negative. Choosing `p = -1` derives `False` in
+  any non-empty probability space.
+- Fix: added the premise `0 < k` (Phase 0).
+
+### 2. `diff` and `distr` hold for every measure `M`
+- Original: `M` is a free (schematic) variable of the axioms, and no
+  `prob_space M` is assumed. Instantiating `M` with a measure of total mass
+  greater than 1 (or `∞`) contradicts `diff` with `p = 1` and the trivial event.
+- Fix: the axioms became locale assumptions over `prob_space M` (`sdl_space`),
+  then theorems over `M = proc_source W` for a Brownian motion `W`
+  (`sdl_brownian`).
+
+### 3. `diff` allows outcome-dependent formulas
+- Original: `f :: ('a, 's) sdl` may depend on `ω` arbitrarily, for example by
+  anticipating the future of the noise. Then `f(Y_t)` need not be a
+  supermartingale, and the Ville bound fails.
+- Fix: `diff` is stated for `SdL_fun F`, a real-valued formula that does not
+  depend on the outcome.
+
+### 4. `diff` has no regularity premise, and `L` is an unspecified constant
+- Original: `L` was a bare `consts`. Asserting `diff` therefore constrained `L`
+  arbitrarily. No `C²` premise on `f` was given, yet Dynkin's formula needs one.
+- Fix: `L` is a definition (generator along the coordinate slice, via `deriv`).
+  `diff` requires `sde_c2 x H F`: `C²` on each open slice of `H`, and continuous
+  up to the boundary of the slice.
+
+### 5. `diff` in nested form `⟨α⟩ (⟨SDE⟩ f)` (unjustified)
+- Original: the conclusion bounds `P(⟨α⟩ ⟨SDE⟩ f ≥ k)`. When `α` evolves
+  continuously, this restarts the SDE from uncountably many intermediate states
+  of `α`, and no Ville argument covers the supremum over all of them.
+- Fix: stated for `⟨α ; SDE⟩ f` (Platzer's `diff'`). It is currently proved only
+  for `α` with a deterministic end state (`SHP_det_end`). Random end states need
+  the flow theorem (Phase 5b).
+
+### 6. `diff`'s premises only bound `f` inside `H`
+- Original: `H →S f ≥ 0` and `⟨α⟩ (H →S f) ≤ k p`. The SDE runs up to and
+  including its exit from `H`, and `α` may end outside `H`, so these premises
+  say nothing about `f` at the states that matter.
+- Fix: `0 ≤ f` everywhere, and `⟨α⟩ f ≤ k p`.
+
+## Pathwise axioms (`SdL.thy`)
+
+### 7. Real-valued diamond suprema are unspecified when unbounded
+- Original: `⟨α⟩ f` was a real `⨆` over possibly unbounded sets, where `Sup` is
+  an unspecified value. Hence `pos`, `mon` and `scale` asserted facts about
+  unspecified values.
+- Fix: formulas and suprema are `ereal`-valued (Phase 0).
+
+### 8. `scale` is false for negative scalars
+- Original: `⟨α⟩ (s *R f) = s *R ⟨α⟩ f` for every `s`.
+- Witness: with `s = -1`, the left side is a supremum and the right side is the
+  negation of a supremum, that is, an infimum.
+- Fix: added the premise `0 ≤ s`.
+
+### 9. `seq_cont` is false in general
+- Original: `⟨α ; β⟩ f ≤ ⟨α⟩ (⟨β⟩ f)` for all `β` (comment: "if β continuous at
+  0 a.s.", but this was not a premise).
+- Witness: let `β` be an assignment. Then `⟨β⟩ f` evaluates `f` only after the
+  update. `⟨α ; β⟩ f` also sees `f` along `α`, including its end state before
+  the update.
+- Fix: `seq_cont` was removed. It is replaced by `seq_starts`, which requires
+  `SHP_starts β` (β's process at time 0 is its initial state; SDEs satisfy
+  this).
+
+### 10. `mon'` is false as stated
+- Original: `(⋀k. (H →S f) k ω ≤ l) ⟹ ⟨SDE b σ H⟩ f k ω ≤ l`.
+- Witness: the SDE's state at its exit time lies on the boundary of `H`, where
+  `H →S f = 0`, so `f` is unconstrained there. The rule also fails when the
+  start `k` is not in `H`, and when `l < 0`, because times where the process is
+  undefined contribute `0` to the diamond.
+- Fix: the premise is over the closure of the slice through `k`. Also added
+  `H k`, `0 ≤ l`, `sde_open x H` and `vwb_lens x`.
+
+### 11. `ind` is false at a Zeno limit
+- Original: `⟨α⟩ g ≤ g ⟹ ⟨α*⟩ g ≤ g`.
+- Problem: past the Zeno limit of the iterates, the loop is undefined. The
+  diamond then contributes `0`, which may exceed a negative `g`.
+- Fix: added the premise `0 ≤ g`.
+
+## Program semantics (`SHP.thy`)
+
+### 12. `SHP_star` is not well-formed
+- Original: `mk_SHP` was applied to a function that was never shown to be a
+  well-formed SHP. The stop time `lim (λn. τ(αⁿ))` is unspecified when the
+  sequence diverges. The process uses the least `n` with `t ≤ τ(αⁿ)` without
+  showing that such an `n` exists.
+- Fix: process and stop time are defined explicitly (stop time
+  `⨆n. τ(αⁿ)`), and well-formedness is proved (`SHP_star_rep`).
+
+### 13. `SHP_seq` discards α's trajectory when α ends undefined
+- Original: if α's state at its stop time is `None`, the whole process of
+  `α ; β` became `λt. None`, which erased α's values before the stop time.
+  Stop times were also real-valued.
+- Fix: corrected in `a73a802` and Phase 0.1 (`ereal` stop times; β never runs
+  if α never stops).
+
+### 14. `SHP_oplus` correlates all choices (semantic gap, not inconsistent)
+- `SHP_oplus` reads one global uniform variable `U ω`. Every probabilistic
+  choice, including each iteration of a loop, therefore makes the same draw.
+  This gap is deferred to Phase 6.
+
+## Found during the mechanisation
+
+### 15. The SDE's state at a finite explosion time is arbitrary
+- Design up to 2026-12-04: the SDE program was defined up to and including its
+  exit time ζ, with the library solution's frozen value `Y ζ` at ζ. When
+  `ζ < ∞` and the path has no left limit there (explosion to `±∞`, or
+  oscillation), `Y ζ` is only known to lie in the closure of the slice.
+- Witness, making `diff` unprovable: take `H = True`, drift `v²`, no noise and
+  `F v = e^{-v}`. This `F` is non-negative and has non-positive generator, and
+  the solution explodes at a finite time. `F (Y ζ)` may be arbitrarily large,
+  so the bound on `P(k ≤ ⟨SDE⟩ F)` cannot be derived.
+- Fix: the SDE's state at ζ is defined only when the path has a left limit
+  there (`sde_reach`, `SdL_SDE_sem.thy`). Otherwise the program has no end
+  state.
