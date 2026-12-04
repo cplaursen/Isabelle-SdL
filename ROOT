@@ -7,7 +7,7 @@ session SdL_Base in "base" = Ito_Integral +
     "Shallow_Expressions_Z.Shallow_Expressions_Z"
 
 session SdL = SdL_Base +
-  options [document = false, quick_and_dirty]
+  options [document = false]
   theories
     SHP
     SdL

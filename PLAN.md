@@ -19,7 +19,8 @@ Phases are ordered by dependency; each ends in a checkable milestone.
 
 Validation for every step: IC2 check (Isabelle2025-2, parent heap `SdL_Base`) of
 all theories in `ROOT`, then `ic2 query sorry`; the only admitted proofs allowed
-are the pre-existing `L` computations in `SdL_example` and `temp_safe`.
+were the pre-existing `L` computations in `SdL_example` and `temp_safe`.
+Since 2026-12-04 the `SdL` session has no sorries and builds without `quick_and_dirty`.
 
 - [x] 0.1 `ereal` stop times.
   - Done: existing proofs went through unchanged; the abandoned `fdia_mono` attempt was removed (proved in 1.1).
@@ -296,11 +297,14 @@ Per the user (2026-12-03), every item here is part of the target, not optional.
   of Brownian motion **[Ito_Integral, `thys/Ito_Strong_Markov.thy`]** (relative
   to a filtration, so it lives where `relative_brownian_motion` is; `W_{τ+t} − W_τ` is a Brownian motion independent of
   `F_τ`), then restart the solution at a stopping time.
-  - Status 2026-12-04: `Ito_Strong_Markov.thy` is untracked and not in ROOT;
-    part (a) is proved; 26 sorries with sketches. The hard ones are
-    `strong_markov_increment`, `restart_adapted`,
-    `indep_sets_increments_filtration` and `restarted_borel_brownian_motion`.
-    Fill with Sonnet, then add to ROOT after `Ito_Dynkin`.
+  - [x] Strong Markov property done 2026-12-04 in Ito_Integral `cdac238`
+    (`Ito_Strong_Markov.thy`, in ROOT): `restarted_relative_brownian_motion`
+    (`W_{τ+t} − W_τ` is a relative Brownian motion on `{τ < ∞}`),
+    `restart_indep_past`, `restart_indep_stopping_past`.
+  - [ ] Restart the SDE solution at a stopping time; rules for `SDE ; β`.
+  - [ ] Thermostat: the original `temp_safe` was false (SOUNDNESS.md #16) and was
+    replaced by `On_SDE_temp_bound`. Target: a probabilistic safety bound for
+    the loop, such as `P(⟨system⟩ temp ≥ c) ≤ p`.
 - **Multidimensional state** (`SdL_example` uses 2D `(x, y)`; restore its
   original SDE): vector SDE
   existence/uniqueness and the multivariate Itô formula. This is a substantial

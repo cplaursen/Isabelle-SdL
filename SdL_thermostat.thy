@@ -41,8 +41,30 @@ definition system :: "('a, 's) shp" where
            Off_SDE
    )"
 
-lemma temp_safe: "((\<langle>system\<rangle> (SdL_fun (temp)\<^sup>e)) k \<omega>) \<le> 25"
-  sorry
+text \<open> The original development claimed @{text "\<langle>system\<rangle> temp \<le> 25"} for every outcome.
+  That is false (SOUNDNESS.md, entry 16). In the second iteration of the loop the heater is
+  off at temperature 25, and the noise of @{const Off_SDE} pushes the temperature above 25
+  immediately, for almost every outcome. Safety of the loop is a probabilistic property; it
+  needs the rules for sequencing after SDEs (PLAN.md, Phase 6). What does hold pathwise is
+  that heating never overshoots: \<close>
+
+lemma On_SDE_temp_bound:
+  assumes "get\<^bsub>temp\<^esub> k \<le> 25"
+  shows "(\<langle>On_SDE\<rangle> (SdL_fun (temp)\<^sup>e)) k \<omega> \<le> 25"
+proof (cases "get\<^bsub>temp\<^esub> k < 25")
+  case True
+  show ?thesis unfolding On_SDE_def
+    apply (rule SDE_mon)
+    using True apply (simp_all add: SdL_fun.rep_eq)
+    apply (metis closure_lessThan lessThan_def atMost_iff)
+    done
+next
+  case False
+  then have "\<not> sde_ok temp (temp + increase_rate)\<^sub>e (0.1)\<^sub>e (temp < 25)\<^sub>e k"
+    by (simp add: sde_ok_def)
+  then show ?thesis unfolding On_SDE_def using assms by (simp add: SDE_not_ok_fdia SdL_fun.rep_eq)
+qed
+
 end
 
 end

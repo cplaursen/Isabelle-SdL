@@ -203,6 +203,17 @@ qed
 
 end
 
+text \<open> With inadmissible data the SDE stops at once, so its diamond is the formula's value. \<close>
+
+lemma (in sdl_brownian) SDE_not_ok_fdia: "\<not> sde_ok x b \<sigma> H k \<Longrightarrow> (\<langle>SDE x b \<sigma> H\<rangle> f) k \<omega> = app_sdl f k \<omega>"
+proof -
+  assume n: "\<not> sde_ok x b \<sigma> H k"
+  have "{fdia_val (SDE x b \<sigma> H) f k t \<omega> | t. 0 \<le> t \<and> ereal t \<le> SHP_time (SDE x b \<sigma> H) k \<omega>}
+      = {app_sdl f k \<omega>}"
+    using n by (auto simp: fdia_val_def SHP_process_SDE SHP_time_SDE zero_ereal_def)
+  then show ?thesis unfolding fdia_eq_Sup_val by simp
+qed
+
 text \<open> The SDE locale is a theorem of the Brownian setting. \<close>
 
 sublocale sdl_brownian \<subseteq> sde: sdl_sde W F S SDE

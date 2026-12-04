@@ -132,3 +132,21 @@ exists, and the fix.
 - Fix: the SDE's state at ζ is defined only when the path has a left limit
   there (`sde_reach`, `SdL_SDE_sem.thy`). Otherwise the program has no end
   state.
+
+### 16. `temp_safe` (thermostat) is false
+- Original: `SdL_thermostat.thy` claimed `(⟨system⟩ temp) k ω ≤ 25` for every
+  `k` and `ω`. Here `system` sets temp to 20 and then loops over a mode switch
+  (`On` if temp ≤ 20, else `Off`) followed by `On_SDE` (domain temp < 25) or
+  `Off_SDE` (domain temp > 20), both with diffusion 0.1.
+- Witness: the first iteration heats from 20 until the path exits at 25. The
+  second iteration switches to `Off` at 25 and runs `Off_SDE` from 25. Its
+  solution is `25 + ∫ drift + 0.1·W_t`, and Brownian motion exceeds any linear
+  bound immediately after 0 almost surely (law of the iterated logarithm). So
+  temp > 25 at small positive times, the diamond exceeds 25, and the claim
+  fails for almost every ω. Separately, the drifts are literally
+  `temp + increase_rate` and `temp − decrease_rate`; the intended ones were
+  probably `increase_rate` and `−decrease_rate`. With the literal `Off` drift,
+  the temperature rises even without noise whenever `decrease_rate < 25`.
+- Fix: `temp_safe` is removed. The true pathwise fact `On_SDE_temp_bound`
+  (heating never overshoots 25) replaces it. A probabilistic safety bound for
+  the loop is a Phase 6 target.
