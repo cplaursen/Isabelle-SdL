@@ -231,33 +231,42 @@ Milestone: `SDE` is a definition and `mon'` a theorem; the thermostat's SDEs typ
 
 ## Phase 4: generator and Dynkin
 
-- Define `L` for the scalar case: `L f = b · ∂ₓf + ½ σ² · ∂ₓ²f`, for `f` that is C²
-  in the `x` component. Either define it via lens derivatives in Shallow
-  Expressions, or port the `\<D>\<^bsub>x\<^esub>` derivative from IsaVODEs, as
-  in the commented-out definition in `SdL_prob.thy`.
-- **[Ito_Integral]** `scalar_ito_formula_local` needs `f` C² on all of ℝ; for `f` that is C² only
-  near `closure H`, extend it with a smooth cutoff (new lemma).
-- `L x b σ f` is defined for `f` C² in the coordinate near the closure of each
-  slice; `diff` gains that regularity premise.
-- **[Ito_Integral]** From `scalar_ito_formula_local` applied to the stopped solution, prove Dynkin:
-  `f(Y_{t∧τ}) = f(Y_0) + ∫₀^{t∧τ} L f(Y_s) ds + local martingale`.
-- **[Ito_Integral]** Prove that a non-negative local martingale is a supermartingale (conditional
-  Fatou). Conclude that `f(Y_{·∧τ})` is a non-negative supermartingale when
-  `f ≥ 0` and `L f ≤ 0` on `H`.
+- [x] 4.1 **[Ito_Integral]** `thys/Ito_Dynkin.thy` (commit `4d088a0`, in ROOT):
+  `ito_c2_on`, the C² step `ito_c2_step` and `ito_c2_extension` (C² cut-off
+  extension from a compact set), `ito_generator b σ f' f'' x = b x·f' x + σ x²·f'' x/2`,
+  locale `ito_lsde_process` (a locally Lipschitz solution with all paths
+  continuous before the lifetime ζ), `exit_stopping_time` (exit from a relatively
+  compact open `U` is an `ito_augment` stopping time), `dynkin_martingale` (the
+  Dynkin process stopped at `τ_U` is a martingale), `dynkin_supermartingale`
+  (`f ≥ 0`, generator `≤ 0` on `U`: `f(Y_{·∧τ_U})` is a non-negative continuous
+  supermartingale), `ville_lsde` (Ville along the solution up to ζ, for the
+  strict, approximate and `≤` events).
+  - Not needed and not done: a non-negative local martingale is a
+    supermartingale. The stopped Dynkin process is a true martingale.
+- [ ] 4.2 **[SdL]** Design done 2026-12-04 (proofs being filled):
+  - `L` (`SdL_SDE.thy`) is a definition: `ito_generator` of the slice coefficients,
+    with `deriv` along the slice through the state, pointwise in `ω`.
+    `L_SdL_fun_slice` gives the classical derivatives on an open slice.
+  - `sde_c2 x H F`: on the slice through each `H` state, `F` is `ito_c2_on` the
+    open slice and continuous on its closure.
 
 ## Phase 5: Ville's inequality and `diff`
 
-- [x] Done in Ito_Integral `50f329f` (`doob/Ville_Inequality.thy`): `ville_nat_nonneg`,
+- [x] 5.1 Done in Ito_Integral `50f329f` (`doob/Ville_Inequality.thy`): `ville_nat_nonneg`,
   `ville_nat_infinite`, `ville_continuous`, `ville_continuous_horizon` (right-
   continuous paths, raw filtration).
-- **[Ito_Integral, `thys/doob`]** Discrete Ville: `P(max_{k≤n} X_k ≥ c) ≤ E[X_0]/c` for non-negative
-  supermartingales, via supermartingale optional stopping. Adapt
-  `doob/Optional_Sampling` (martingales only) or use the AFP Martingales
-  supermartingale theory.
-- **[Ito_Integral, `thys/doob`]** Continuous version by dyadic approximation and path continuity, reusing the
-  `Doob_Inequality` dyadic-supremum machinery.
-- Assemble Platzer Thm 4 / `diff'`: Phase 1 rules for the `α` part, Phase 3
-  for the initial state, Phase 4 Dynkin, and Ville with `E[f(Y_0)] ≤ k p`.
+- [ ] 5.2 **[SdL]** `diff` as a theorem (design done 2026-12-04, `SdL_SDE_sem.thy`):
+  - Semantics fix (SOUNDNESS.md #15): the SDE has a state at its exit time only
+    when the path has a left limit there (`sde_reach`); `sde_reach_measurable`.
+  - `SHP_ends_in`, `SHP_det_end` (the prefix can only end in one state) with rules
+    for discrete programs, tests, assignments and `;`; `fdia_seq_ends` (the
+    diamond of `α ; β` splits at α's end, with no assumptions) and `fdia_ends_in`.
+  - `SDE_ville`: `c · P(c ≤ ⟨SDE⟩ F Z) ≤ F Z` from `ville_lsde`.
+  - `theorem diff` in `sdl_brownian` (the `sdl_diff` locale is gone): for
+    `SdL_fun F` with `sde_c2`, `0 < k`, `⟨α⟩ F ≤ k p`, `0 ≤ F`, `H →S L … ≤ 0`
+    and `SHP_det_end α Z Z'`. Proof: if `p ≥ 1`, trivial; else the prefix
+    contributes `≤ k p < k`, and the SDE part is bounded by `SDE_ville`.
+  - `SdL_example`: `example_c2`, `example_det_end`, and the `L` subgoal (generator 0).
 
 Milestone: `diff` is a theorem for SDEs started from deterministic states;
 the scalar instance of the example (`SdL_example`) can be proved apart from its
@@ -287,6 +296,11 @@ Per the user (2026-12-03), every item here is part of the target, not optional.
   of Brownian motion **[Ito_Integral, `thys/Ito_Strong_Markov.thy`]** (relative
   to a filtration, so it lives where `relative_brownian_motion` is; `W_{τ+t} − W_τ` is a Brownian motion independent of
   `F_τ`), then restart the solution at a stopping time.
+  - Status 2026-12-04: `Ito_Strong_Markov.thy` is untracked and not in ROOT;
+    part (a) is proved; 26 sorries with sketches. The hard ones are
+    `strong_markov_increment`, `restart_adapted`,
+    `indep_sets_increments_filtration` and `restarted_borel_brownian_motion`.
+    Fill with Sonnet, then add to ROOT after `Ito_Dynkin`.
 - **Multidimensional state** (`SdL_example` uses 2D `(x, y)`; restore its
   original SDE): vector SDE
   existence/uniqueness and the multivariate Itô formula. This is a substantial
@@ -319,3 +333,7 @@ Per the user (2026-12-03), every item here is part of the target, not optional.
    version stays in scope.
 7. Decided 2026-12-03 (user): extensions of libraries we control (Ito_Integral,
    Brownian_Motion) go into those libraries; see "Where results go".
+8. Decided 2026-12-04: `diff` is stated for real, outcome-independent formulas
+   `SdL_fun F` with `sde_c2`, after a prefix with a deterministic end state.
+   Random end states wait for Phase 5b. The SDE has no state at an exit time
+   without a left limit (SOUNDNESS.md #15).
