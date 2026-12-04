@@ -293,11 +293,21 @@ suffices for `SdL_example` apart from computing `L`.
   (solutions in `ito_augment`, all paths jointly continuous in `(x, t)`),
   `ito_flow_measurable`, `ito_flow_exists`, `ito_strong_solution_on_F0_paste`,
   `ito_flow_substitution` (`Φ (ξ ω) t ω` solves from an `F₀`-measurable L² `ξ`).
-- [ ] 5b.2 Extend to locally Lipschitz coefficients up to exit (cut-offs on a
-  compact exhaustion; lifetime measurable in `(x, ω)`), then use it in SdL. This
-  covers `SDE_fdia_borel_measurable` jointly in `k` (`shp_measurable`) and `diff`
-  for discrete α with an `F₀`-measurable random end state. A time-consuming α
-  needs the restarted noise of SOUNDNESS.md #17 (Phase 6).
+- [x] 5b.2a **[Ito_Integral]** `Ito_Local_Flow.thy` (`c6d7b43`): `ito_lsde_props`,
+  `ito_lsde_flow` (jointly progressive, continuous before the lifetime, lower
+  semicontinuous lifetime), `ito_lsde_flow_exists`, `ito_lsde_flow_substitution`
+  (random start with values in a compact subset of G).
+- [x] 5b.2b **[SdL]** SDE paths come from one flow per slice (`sde_slice_flow`,
+  `sde_path_put`), commit `cc3db42`.
+- [ ] 5b.2c **[Ito_Integral]** `Ito_Ville_Event.thy`: `ville_lsde_event` (Ville on an
+  initial event). **[SdL]** `SDE_ville_random_aux`, `diff_random`: the prefix ends,
+  on an event `A ∈ F₀`, at `put x Z' (X ω)` with `X` `F₀`-measurable.
+- [ ] 5b.3 Random end states that also change other coordinates. The slice
+  coefficients then depend on those coordinates, so this needs a flow that is
+  measurable in a parameter (the other coordinates) as well as the start. This
+  also gives `shp_measurable` for SDEs (joint in the initial state).
+- [ ] 5b.4 A time-consuming random prefix needs restarted noise (SOUNDNESS.md #17,
+  Phase 6).
 
 Milestone: `diff` holds when the SDE starts from the random end state of `α`.
 
