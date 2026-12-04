@@ -243,7 +243,7 @@ Milestone: `SDE` is a definition and `mon'` a theorem; the thermostat's SDEs typ
   strict, approximate and `≤` events).
   - Not needed and not done: a non-negative local martingale is a
     supermartingale. The stopped Dynkin process is a true martingale.
-- [ ] 4.2 **[SdL]** Design done 2026-12-04 (proofs being filled):
+- [x] 4.2 **[SdL]** Done 2026-12-04:
   - `L` (`SdL_SDE.thy`) is a definition: `ito_generator` of the slice coefficients,
     with `deriv` along the slice through the state, pointwise in `ω`.
     `L_SdL_fun_slice` gives the classical derivatives on an open slice.
@@ -255,7 +255,7 @@ Milestone: `SDE` is a definition and `mon'` a theorem; the thermostat's SDEs typ
 - [x] 5.1 Done in Ito_Integral `50f329f` (`doob/Ville_Inequality.thy`): `ville_nat_nonneg`,
   `ville_nat_infinite`, `ville_continuous`, `ville_continuous_horizon` (right-
   continuous paths, raw filtration).
-- [ ] 5.2 **[SdL]** `diff` as a theorem (design done 2026-12-04, `SdL_SDE_sem.thy`):
+- [x] 5.2 **[SdL]** `diff` is a theorem (2026-12-04, `SdL_SDE_sem.thy`; helper `SDE_ville_aux`):
   - Semantics fix (SOUNDNESS.md #15): the SDE has a state at its exit time only
     when the path has a left limit there (`sde_reach`); `sde_reach_measurable`.
   - `SHP_ends_in`, `SHP_det_end` (the prefix can only end in one state) with rules
