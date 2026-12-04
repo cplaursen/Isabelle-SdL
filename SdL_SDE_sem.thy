@@ -107,16 +107,25 @@ qed
 
 subsection \<open> The SDE program \<close>
 
-text \<open> With admissible data, the trajectory is the solution up to and including the exit
-  time, where it takes the frozen value (in the closure of the slice); it is undefined
-  after a finite exit time, and the stop time is the exit time (@{term \<infinity>} if the solution
-  neither leaves nor explodes). Otherwise the program stops immediately in @{term k}. \<close>
+text \<open> The trajectory reaches the exit time @{term \<zeta>} only when the path has a left limit
+  there (which is then its frozen value, on the frontier of the slice). At an explosion,
+  or if the path oscillates, the exit state is undefined. Otherwise the frozen value would
+  be an arbitrary point of the closure, and the differential rule would fail. \<close>
+
+definition sde_reach :: "(real \<Rightarrow> 'a \<Rightarrow> real) \<Rightarrow> ('a \<Rightarrow> ennreal) \<Rightarrow> real \<Rightarrow> 'a \<Rightarrow> bool" where
+"sde_reach Y \<zeta> t \<omega> \<longleftrightarrow> 0 \<le> t \<and> (ennreal t < \<zeta> \<omega> \<or>
+   (ennreal t = \<zeta> \<omega> \<and> ((\<lambda>s. Y s \<omega>) \<longlongrightarrow> Y t \<omega>) (at_left t)))"
+
+text \<open> With admissible data, the trajectory is the solution before the exit time and, when
+  reached, at the exit time; it is undefined afterwards, and the stop time is the exit time
+  (@{term \<infinity>} if the solution neither leaves nor explodes). Otherwise the program stops
+  immediately in @{term k}. \<close>
 
 text_raw \<open>\DefineSnippet{SDE_def}{\<close>
 definition SDE :: "(real \<Longrightarrow> 's) \<Rightarrow> ('s \<Rightarrow> real) \<Rightarrow> ('s \<Rightarrow> real) \<Rightarrow> ('s \<Rightarrow> bool) \<Rightarrow> ('a, 's) shp" where
 "SDE x b \<sigma> H = mk_SHP (\<lambda>k \<omega>.
    if sde_ok x b \<sigma> H k
-   then ((\<lambda>t. if 0 \<le> t \<and> ennreal t \<le> sde_exit x b \<sigma> H k \<omega>
+   then ((\<lambda>t. if sde_reach (sde_path x b \<sigma> H k) (sde_exit x b \<sigma> H k) t \<omega>
               then Some (put\<^bsub>x\<^esub> k (sde_path x b \<sigma> H k t \<omega>)) else None),
          enn2ereal (sde_exit x b \<sigma> H k \<omega>))
    else ((\<lambda>t. if t = 0 then Some k else None), 0))"
@@ -124,7 +133,7 @@ text_raw \<open>}%EndSnippet\<close>
 
 lemma SDE_rep: "dest_SHP (SDE x b \<sigma> H) = (\<lambda>k \<omega>.
    if sde_ok x b \<sigma> H k
-   then ((\<lambda>t. if 0 \<le> t \<and> ennreal t \<le> sde_exit x b \<sigma> H k \<omega>
+   then ((\<lambda>t. if sde_reach (sde_path x b \<sigma> H k) (sde_exit x b \<sigma> H k) t \<omega>
               then Some (put\<^bsub>x\<^esub> k (sde_path x b \<sigma> H k t \<omega>)) else None),
          enn2ereal (sde_exit x b \<sigma> H k \<omega>))
    else ((\<lambda>t. if t = 0 then Some k else None), 0))"
@@ -133,7 +142,7 @@ lemma SDE_rep: "dest_SHP (SDE x b \<sigma> H) = (\<lambda>k \<omega>.
 lemma SHP_process_SDE:
   "SHP_process (SDE x b \<sigma> H) k t \<omega> =
    (if sde_ok x b \<sigma> H k
-    then (if 0 \<le> t \<and> ennreal t \<le> sde_exit x b \<sigma> H k \<omega>
+    then (if sde_reach (sde_path x b \<sigma> H k) (sde_exit x b \<sigma> H k) t \<omega>
           then Some (put\<^bsub>x\<^esub> k (sde_path x b \<sigma> H k t \<omega>)) else None)
     else (if t = 0 then Some k else None))"
   by (simp add: SHP_process.rep_eq SDE_rep)
@@ -158,9 +167,9 @@ proof -
   have "SHP_process (SDE x b \<sigma> H) k 0 \<omega> = Some k" for k \<omega>
   proof (cases "sde_ok x b \<sigma> H k")
     case True
-    then have "sde_path x b \<sigma> H k 0 \<omega> = get\<^bsub>x\<^esub> k"
-      using sde_ok_props[OF True] by (simp add: sde_sol_props_def)
-    with True x show ?thesis by (simp add: SHP_process_SDE)
+    then have "sde_path x b \<sigma> H k 0 \<omega> = get\<^bsub>x\<^esub> k" "0 < sde_exit x b \<sigma> H k \<omega>"
+      using sde_ok_props[OF True] unfolding sde_sol_props_def by blast+
+    with True x show ?thesis by (simp add: SHP_process_SDE sde_reach_def)
   qed (simp add: SHP_process_SDE)
   then show ?thesis unfolding SHP_starts_def by blast
 qed
@@ -279,6 +288,202 @@ proof -
   qed
 qed
 
+text \<open> Left limits of a path that is continuous before @{term z} are tested along rational times. \<close>
+
+lemma left_limit_rat:
+  fixes Y Ym :: "real \<Rightarrow> real"
+  assumes z: "0 < z" and c: "continuous_on {0..<z} Y" and YY: "\<And>t. 0 \<le> t \<Longrightarrow> Ym t = Y t"
+  shows "(Y \<longlongrightarrow> Ym z) (at_left z) \<longleftrightarrow>
+    (\<forall>n. \<exists>m. \<forall>q\<in>\<rat>. z - 1 / real (Suc m) < q \<and> q < z \<and> 0 \<le> q \<longrightarrow>
+       \<bar>Ym q - Ym z\<bar> \<le> 1 / real (Suc n))"
+proof -
+  have Ymz: "Ym z = Y z" using YY z by simp
+  show ?thesis unfolding Ymz
+  proof (intro iffI allI)
+    fix n assume L: "(Y \<longlongrightarrow> Y z) (at_left z)"
+    have "\<forall>\<^sub>F y in at_left z. dist (Y y) (Y z) < 1 / real (Suc n)"
+      by (rule tendstoD[OF L]) simp
+    then have "\<exists>b<z. \<forall>y>b. y < z \<longrightarrow> dist (Y y) (Y z) < 1 / real (Suc n)"
+      by (simp add: eventually_at_left_field)
+    then obtain b where b: "b < z" "\<And>y. b < y \<Longrightarrow> y < z \<Longrightarrow> dist (Y y) (Y z) < 1 / real (Suc n)"
+      by blast
+    obtain m where m: "inverse (real (Suc m)) < z - b"
+      using reals_Archimedean[of "z - b"] b(1) by auto
+    show "\<exists>m. \<forall>q\<in>\<rat>. z - 1 / real (Suc m) < q \<and> q < z \<and> 0 \<le> q \<longrightarrow>
+        \<bar>Ym q - Y z\<bar> \<le> 1 / real (Suc n)"
+    proof (rule exI[of _ m], intro ballI impI)
+      fix q assume "q \<in> \<rat>" and q: "z - 1 / real (Suc m) < q \<and> q < z \<and> 0 \<le> q"
+      then have "b < q" using m by (simp add: inverse_eq_divide)
+      then show "\<bar>Ym q - Y z\<bar> \<le> 1 / real (Suc n)"
+        using b(2)[of q] q YY[of q] by (simp add: dist_real_def)
+    qed
+  next
+    assume H: "\<forall>n. \<exists>m. \<forall>q\<in>\<rat>. z - 1 / real (Suc m) < q \<and> q < z \<and> 0 \<le> q \<longrightarrow>
+        \<bar>Ym q - Y z\<bar> \<le> 1 / real (Suc n)"
+    show "(Y \<longlongrightarrow> Y z) (at_left z)"
+      unfolding tendsto_iff
+    proof (intro allI impI)
+      fix e :: real assume e: "0 < e"
+      obtain n where n: "inverse (real (Suc n)) < e" using reals_Archimedean[OF e] by blast
+      obtain m where m: "\<And>q. q \<in> \<rat> \<Longrightarrow> z - 1 / real (Suc m) < q \<Longrightarrow> q < z \<Longrightarrow> 0 \<le> q \<Longrightarrow>
+          \<bar>Ym q - Y z\<bar> \<le> 1 / real (Suc n)"
+        using H by blast
+      define b where "b = max (z - 1 / real (Suc m)) 0"
+      have bz: "b < z" using z by (simp add: b_def)
+      have key: "\<bar>Y y - Y z\<bar> \<le> 1 / real (Suc n)" if y: "b < y" "y < z" for y
+      proof (rule ccontr)
+        assume "\<not> ?thesis"
+        then have gt: "1 / real (Suc n) < \<bar>Y y - Y z\<bar>" by simp
+        have yA: "y \<in> {0..<z}" using y by (auto simp: b_def)
+        obtain d where d: "0 < d" "\<And>y'. y' \<in> {0..<z} \<Longrightarrow> dist y' y < d \<Longrightarrow>
+            dist (Y y') (Y y) < \<bar>Y y - Y z\<bar> - 1 / real (Suc n)"
+          using c yA gt unfolding continuous_on_iff by (metis diff_gt_0_iff_gt)
+        obtain q where q: "q \<in> \<rat>" "max b (y - d) < q" "q < y"
+          using Rats_dense_in_real[of "max b (y - d)" y] d(1) y(1) by auto
+        have qb: "b < q" and qd: "y - d < q" using q by simp_all
+        have q0: "0 \<le> q" using qb by (simp add: b_def)
+        have "dist (Y q) (Y y) < \<bar>Y y - Y z\<bar> - 1 / real (Suc n)"
+          using d(2)[of q] q0 q(3) y(2) qd by (auto simp: dist_real_def)
+        moreover have "\<bar>Ym q - Y z\<bar> \<le> 1 / real (Suc n)"
+          using m[OF q(1)] qb q(3) y(2) q0 by (auto simp: b_def)
+        ultimately show False
+          using YY[OF q0] abs_triangle_ineq[of "Y y - Y q" "Y q - Y z"]
+          by (simp add: dist_real_def abs_minus_commute)
+      qed
+      show "\<forall>\<^sub>F y in at_left z. dist (Y y) (Y z) < e"
+        unfolding eventually_at_left_field
+      proof (rule exI[of _ b], intro conjI allI impI)
+        show "b < z" by (rule bz)
+        fix y assume "b < y" "y < z"
+        then show "dist (Y y) (Y z) < e"
+          using key[of y] n by (simp add: dist_real_def inverse_eq_divide)
+      qed
+    qed
+  qed
+qed
+
+text \<open> Reaching the exit time is a measurable event: with continuous paths before the
+  exit time, the left limit can be tested along rational times. \<close>
+
+lemma sde_reach_measurable:
+  assumes "sde_ok x b \<sigma> H k"
+  shows "{p \<in> space ((borel :: real measure) \<Otimes>\<^sub>M M).
+      sde_reach (sde_path x b \<sigma> H k) (sde_exit x b \<sigma> H k) (fst p) (snd p)} \<in> sets (borel \<Otimes>\<^sub>M M)"
+  \<comment> \<open>Sketch. Split into {0 \<le> t \<and> ennreal t < \<zeta>} (measurable: sde_exit_measurable) and
+    {ennreal t = \<zeta>} \<inter> (UNIV \<times> C) with C = {\<omega>. \<zeta> \<omega> < \<infinity> \<and> (Y \<rightarrow> Y \<zeta>) (at_left \<zeta>)}.
+    Since 0 < \<zeta> and Y is continuous on [0, \<zeta>), C = {\<zeta> < \<infinity>} \<inter> \<Inter>n. \<Union>m. \<Inter>q\<in>\<rat>.
+    {\<zeta> - 1/(m+1) < q < \<zeta> \<and> 0 \<le> q \<longrightarrow> |Y q - Y (enn2real \<zeta>)| \<le> 1/(n+1)}. Each Y q is measurable
+    (sde_path_measurable at fixed time) and \<omega> \<mapsto> Y (enn2real (\<zeta> \<omega>)) \<omega> is measurable
+    (compose sde_path_measurable with \<omega> \<mapsto> (enn2real (\<zeta> \<omega>), \<omega>)).\<close>
+proof -
+  let ?Y = "sde_path x b \<sigma> H k" and ?\<zeta> = "sde_exit x b \<sigma> H k"
+  define Ym where "Ym = (\<lambda>t \<omega>. ?Y (max 0 t) \<omega>)"
+  have props: "sde_sol_props {v. H (put\<^bsub>x\<^esub> k v)} (\<lambda>v. b (put\<^bsub>x\<^esub> k v)) (\<lambda>v. \<sigma> (put\<^bsub>x\<^esub> k v))
+           (get\<^bsub>x\<^esub> k) ?Y ?\<zeta>" by (rule sde_ok_props[OF assms])
+  have pos: "\<And>w. 0 < ?\<zeta> w" and cont: "\<And>w. continuous_on {t. 0 \<le> t \<and> ennreal t < ?\<zeta> w} (\<lambda>t. ?Y t w)"
+    using props unfolding sde_sol_props_def by blast+
+  have ex: "?\<zeta> \<in> borel_measurable M" by (rule sde_exit_measurable[OF assms])
+  note path = sde_path_measurable[OF assms]
+  have path': "(\<lambda>p. Ym (fst p) (snd p)) \<in> borel_measurable ((borel :: real measure) \<Otimes>\<^sub>M M)"
+    using path unfolding Ym_def by (simp add: case_prod_beta')
+  have Ymq: "(\<lambda>\<omega>. Ym q \<omega>) \<in> borel_measurable M" for q
+    using measurable_compose[OF _ path', of "\<lambda>\<omega>. (q, \<omega>)" M] by simp
+  have Yz: "(\<lambda>\<omega>. Ym (enn2real (?\<zeta> \<omega>)) \<omega>) \<in> borel_measurable M"
+  proof -
+    have "(\<lambda>\<omega>. (enn2real (?\<zeta> \<omega>), \<omega>)) \<in> M \<rightarrow>\<^sub>M (borel :: real measure) \<Otimes>\<^sub>M M"
+      using ex by measurable
+    from measurable_compose[OF this path'] show ?thesis by simp
+  qed
+  note [measurable] = ex Ymq Yz
+  define C where "C = {\<omega> \<in> space M. ?\<zeta> \<omega> < \<infinity> \<and>
+    (\<forall>n. \<exists>m. \<forall>q\<in>\<rat>. enn2real (?\<zeta> \<omega>) - 1 / real (Suc m) < q \<and> q < enn2real (?\<zeta> \<omega>) \<and> 0 \<le> q \<longrightarrow>
+       \<bar>Ym q \<omega> - Ym (enn2real (?\<zeta> \<omega>)) \<omega>\<bar> \<le> 1 / real (Suc n))}"
+  have C: "C \<in> sets M"
+  proof -
+    have Pq: "{\<omega> \<in> space M. \<forall>q\<in>\<rat>. enn2real (?\<zeta> \<omega>) - 1 / real (Suc m) < q \<and> q < enn2real (?\<zeta> \<omega>) \<and> 0 \<le> q \<longrightarrow>
+        \<bar>Ym q \<omega> - Ym (enn2real (?\<zeta> \<omega>)) \<omega>\<bar> \<le> 1 / real (Suc n)} \<in> sets M" for n m
+    proof -
+      have "Measurable.pred M (\<lambda>\<omega>. \<forall>q\<in>\<rat>. enn2real (?\<zeta> \<omega>) - 1 / real (Suc m) < q \<and> q < enn2real (?\<zeta> \<omega>) \<and> 0 \<le> q \<longrightarrow>
+          \<bar>Ym q \<omega> - Ym (enn2real (?\<zeta> \<omega>)) \<omega>\<bar> \<le> 1 / real (Suc n))"
+        by (rule measurable_pred_countable(1)[OF countable_rat]) measurable
+      then show ?thesis by (simp add: pred_def)
+    qed
+    have "{\<omega> \<in> space M. \<forall>n. \<exists>m. \<forall>q\<in>\<rat>. enn2real (?\<zeta> \<omega>) - 1 / real (Suc m) < q \<and> q < enn2real (?\<zeta> \<omega>) \<and> 0 \<le> q \<longrightarrow>
+        \<bar>Ym q \<omega> - Ym (enn2real (?\<zeta> \<omega>)) \<omega>\<bar> \<le> 1 / real (Suc n)} \<in> sets M"
+      by (intro sets.sets_Collect_countable_All sets.sets_Collect_countable_Ex Pq)
+    moreover have "{\<omega> \<in> space M. ?\<zeta> \<omega> < \<infinity>} \<in> sets M" by measurable
+    ultimately have "{\<omega> \<in> space M. \<forall>n. \<exists>m. \<forall>q\<in>\<rat>. enn2real (?\<zeta> \<omega>) - 1 / real (Suc m) < q \<and> q < enn2real (?\<zeta> \<omega>) \<and> 0 \<le> q \<longrightarrow>
+        \<bar>Ym q \<omega> - Ym (enn2real (?\<zeta> \<omega>)) \<omega>\<bar> \<le> 1 / real (Suc n)} \<inter> {\<omega> \<in> space M. ?\<zeta> \<omega> < \<infinity>} \<in> sets M"
+      by (rule sets.Int)
+    then show ?thesis unfolding C_def by (rule back_subst) auto
+  qed
+  have Ceq: "(\<omega> \<in> C) \<longleftrightarrow> \<omega> \<in> space M \<and> ?\<zeta> \<omega> < \<infinity> \<and> ((\<lambda>s. ?Y s \<omega>) \<longlongrightarrow> Ym (enn2real (?\<zeta> \<omega>)) \<omega>) (at_left (enn2real (?\<zeta> \<omega>)))"
+    for \<omega>
+  proof (cases "\<omega> \<in> space M \<and> ?\<zeta> \<omega> < \<infinity>")
+    case True
+    then obtain z where z: "?\<zeta> \<omega> = ennreal z" "0 \<le> z"
+      by (cases "?\<zeta> \<omega>") auto
+    have zp: "0 < z" using pos[of \<omega>] z by (simp add: ennreal_less_zero_iff)
+    have "{t. 0 \<le> t \<and> ennreal t < ?\<zeta> \<omega>} = {0..<z}" using z by (auto simp: ennreal_less_iff)
+    then have c: "continuous_on {0..<z} (\<lambda>t. ?Y t \<omega>)" using cont[of \<omega>] by simp
+    have "(\<lambda>t. Ym t \<omega>) t = ?Y t \<omega>" if "0 \<le> t" for t using that by (simp add: Ym_def)
+    from left_limit_rat[OF zp c this]
+    show ?thesis using True z unfolding C_def by simp
+  qed (auto simp: C_def)
+  have eq: "{p \<in> space ((borel :: real measure) \<Otimes>\<^sub>M M).
+      sde_reach ?Y ?\<zeta> (fst p) (snd p)} =
+     {p \<in> space (borel \<Otimes>\<^sub>M M). 0 \<le> fst p \<and> ennreal (fst p) < ?\<zeta> (snd p)} \<union>
+     ({p \<in> space (borel \<Otimes>\<^sub>M M). 0 \<le> fst p \<and> ennreal (fst p) = ?\<zeta> (snd p)} \<inter> (UNIV \<times> C))"
+  proof (intro set_eqI iffI)
+    fix p assume "p \<in> {p \<in> space ((borel :: real measure) \<Otimes>\<^sub>M M). sde_reach ?Y ?\<zeta> (fst p) (snd p)}"
+    then obtain t \<omega> where p: "p = (t, \<omega>)" "\<omega> \<in> space M" and r: "sde_reach ?Y ?\<zeta> t \<omega>"
+      by (cases p) (auto simp: space_pair_measure)
+    show "p \<in> {p \<in> space (borel \<Otimes>\<^sub>M M). 0 \<le> fst p \<and> ennreal (fst p) < ?\<zeta> (snd p)} \<union>
+     ({p \<in> space (borel \<Otimes>\<^sub>M M). 0 \<le> fst p \<and> ennreal (fst p) = ?\<zeta> (snd p)} \<inter> (UNIV \<times> C))"
+    proof (cases "ennreal t < ?\<zeta> \<omega>")
+      case True
+      then show ?thesis using p r by (auto simp: sde_reach_def space_pair_measure)
+    next
+      case False
+      with r have t: "0 \<le> t" "ennreal t = ?\<zeta> \<omega>" and lim: "((\<lambda>s. ?Y s \<omega>) \<longlongrightarrow> ?Y t \<omega>) (at_left t)"
+        by (auto simp: sde_reach_def)
+      have "enn2real (?\<zeta> \<omega>) = t" using t(2)[symmetric] t(1) by (simp add: enn2real_ennreal)
+      have fin: "?\<zeta> \<omega> < \<infinity>" using t(2)[symmetric] by simp
+      have Ymt: "Ym t \<omega> = ?Y t \<omega>" using t(1) by (simp add: Ym_def)
+      have "\<omega> \<in> C"
+        by (subst Ceq) (use p fin lim Ymt in \<open>simp add: \<open>enn2real (?\<zeta> \<omega>) = t\<close>\<close>)
+      then show ?thesis using p t by (auto simp: space_pair_measure)
+    qed
+  next
+    fix p assume "p \<in> {p \<in> space (borel \<Otimes>\<^sub>M M). 0 \<le> fst p \<and> ennreal (fst p) < ?\<zeta> (snd p)} \<union>
+     ({p \<in> space (borel \<Otimes>\<^sub>M M). 0 \<le> fst p \<and> ennreal (fst p) = ?\<zeta> (snd p)} \<inter> (UNIV \<times> C))"
+    then obtain t \<omega> where p: "p = (t, \<omega>)" and sp: "p \<in> space (borel \<Otimes>\<^sub>M M)" and
+      d: "(0 \<le> t \<and> ennreal t < ?\<zeta> \<omega>) \<or> (0 \<le> t \<and> ennreal t = ?\<zeta> \<omega> \<and> \<omega> \<in> C)"
+      by (cases p) auto
+    then show "p \<in> {p \<in> space ((borel :: real measure) \<Otimes>\<^sub>M M). sde_reach ?Y ?\<zeta> (fst p) (snd p)}"
+    proof (elim disjE conjE)
+      assume "0 \<le> t" "ennreal t < ?\<zeta> \<omega>"
+      then show ?thesis using p sp by (simp add: sde_reach_def)
+    next
+      assume t: "0 \<le> t" "ennreal t = ?\<zeta> \<omega>" "\<omega> \<in> C"
+      then have "enn2real (?\<zeta> \<omega>) = t" using t(1) by (metis enn2real_ennreal)
+      have Ymt: "Ym t \<omega> = ?Y t \<omega>" using t(1) by (simp add: Ym_def)
+      from t(3) have "((\<lambda>s. ?Y s \<omega>) \<longlongrightarrow> Ym (enn2real (?\<zeta> \<omega>)) \<omega>) (at_left (enn2real (?\<zeta> \<omega>)))"
+        by (simp add: Ceq)
+      then have "((\<lambda>s. ?Y s \<omega>) \<longlongrightarrow> ?Y t \<omega>) (at_left t)"
+        using \<open>enn2real (?\<zeta> \<omega>) = t\<close> Ymt by simp
+      then show ?thesis using p sp t by (simp add: sde_reach_def)
+    qed
+  qed
+  have A: "{p \<in> space ((borel :: real measure) \<Otimes>\<^sub>M M). 0 \<le> fst p \<and> ennreal (fst p) < ?\<zeta> (snd p)} \<in> sets (borel \<Otimes>\<^sub>M M)"
+    by measurable
+  have B: "{p \<in> space ((borel :: real measure) \<Otimes>\<^sub>M M). 0 \<le> fst p \<and> ennreal (fst p) = ?\<zeta> (snd p)} \<in> sets (borel \<Otimes>\<^sub>M M)"
+    by measurable
+  have UC: "(UNIV \<times> C) \<in> sets ((borel :: real measure) \<Otimes>\<^sub>M M)"
+    using C by (intro pair_measureI) auto
+  show ?thesis unfolding eq using A B UC by blast
+qed
+
 text \<open> For a fixed initial state the trajectory is jointly measurable in time and outcome,
   and the stop time is measurable. The update @{term "put\<^bsub>x\<^esub> k"} must be measurable
   into the state space. \<close>
@@ -288,16 +493,19 @@ lemma SDE_process_measurable:
   shows "(\<lambda>(t, \<omega>). SHP_process (SDE x b \<sigma> H) k t \<omega>) \<in> (borel :: real measure) \<Otimes>\<^sub>M M \<rightarrow>\<^sub>M option_measure S"
 proof (cases "sde_ok x b \<sigma> H k")
   case True
+  let ?R = "{p. sde_reach (sde_path x b \<sigma> H k) (sde_exit x b \<sigma> H k) (fst p) (snd p)}"
   have eq: "(\<lambda>(t, \<omega>). SHP_process (SDE x b \<sigma> H) k t \<omega>) =
-     (\<lambda>p. if 0 \<le> fst p \<and> ennreal (fst p) \<le> sde_exit x b \<sigma> H k (snd p)
+     (\<lambda>p. if p \<in> ?R
           then Some (put\<^bsub>x\<^esub> k ((\<lambda>(t, \<omega>). sde_path x b \<sigma> H k (max 0 t) \<omega>) p)) else None)"
-    using True by (auto simp: SHP_process_SDE fun_eq_iff)
-  have ex: "sde_exit x b \<sigma> H k \<in> borel_measurable M" by (rule sde_exit_measurable[OF True])
+    using True
+    by (auto simp: SHP_process_SDE fun_eq_iff sde_reach_def)
+  have R: "?R \<inter> space ((borel :: real measure) \<Otimes>\<^sub>M M) \<in> sets (borel \<Otimes>\<^sub>M M)"
+    using sde_reach_measurable[OF True] by (simp add: Int_commute conj_commute Collect_conj_eq)
   note path = sde_path_measurable[OF True]
   show ?thesis
     unfolding eq
-    by (intro measurable_If measurable_compose[OF measurable_compose[OF path put] measurable_Some_option_measure])
-       (use ex in measurable)
+    by (intro measurable_If_set R measurable_compose[OF measurable_compose[OF path put] measurable_Some_option_measure])
+       simp
 next
   case False
   have k: "k \<in> space S"
@@ -364,9 +572,9 @@ proof (intro allI impI)
   then have c: "continuous (at_right t) (\<lambda>s. ?g (?Y s))"
     using le unfolding continuous_within by (rule tendsto_mono[rotated])
   have E: "eventually (\<lambda>s. ?g (?Y s) = fdia_val (SDE x b \<sigma> H) f k s \<omega>) (at_right t)"
-    using ev by (rule eventually_mono) (use ok in \<open>auto simp: D_def fdia_val_def SHP_process_SDE\<close>)
+    using ev by (rule eventually_mono) (use ok in \<open>auto simp: D_def fdia_val_def SHP_process_SDE sde_reach_def\<close>)
   have V: "fdia_val (SDE x b \<sigma> H) f k t \<omega> = ?g (?Y t)"
-    using tD ok by (auto simp: D_def fdia_val_def SHP_process_SDE)
+    using tD ok by (auto simp: D_def fdia_val_def SHP_process_SDE sde_reach_def)
   show "continuous (at_right t) (\<lambda>s. fdia_val (SDE x b \<sigma> H) f k s \<omega>)"
     unfolding continuous_within V using c E unfolding continuous_within by (rule Lim_transform_eventually)
 qed
@@ -411,19 +619,221 @@ proof -
   qed
 qed
 
+subsection \<open> Programs with a deterministic end state \<close>
+
+text \<open> @{term "SHP_ends_in \<alpha> Z \<omega> Z'"}: from @{term Z}, @{term \<alpha>} stops at a finite time in the
+  state @{term Z'}. A program has a deterministic end state if it can only end in one state
+  (it may also diverge or fail, depending on the outcome). \<close>
+
+definition SHP_ends_in :: "('a, 's) shp \<Rightarrow> 's \<Rightarrow> 'a \<Rightarrow> 's \<Rightarrow> bool" where
+"SHP_ends_in \<alpha> Z \<omega> Z' \<longleftrightarrow> (\<exists>t. SHP_time \<alpha> Z \<omega> = ereal t \<and> SHP_process \<alpha> Z t \<omega> = Some Z')"
+
+definition SHP_det_end :: "('a, 's) shp \<Rightarrow> 's \<Rightarrow> 's \<Rightarrow> bool" where
+"SHP_det_end \<alpha> Z Z' \<longleftrightarrow> (\<forall>\<omega> Z''. SHP_ends_in \<alpha> Z \<omega> Z'' \<longrightarrow> Z'' = Z')"
+
+lemma SHP_det_end_discrete: "(\<And>\<omega>. P Z \<omega> \<in> {None, Some Z'}) \<Longrightarrow> SHP_det_end (discrete_SHP P) Z Z'"
+  unfolding SHP_det_end_def SHP_ends_in_def
+proof (intro allI impI)
+  fix \<omega> Z'' assume "\<exists>t. SHP_time (discrete_SHP P) Z \<omega> = ereal t \<and> SHP_process (discrete_SHP P) Z t \<omega> = Some Z''"
+  then have "P Z \<omega> = Some Z''" by auto
+  moreover assume "\<And>\<omega>. P Z \<omega> \<in> {None, Some Z'}"
+  then have "P Z \<omega> \<in> {None, Some Z'}" .
+  ultimately show "Z'' = Z'" by auto
+qed
+
+lemma SHP_det_end_test: "SHP_det_end (SHP_test P) Z Z"
+  unfolding SHP_test_def by (rule SHP_det_end_discrete) simp
+
+lemma SHP_det_end_assign: "SHP_det_end (SHP_assign \<sigma>) Z (\<sigma> Z)"
+  unfolding SHP_assign_def by (rule SHP_det_end_discrete) simp
+
+lemma SHP_det_end_seq:
+  "SHP_det_end \<alpha> Z Z1 \<Longrightarrow> SHP_det_end \<beta> Z1 Z2 \<Longrightarrow> SHP_det_end (\<alpha> ; \<beta>) Z Z2"
+  \<comment> \<open>Sketch. Unfold SHP_seq.rep_eq. If \<alpha>'s stop s is \<infinity>, so is the total. Otherwise the
+    total is s + (\<beta>'s stop from \<alpha>'s state at s, or 0 if that is None); at the total time the
+    process is None, or \<beta>'s process at its own stop time from the state Z1.\<close>
+proof -
+  assume a: "SHP_det_end \<alpha> Z Z1" and b: "SHP_det_end \<beta> Z1 Z2"
+  show ?thesis
+    unfolding SHP_det_end_def
+  proof (intro allI impI)
+    fix \<omega> Z'' assume "SHP_ends_in (\<alpha> ; \<beta>) Z \<omega> Z''"
+    then obtain T where T: "SHP_time (\<alpha> ; \<beta>) Z \<omega> = ereal T" "SHP_process (\<alpha> ; \<beta>) Z T \<omega> = Some Z''"
+      unfolding SHP_ends_in_def by blast
+    obtain p s where ps: "dest_SHP \<alpha> Z \<omega> = (p, s)" by (cases "dest_SHP \<alpha> Z \<omega>")
+    have s0: "0 \<le> s" using SHP_time_nonneg[of \<alpha> Z \<omega>] ps by (simp add: SHP_time.rep_eq)
+    have T1: "s + (case p (real_of_ereal s) of None \<Rightarrow> 0 | Some k' \<Rightarrow> snd (dest_SHP \<beta> k' \<omega>)) = ereal T"
+      using T(1) ps by (simp add: SHP_time.rep_eq SHP_seq.rep_eq Let_def)
+    have T2: "fst (dest_SHP (\<alpha> ; \<beta>) Z \<omega>) T = Some Z''"
+      using T(2) by (simp add: SHP_process.rep_eq)
+    have sfin: "s \<noteq> \<infinity>"
+    proof
+      assume "s = \<infinity>"
+      moreover have "0 \<le> (case p (real_of_ereal s) of None \<Rightarrow> 0 | Some k' \<Rightarrow> snd (dest_SHP \<beta> k' \<omega>))"
+        by (auto split: option.splits intro: SHP_time_nonneg[of \<beta>, unfolded SHP_time.rep_eq, simplified])
+      ultimately show False using T1 by (cases "case p (real_of_ereal s) of None \<Rightarrow> 0 | Some k' \<Rightarrow> snd (dest_SHP \<beta> k' \<omega>)") auto
+    qed
+    obtain s' where s': "s = ereal s'" using sfin s0 by (cases s) auto
+    have s'0: "0 \<le> s'" using s0 s' by simp
+    show "Z'' = Z2"
+    proof (cases "p s'")
+      case None
+      then have "T = s'" using T1 s' by simp
+      then show ?thesis using T2 None s' ps by (simp add: SHP_seq.rep_eq Let_def)
+    next
+      case (Some k')
+      define e where "e = snd (dest_SHP \<beta> k' \<omega>)"
+      have e0: "0 \<le> e" unfolding e_def using SHP_time_nonneg[of \<beta> k' \<omega>] by (simp add: SHP_time.rep_eq)
+      have T1': "ereal s' + e = ereal T" using T1 Some s' e_def by simp
+      obtain u where u: "e = ereal u" using T1' e0 by (cases e) auto
+      have u0: "0 \<le> u" using e0 u by simp
+      have Tu: "T = s' + u" using T1' u by simp
+      have ea: "SHP_ends_in \<alpha> Z \<omega> k'"
+        unfolding SHP_ends_in_def using ps s' Some by (auto simp: SHP_time.rep_eq SHP_process.rep_eq)
+      with a have k1: "k' = Z1" unfolding SHP_det_end_def by blast
+      have "fst (dest_SHP \<beta> k' \<omega>) u = Some Z''"
+        using T2 ps s' Some Tu u0 by (simp add: SHP_seq.rep_eq Let_def)
+      then have "SHP_ends_in \<beta> Z1 \<omega> Z''"
+        unfolding SHP_ends_in_def using u e_def k1 by (auto simp: SHP_time.rep_eq SHP_process.rep_eq)
+      with b show ?thesis unfolding SHP_det_end_def by blast
+    qed
+  qed
+qed
+
+text \<open> The diamond of a sequential composition splits at the end of the first program,
+  for any formula and without assumptions on either program. \<close>
+
+lemma fdia_seq_ends:
+  "(\<langle>\<alpha> ; \<beta>\<rangle> f) Z \<omega> \<le> sup ((\<langle>\<alpha>\<rangle> f) Z \<omega>) (\<Squnion>{(\<langle>\<beta>\<rangle> f) Z' \<omega> | Z'. SHP_ends_in \<alpha> Z \<omega> Z'})"
+  \<comment> \<open>Sketch. As in the proof of seq: times t < s are values of \<alpha>; if \<alpha>'s state at s is
+    None, later values are 0, which is \<le> the \<alpha>-value at s (also 0); if it is Some Z', then
+    SHP_ends_in \<alpha> Z \<omega> Z' and later values are \<beta>-values from Z' at t - s \<le> \<beta>'s stop.\<close>
+proof -
+  obtain p s where ps: "dest_SHP \<alpha> Z \<omega> = (p, s)" by (cases "dest_SHP \<alpha> Z \<omega>")
+  have s0: "0 \<le> s" using SHP_time_nonneg[of \<alpha> Z \<omega>] ps by (simp add: SHP_time.rep_eq)
+  define B where "B = \<Squnion>{(\<langle>\<beta>\<rangle> f) Z' \<omega> | Z'. SHP_ends_in \<alpha> Z \<omega> Z'}"
+  have Aup: "\<And>t. 0 \<le> t \<Longrightarrow> ereal t \<le> s \<Longrightarrow>
+      (case p t of Some v \<Rightarrow> app_sdl f v \<omega> | None \<Rightarrow> 0) \<le> (\<langle>\<alpha>\<rangle> f) Z \<omega>"
+    unfolding fdia_app[of \<alpha> f Z \<omega>] ps by (intro Sup_upper) auto
+  show ?thesis
+    unfolding fdia_app[of "\<alpha> ; \<beta>" f Z \<omega>] SHP_seq.rep_eq ps B_def[symmetric]
+  proof (rule Sup_least, clarsimp simp: Let_def)
+    fix t assume t0: "0 \<le> t"
+      and tle: "ereal t \<le> s + (case p (real_of_ereal s) of None \<Rightarrow> 0 | Some k' \<Rightarrow> snd (dest_SHP \<beta> k' \<omega>))"
+    show "(ereal t < s \<longrightarrow> (case p t of None \<Rightarrow> 0 | Some v \<Rightarrow> app_sdl f v \<omega>) \<le> max ((\<langle>\<alpha>\<rangle> f) Z \<omega>) B) \<and>
+      (\<not> ereal t < s \<longrightarrow> (case case p (real_of_ereal s) of None \<Rightarrow> None
+          | Some k' \<Rightarrow> fst (dest_SHP \<beta> k' \<omega>) (t - real_of_ereal s) of None \<Rightarrow> 0 | Some v \<Rightarrow> app_sdl f v \<omega>)
+        \<le> max ((\<langle>\<alpha>\<rangle> f) Z \<omega>) B)"
+    proof (intro conjI impI)
+      assume True: "ereal t < s"
+      show "(case p t of None \<Rightarrow> 0 | Some v \<Rightarrow> app_sdl f v \<omega>) \<le> max ((\<langle>\<alpha>\<rangle> f) Z \<omega>) B"
+        using Aup[OF t0 less_imp_le[OF True]] by (auto split: option.splits intro: max.coboundedI1)
+    next
+      assume ns: "\<not> ereal t < s"
+      define s' where "s' = real_of_ereal s"
+      have se: "s = ereal s'" using ns s0 unfolding s'_def by (cases s) auto
+      have s't: "s' \<le> t" using ns se by simp
+      have s'0: "0 \<le> s'" using s0 se by simp
+      have Au: "(case p s' of Some v \<Rightarrow> app_sdl f v \<omega> | None \<Rightarrow> 0) \<le> (\<langle>\<alpha>\<rangle> f) Z \<omega>"
+        by (rule Aup[OF s'0]) (simp add: se)
+      show "(case case p (real_of_ereal s) of None \<Rightarrow> None
+          | Some k' \<Rightarrow> fst (dest_SHP \<beta> k' \<omega>) (t - real_of_ereal s) of None \<Rightarrow> 0 | Some v \<Rightarrow> app_sdl f v \<omega>)
+        \<le> max ((\<langle>\<alpha>\<rangle> f) Z \<omega>) B"
+      proof (cases "p s'")
+        case None
+        then show ?thesis unfolding s'_def[symmetric] using Au None by (simp add: max.coboundedI1)
+      next
+        case (Some k')
+        have T0: "0 \<le> snd (dest_SHP \<beta> k' \<omega>)"
+          using SHP_time_nonneg[of \<beta> k' \<omega>] by (simp add: SHP_time.rep_eq)
+        have "ereal (t - s') \<le> snd (dest_SHP \<beta> k' \<omega>)"
+        proof -
+          have tle': "ereal t \<le> ereal s' + snd (dest_SHP \<beta> k' \<omega>)"
+            using tle Some se unfolding s'_def[symmetric] by simp
+          show ?thesis
+            using tle' T0 by (cases "snd (dest_SHP \<beta> k' \<omega>)") (auto simp: field_simps)
+        qed
+        with s't have "(case fst (dest_SHP \<beta> k' \<omega>) (t - s') of Some v \<Rightarrow> app_sdl f v \<omega> | None \<Rightarrow> 0) \<le> (\<langle>\<beta>\<rangle> f) k' \<omega>"
+          unfolding fdia_app[of \<beta> f k' \<omega>] by (intro Sup_upper) auto
+        also have "\<dots> \<le> B"
+          unfolding B_def
+        proof (rule Sup_upper, clarsimp, rule exI[of _ k'])
+          show "(\<langle>\<beta>\<rangle> f) k' \<omega> = (\<langle>\<beta>\<rangle> f) k' \<omega> \<and> SHP_ends_in \<alpha> Z \<omega> k'"
+            unfolding SHP_ends_in_def using ps se Some
+            by (auto simp: SHP_time.rep_eq SHP_process.rep_eq)
+        qed
+        finally show ?thesis unfolding s'_def[symmetric] using Some by (simp add: max.coboundedI2)
+      qed
+    qed
+  qed
+qed
+
+lemma fdia_ends_in: "SHP_ends_in \<alpha> Z \<omega> Z' \<Longrightarrow> app_sdl f Z' \<omega> \<le> (\<langle>\<alpha>\<rangle> f) Z \<omega>"
+proof -
+  assume "SHP_ends_in \<alpha> Z \<omega> Z'"
+  then obtain t where t: "SHP_time \<alpha> Z \<omega> = ereal t" "SHP_process \<alpha> Z t \<omega> = Some Z'"
+    unfolding SHP_ends_in_def by blast
+  have t0: "0 \<le> t" using SHP_time_nonneg[of \<alpha> Z \<omega>] t(1) by simp
+  show ?thesis
+    unfolding fdia_app[of \<alpha> f Z \<omega>]
+    using t t0 by (intro Sup_upper) (auto simp: SHP_time.rep_eq SHP_process.rep_eq intro!: exI[of _ t])
+qed
+
+subsection \<open> Ville's inequality for SDE programs \<close>
+
+context sdl_brownian
+begin
+
+text \<open> From a fixed admissible initial state, the probability that a non-negative
+  @{text "C\<^sup>2"} formula with non-positive generator reaches @{term c} along the SDE is at
+  most its initial value divided by @{term c}. \<close>
+
+lemma SDE_ville:
+  assumes ok: "sde_ok x b \<sigma> H Z" and c2: "sde_c2 x H \<phi>" and c: "0 < c"
+    and nn: "\<And>k. 0 \<le> \<phi> k"
+    and gen: "\<And>v \<omega>. H (put\<^bsub>x\<^esub> Z v) \<Longrightarrow>
+       app_sdl (L x b \<sigma> (SdL_fun \<phi>)) (put\<^bsub>x\<^esub> Z v) \<omega> \<le> 0"
+  shows "c * \<P>(\<omega> in M. ereal c \<le> (\<langle>SDE x b \<sigma> H\<rangle> (SdL_fun \<phi>)) Z \<omega>) \<le> \<phi> Z"
+  \<comment> \<open>Sketch. G = slice through Z, g = \<lambda>v. F (put x Z v), Y = sde_path, \<zeta> = sde_exit.
+    (1) Interpret ito_lsde_process W F G b' \<sigma>' (\<lambda>_. get x Z) Y \<zeta> (b' \<sigma>' the sliced
+    coefficients) from sde_ok_props / sde_sol_props_def (ito_lsde_process.intro; the
+    relative_brownian_motion part is the locale's own).
+    (2) The generator premise with L_SdL_fun_slice gives ito_generator b' \<sigma>' f' f'' \<le> 0 on G
+    (f', f'' from sde_c2; vwb_lens: put x (put x Z v) = put x Z, get x (put x Z v) = v, and
+    put x Z (get x Z) = Z).
+    (3) The event is contained in the approximate Ville event
+    {\<forall>c'<c. \<exists>t\<ge>0. ennreal t < \<zeta> \<and> c' < g (Y t)}: the diamond is a Sup over t \<le> \<zeta> of the values
+    g (Y t) at reached times, so for c' < c some reached t has c' < g (Y t); if t = \<zeta> is reached,
+    Y t is the left limit, Y t \<in> closure G and g is continuous on closure G (sde_c2), so
+    c' < g (Y s) for some s < t close to t (s \<ge> 0, since 0 < \<zeta>).
+    (4) ville_lsde (conclusions 3 and 4) with V = G, \<xi> = \<lambda>_. get x Z (integral = g (get x Z) =
+    F Z, prob_space), and measure_mono_fmeasurable if the event is measurable; otherwise its
+    measure is 0.\<close>
+  sorry
+
 subsection \<open> The differential rule \<close>
 
-text \<open> The differential rule (Platzer Thm 4) for the concrete SDE programs is proved in
-  Phase 5; until then it is the assumption of its own locale over the Brownian setting. \<close>
+text \<open> The differential rule (Platzer Thm 4), for an SDE run after a program with a
+  deterministic end state. A random end state needs the flow theorem (Phase 5b). \<close>
 
 text_raw \<open>\DefineSnippet{SdL_axioms_prob}{\<close>
-locale sdl_diff = sdl_brownian W F S
-  for W :: "(real, 'a, real) stochastic_process" and F :: "real \<Rightarrow> 'a measure"
-    and S :: "'s measure" +
-  assumes diff: "\<lbrakk>vwb_lens x; sde_coeffs x b \<sigma> H; sde_open x H;
-                  0 < k; \<And>\<omega>. SdL_fdia \<alpha> f Z \<omega> \<le> ereal (k * p); 0 \<le> f;
-                  SdL_imp H (L x b \<sigma> f) \<le> 0\<rbrakk> \<Longrightarrow>
-    \<P>(\<omega> in M. ereal k \<le> SdL_fdia (\<alpha> ; SDE x b \<sigma> H) f Z \<omega>) \<le> p"
+theorem diff:
+  assumes "vwb_lens x" "sde_coeffs x b \<sigma> H" "sde_open x H" "sde_c2 x H \<phi>"
+    and "0 < k" "\<And>\<omega>. (\<langle>\<alpha>\<rangle> (SdL_fun \<phi>)) Z \<omega> \<le> ereal (k * p)" "0 \<le> SdL_fun \<phi>"
+    and "H \<longrightarrow>\<^sub>S L x b \<sigma> (SdL_fun \<phi>) \<le> 0"
+    and "SHP_det_end \<alpha> Z Z'"
+  shows "\<P>(\<omega> in M. ereal k \<le> (\<langle>\<alpha> ; SDE x b \<sigma> H\<rangle> (SdL_fun \<phi>)) Z \<omega>) \<le> p"
 text_raw \<open>}%EndSnippet\<close>
+  \<comment> \<open>Sketch. 0 \<le> p (pos: 0 \<le> \<langle>\<alpha>\<rangle> f \<le> k p). If 1 \<le> p: prob_space.prob_le_1 (or measure 0 if
+    not measurable). Otherwise k p < k, so by fdia_seq_ends the event is contained in
+    E = {\<omega>. \<exists>Z''. SHP_ends_in \<alpha> Z \<omega> Z'' \<and> k \<le> \<langle>SDE\<rangle> f Z'' \<omega>} = {SHP_ends_in \<alpha> Z \<omega> Z' \<and>
+    k \<le> \<langle>SDE\<rangle> f Z' \<omega>} (SHP_det_end). If no \<omega> ends in Z', E is empty. Otherwise
+    F Z' \<le> k p (fdia_ends_in). If sde_ok x b \<sigma> H Z': SDE_ville with c = k (the generator
+    premise from H \<longrightarrow>_S \<dots> \<le> 0 at the states put x Z' v with H; SdL_imp_def, iverson) gives
+    k \<cdot> P(k \<le> \<langle>SDE\<rangle> f Z') \<le> F Z' \<le> k p; transfer to the event by monotonicity (measure 0 if the
+    event is not measurable). If not sde_ok: \<langle>SDE\<rangle> f Z' \<omega> = F Z' \<le> k p < k, so E is empty.\<close>
+  sorry
+
+end
 
 end

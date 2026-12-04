@@ -45,7 +45,7 @@ end
 
 text \<open> The example in a probabilistic setting with SDE semantics. \<close>
 
-locale SdL_example_sde = SdL_example x y + sdl_diff W F S
+locale SdL_example_sde = SdL_example x y + sdl_brownian W F S
   for x y :: "real \<Longrightarrow> 's::scene_space"
     and W :: "(real, 'a, real) stochastic_process" and F :: "real \<Rightarrow> 'a measure"
     and S :: "'s measure"
@@ -75,6 +75,30 @@ lemma example_coeffs: "sde_coeffs x (- $x / 2)\<^sub>e ($x)\<^sub>e H"
 lemma example_open: "sde_open x H"
   unfolding sde_open_def by (simp, intro allI open_Collect_less continuous_intros)
 
+lemma example_c2: "sde_c2 x H (x\<^sup>2 + y\<^sup>2)\<^sub>e"
+  \<comment> \<open>Along a slice, v \<mapsto> v^2 + c: f' = 2v, f'' = 2 (ito_c2_on_def, derivative_eq_intros).\<close>
+  unfolding sde_c2_def
+  apply (intro allI impI conjI)
+   apply (rule exI[of _ "\<lambda>v. 2 * v"], rule exI[of _ "\<lambda>_. 2"], unfold ito_c2_on_def, intro conjI ballI)
+      apply (auto intro!: derivative_eq_intros)[1]
+     apply (auto intro!: derivative_eq_intros)[1]
+    apply (auto intro!: continuous_intros)[1]
+  apply (auto intro!: continuous_intros)[1]
+  done
+
+lemma example_c2_on:
+  "ito_c2_on {v. H (put\<^bsub>x\<^esub> k v)} (\<lambda>v. ((x\<^sup>2 + y\<^sup>2)\<^sub>e) (put\<^bsub>x\<^esub> k v)) (\<lambda>v. 2 * v) (\<lambda>_. 2)"
+  unfolding ito_c2_on_def
+  apply (intro conjI ballI)
+    apply (auto intro!: derivative_eq_intros)[1]
+   apply (auto intro!: derivative_eq_intros)[1]
+  apply (auto intro!: continuous_intros)[1]
+  done
+
+lemma example_det_end:
+  "SHP_det_end (SHP_test (x\<^sup>2 + y\<^sup>2 \<le> 1/3)\<^sub>e ; SHP_assign [x \<leadsto> x/2]) Z ([x \<leadsto> x/2] Z)"
+  by (rule SHP_det_end_seq[OF SHP_det_end_test SHP_det_end_assign])
+
 text_raw \<open>\DefineSnippet{SdL_example_proof}{\<close>
 lemma example:
   shows "\<P>(\<omega> in M. SdL_system Z \<omega> \<ge> 1) \<le> 1/3"
@@ -87,6 +111,9 @@ proof -
     show "vwb_lens x" by simp
     show "sde_coeffs x (- $x / 2)\<^sub>e ($x)\<^sub>e H" by (rule example_coeffs)
     show "sde_open x H" by (rule example_open)
+    show "sde_c2 x H (x\<^sup>2 + y\<^sup>2)\<^sub>e" by (rule example_c2)
+    show "SHP_det_end (SHP_test (x\<^sup>2 + y\<^sup>2 \<le> 1/3)\<^sub>e ; SHP_assign [x \<leadsto> x/2]) Z ([x \<leadsto> x/2] Z)"
+      by (rule example_det_end)
     show "0 < (1::real)"
       by simp
     text_raw \<open>\DefineSnippet{SdL_example_subgoal_1}{\<close>
@@ -102,7 +129,25 @@ proof -
     text_raw \<open>\DefineSnippet{SdL_example_subgoal_3}{\<close>
     show "H \<longrightarrow>\<^sub>S L x (- $x / 2)\<^sub>e ($x)\<^sub>e ?f \<le> 0"
     text_raw \<open>}%EndSnippet\<close>
-      sorry \<comment> \<open> needs a definition of the generator @{const L} (Phase 4) \<close>
+      \<comment> \<open> Generator of x^2 + y^2: -x/2 * 2x + x^2 * 2 / 2 = 0, via L_SdL_fun_slice. \<close>
+    proof (rule SdL_leqI)
+      fix k \<omega>
+      show "app_sdl (H \<longrightarrow>\<^sub>S L x (- $x / 2)\<^sub>e ($x)\<^sub>e ?f) k \<omega> \<le> app_sdl 0 k \<omega>"
+      proof (cases "H k")
+        case True
+        have "app_sdl (L x (- $x / 2)\<^sub>e ($x)\<^sub>e ?f) (put\<^bsub>x\<^esub> k (get\<^bsub>x\<^esub> k)) \<omega> =
+            ereal (ito_generator (\<lambda>u. (- $x / 2)\<^sub>e (put\<^bsub>x\<^esub> k u)) (\<lambda>u. ($x)\<^sub>e (put\<^bsub>x\<^esub> k u))
+              (\<lambda>v. 2 * v) (\<lambda>_. 2) (get\<^bsub>x\<^esub> k))"
+          by (rule L_SdL_fun_slice[OF _ example_open example_c2_on]) (use True in simp_all)
+        also have "\<dots> = 0" by (simp add: ito_generator_def power2_eq_square)
+        finally show ?thesis
+          using True by (simp add: SdL_imp_def times_sdl.rep_eq iverson.rep_eq zero_sdl.rep_eq)
+      next
+        case False
+        then show ?thesis
+          by (simp add: SdL_imp_def times_sdl.rep_eq iverson.rep_eq zero_sdl.rep_eq)
+      qed
+    qed
   qed
   then show ?thesis
     unfolding SdL_system_def SHP_example_def

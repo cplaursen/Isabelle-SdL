@@ -1,5 +1,5 @@
 theory SdL_SDE
-  imports SdL_measurable "Ito_Integral.Ito_Brownian_Local_Uniqueness"
+  imports SdL_measurable "Ito_Integral.Ito_Brownian_Local_Uniqueness" "Ito_Integral.Ito_Dynkin"
 begin
 
 section \<open> Scalar SDEs: signature and setting \<close>
@@ -52,12 +52,61 @@ text \<open> The domain @{term H} is open in the moving coordinate: every slice 
 definition sde_open :: "(real \<Longrightarrow> 's) \<Rightarrow> ('s \<Rightarrow> bool) \<Rightarrow> bool" where
 "sde_open x H \<longleftrightarrow> (\<forall>k. open {v. H (put\<^bsub>x\<^esub> k v)})"
 
-subsection \<open> The generator (placeholder) \<close>
+subsection \<open> The generator \<close>
 
-text \<open> The generator @{text "L x b \<sigma> f = b \<cdot> \<partial>\<^sub>x f + \<onehalf> \<sigma>\<^sup>2 \<cdot> \<partial>\<^sub>x\<^sup>2 f"}
-  is defined in Phase 4; until then it is an unspecified constant. \<close>
+text \<open> The generator @{text "L x b \<sigma> f = b \<cdot> \<partial>\<^sub>x f + \<onehalf> \<sigma>\<^sup>2 \<cdot> \<partial>\<^sub>x\<^sup>2 f"}, pointwise in the
+  state and the outcome. The derivatives are taken along the slice through the state, with
+  @{const deriv}; they are the classical ones wherever @{term f} is twice differentiable in
+  the coordinate (@{text L_SdL_fun_slice}). \<close>
 
-consts L :: "(real \<Longrightarrow> 's) \<Rightarrow> ('s \<Rightarrow> real) \<Rightarrow> ('s \<Rightarrow> real) \<Rightarrow> ('a, 's) sdl \<Rightarrow> ('a, 's) sdl"
+definition L :: "(real \<Longrightarrow> 's) \<Rightarrow> ('s \<Rightarrow> real) \<Rightarrow> ('s \<Rightarrow> real) \<Rightarrow> ('a, 's) sdl \<Rightarrow> ('a, 's) sdl" where
+"L x b \<sigma> f = mk_sdl (\<lambda>k \<omega>. let g = (\<lambda>v. real_of_ereal (app_sdl f (put\<^bsub>x\<^esub> k v) \<omega>)) in
+   ereal (ito_generator (\<lambda>v. b (put\<^bsub>x\<^esub> k v)) (\<lambda>v. \<sigma> (put\<^bsub>x\<^esub> k v)) (deriv g) (deriv (deriv g)) (get\<^bsub>x\<^esub> k)))"
+
+text \<open> Regularity of a real-valued formula for the differential rule: on the slice of the
+  domain through every state of the domain it is @{text "C\<^sup>2"}, and it is continuous up to
+  the boundary of the slice (where the SDE stops). \<close>
+
+definition sde_c2 :: "(real \<Longrightarrow> 's) \<Rightarrow> ('s \<Rightarrow> bool) \<Rightarrow> ('s \<Rightarrow> real) \<Rightarrow> bool" where
+"sde_c2 x H F \<longleftrightarrow> (\<forall>k. H k \<longrightarrow>
+   (\<exists>f' f''. ito_c2_on {v. H (put\<^bsub>x\<^esub> k v)} (\<lambda>v. F (put\<^bsub>x\<^esub> k v)) f' f'') \<and>
+   continuous_on (closure {v. H (put\<^bsub>x\<^esub> k v)}) (\<lambda>v. F (put\<^bsub>x\<^esub> k v)))"
+
+text \<open> On an open slice the generator of a @{text "C\<^sup>2"} formula is the library generator
+  with the classical derivatives, at every point of the slice. \<close>
+
+lemma L_SdL_fun_slice:
+  assumes x: "vwb_lens x" and Hop: "sde_open x H"
+    and c2: "ito_c2_on {v. H (put\<^bsub>x\<^esub> k v)} (\<lambda>v. F (put\<^bsub>x\<^esub> k v)) f' f''"
+    and v: "H (put\<^bsub>x\<^esub> k v)"
+  shows "app_sdl (L x b \<sigma> (SdL_fun F)) (put\<^bsub>x\<^esub> k v) \<omega> =
+    ereal (ito_generator (\<lambda>u. b (put\<^bsub>x\<^esub> k u)) (\<lambda>u. \<sigma> (put\<^bsub>x\<^esub> k u)) f' f'' v)"
+  \<comment> \<open>Sketch. put x (put x k v) u = put x k u and get x (put x k v) = v (vwb_lens).
+    With g = \<lambda>u. F (put x k u) and the open slice G: DERIV_imp_deriv gives deriv g = f' on G;
+    deriv (deriv g) v = f'' v from has_field_derivative_transform_within_open (deriv g = f' on
+    the open G \<ni> v). Unfold L_def, SdL_fun.rep_eq, mk_sdl_inverse.\<close>
+proof -
+  let ?G = "{v. H (put\<^bsub>x\<^esub> k v)}"
+  have Gopen: "open ?G" using Hop unfolding sde_open_def by blast
+  define g where "g = (\<lambda>u. F (put\<^bsub>x\<^esub> k u))"
+  have pp: "put\<^bsub>x\<^esub> (put\<^bsub>x\<^esub> k v) u = put\<^bsub>x\<^esub> k u" for u using x by simp
+  have gv: "get\<^bsub>x\<^esub> (put\<^bsub>x\<^esub> k v) = v" using x by simp
+  have vG: "v \<in> ?G" using v by simp
+  have rep: "app_sdl (SdL_fun F) s \<omega> = ereal (F s)" for s by (simp add: SdL_fun.rep_eq)
+  have d1: "deriv g u = f' u" if "u \<in> ?G" for u
+    using ito_c2_onD(1)[OF c2 that] unfolding g_def by (rule DERIV_imp_deriv)
+  have d2: "deriv (deriv g) v = f'' v"
+  proof (rule DERIV_imp_deriv)
+    have ev: "eventually (\<lambda>u. f' u = deriv g u) (nhds v)"
+      using Gopen vG by (auto intro!: eventually_mono[OF eventually_nhds_in_open[of ?G v]] d1[symmetric])
+    show "(deriv g has_real_derivative f'' v) (at v)"
+      by (rule DERIV_cong_ev[OF refl _ refl, THEN iffD1, OF _ ito_c2_onD(2)[OF c2 vG]])
+         (use ev in \<open>auto elim: eventually_mono\<close>)
+  qed
+  have d1v: "deriv g v = f' v" using d1 vG by simp
+  show ?thesis
+    by (simp add: L_def mk_sdl_inverse rep pp gv g_def[symmetric] Let_def ito_generator_def d1v d2)
+qed
 
 subsection \<open> The Brownian setting \<close>
 
