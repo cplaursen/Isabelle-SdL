@@ -497,3 +497,5 @@ Migration steps:
    `SdL_fun F` with `sde_c2`, after a prefix with a deterministic end state.
    Random end states wait for Phase 5b. The SDE has no state at an exit time
    without a left limit (SOUNDNESS.md #15).
+9. Decided 2026-12-05 (user): adopt the skew-product semantics for fresh
+   randomness (Phase 6, "Fresh randomness: design"; migration steps 6F.1–6F.7).
