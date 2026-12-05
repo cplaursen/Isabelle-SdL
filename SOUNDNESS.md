@@ -165,3 +165,17 @@ exists, and the fix.
   law. Rules that sequence after SDEs (thermostat loop) need the restarted
   noise. Phase 6 must change the SDE semantics to use the noise after the
   start time (using `Ito_Strong_Markov`) before proving them.
+
+### 18. `fresh_end_draw` is false outside the state space (prototype `SHP_Fresh.thy`)
+- Original (6F.0 prototype): `fresh_end (vimage_algebra (space M) U borel) draw k`
+  for every start state `k`.
+- Problem: a draw ends at once in state `k`, so `fresh_end` requires the constant
+  `λω. Some k` to be measurable into `option_measure S`. A constant is measurable
+  only if its value lies in the target space, and `space (option_measure S)` is
+  `insert None (Some ` space S)`.
+- Witness: any `S` with `k ∉ space S`, for example `S = count_space {}`. The
+  source `space M` is non-empty (a probability space), so the clause fails.
+- Fix: `fresh_end_draw` assumes `k ∈ space S` (6F.2). The same issue makes the
+  hypothesis `⋀k'. fresh_end (Q k') β k'` of `fresh_end_seq` unsatisfiable for
+  `β = draw` unless `space S = UNIV`; it should range over `k' ∈ space S` when
+  6F.4 restates that lemma.

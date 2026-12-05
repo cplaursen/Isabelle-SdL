@@ -466,6 +466,12 @@ Migration steps:
   (`fresh_model_sdl_fresh`, `interpretation fresh_model`; not in ROOT until 6F.2).
 - [ ] 6F.2 Put `SHP_Fresh` in ROOT. Prove `fresh_end_restart` and
   `fresh_end_draw` (pure measure theory: π-λ on rectangles, Tonelli).
+  Proofs done (IC2 `ok`, no new helpers): `fresh_end_restart` (product law on
+  rectangles by `pair_measure_eqI`, then Tonelli) and `fresh_end_draw`, which now
+  assumes `k ∈ space S` (SOUNDNESS.md #18). Remaining: add to ROOT.
+  `fresh_end_seq` stays with 6F.4: its hypotheses give measurability of β's process
+  only at fixed times, but the composite evaluates it at the random time `t − T_α`
+  and at β's end time; it also needs `Q` measurable in `k'` and `k' ∈ space S`.
 - [ ] 6F.3 Prove `fresh_end_SDE` (strong Markov property of the shift, from 6F.1 and
   `Ito_Strong_Markov`).
 - [ ] 6F.4 Prove `fresh_end_seq`, then cond, pow and star (two-parameter stopping
