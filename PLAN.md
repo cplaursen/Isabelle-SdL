@@ -601,3 +601,11 @@ generalisation: blocking that reads only the state almost surely.
    without a left limit (SOUNDNESS.md #15).
 9. Decided 2026-12-05 (user): adopt the skew-product semantics for fresh
    randomness (Phase 6, "Fresh randomness: design"; migration steps 6F.1–6F.7).
+10. Decided 2026-12-05 (user): loops end where the body blocks (`SHP_loop`,
+    prototype `SHP_Fresh_Star.thy`), replacing `SHP_star`'s "least power
+    attaining the stop time" end point. This also fixes the zero-time-loop defect
+    (`(?x<3 ; x:=x+1)* ; ?x≥3` from x=0 ended at x=0); log both in SOUNDNESS.md
+    when migrating.
+11. Decided 2026-12-05 (user): the thermostat target (6F.7) is a time-bounded
+    bound: a clock guard with horizon T, and P(temp ≥ c within T) ≤ p. The
+    infinite-horizon form is false under fresh semantics.
