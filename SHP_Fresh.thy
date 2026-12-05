@@ -326,6 +326,103 @@ lemma consumes_foplus: "consumes \<alpha> \<Longrightarrow> consumes \<beta> \<L
 
 end
 
+subsection \<open> Measure-theoretic helpers \<close>
+
+text \<open> Measurability on an event, through the restricted space. \<close>
+
+lemma measurable_restrict_spaceI':
+  assumes E: "E \<in> sets N"
+    and sp: "\<And>\<omega>. \<omega> \<in> E \<Longrightarrow> f \<omega> \<in> space K"
+    and C: "\<And>C. C \<in> sets K \<Longrightarrow> {\<omega> \<in> E. f \<omega> \<in> C} \<in> sets N"
+  shows "f \<in> restrict_space N E \<rightarrow>\<^sub>M K"
+proof (rule measurableI)
+  have EN: "E \<subseteq> space N" using E by (rule sets.sets_into_space)
+  have Esp: "E \<inter> space N \<in> sets N" using E EN by (simp add: Int_absorb2)
+  show "\<omega> \<in> space (restrict_space N E) \<Longrightarrow> f \<omega> \<in> space K" for \<omega>
+    using sp by (auto simp: space_restrict_space)
+  fix C assume "C \<in> sets K"
+  moreover have "f -` C \<inter> space (restrict_space N E) = {\<omega> \<in> E. f \<omega> \<in> C}"
+    using EN by (auto simp: space_restrict_space)
+  ultimately show "f -` C \<inter> space (restrict_space N E) \<in> sets (restrict_space N E)"
+    using C by (simp add: sets_restrict_space_iff[OF Esp])
+qed
+
+lemma measurable_restrict_spaceD':
+  assumes f: "f \<in> restrict_space N E \<rightarrow>\<^sub>M K" and E: "E \<in> sets N" and C: "C \<in> sets K"
+  shows "{\<omega> \<in> E. f \<omega> \<in> C} \<in> sets N"
+proof -
+  have EN: "E \<subseteq> space N" using E by (rule sets.sets_into_space)
+  have Esp: "E \<inter> space N \<in> sets N" using E EN by (simp add: Int_absorb2)
+  have "f -` C \<inter> space (restrict_space N E) = {\<omega> \<in> E. f \<omega> \<in> C}"
+    using EN by (auto simp: space_restrict_space)
+  then show ?thesis
+    using measurable_sets[OF f C] by (simp add: sets_restrict_space_iff[OF Esp])
+qed
+
+lemma measurable_map_option_measure:
+  assumes "f \<in> A \<rightarrow>\<^sub>M B"
+  shows "map_option f \<in> option_measure A \<rightarrow>\<^sub>M option_measure B"
+proof -
+  have "(\<lambda>x. case x of None \<Rightarrow> None | Some v \<Rightarrow> Some (f v)) \<in> option_measure A \<rightarrow>\<^sub>M option_measure B"
+    by (rule measurable_case_option_measure[OF measurable_ident_sets[OF refl]])
+       (auto intro: measurable_compose[OF measurable_compose[OF measurable_fst assms]
+                    measurable_Some_option_measure] simp: split_def)
+  moreover have "(\<lambda>x. case x of None \<Rightarrow> None | Some v \<Rightarrow> Some (f v)) = map_option f"
+    by (auto split: option.splits)
+  ultimately show ?thesis by simp
+qed
+
+text \<open> Dynkin's argument for independence on an event: an identity of the form
+  @{text "P(A \<inter> H) = P(A \<inter> E) c"}, with @{term "H \<subseteq> E"} fixed, extends from an
+  intersection-stable generator containing the whole space to the generated sigma-algebra. \<close>
+
+lemma indep_event_sigma:
+  assumes fN: "finite_measure N"
+    and G: "Int_stable \<G>" "\<G> \<subseteq> sets N" "space N \<in> \<G>"
+    and H: "H \<in> sets N" and E: "E \<in> sets N"
+    and eq: "\<And>A. A \<in> \<G> \<Longrightarrow> measure N (A \<inter> H) = measure N (A \<inter> E) * c"
+    and A: "A \<in> sigma_sets (space N) \<G>"
+  shows "measure N (A \<inter> H) = measure N (A \<inter> E) * c"
+proof -
+  have GP: "\<G> \<subseteq> Pow (space N)" using G(2) sets.sets_into_space by blast
+  have ss: "sigma_sets (space N) \<G> \<subseteq> sets N"
+    using G(2) by (rule sets.sigma_sets_subset)
+  show ?thesis
+  proof (rule sigma_sets_induct_disjoint[OF G(1) GP A])
+    show "measure N (A \<inter> H) = measure N (A \<inter> E) * c" if "A \<in> \<G>" for A
+      using that by (rule eq)
+    show "measure N ({} \<inter> H) = measure N ({} \<inter> E) * c" by simp
+  next
+    fix A assume A: "A \<in> sigma_sets (space N) \<G>"
+      and IH: "measure N (A \<inter> H) = measure N (A \<inter> E) * c"
+    have AN: "A \<in> sets N" using A ss by blast
+    have top: "measure N H = measure N E * c"
+      using eq[OF G(3)] H E sets.sets_into_space by (simp add: Int_absorb1)
+    have "(space N - A) \<inter> H = H - (A \<inter> H)" using H sets.sets_into_space by blast
+    moreover have "(space N - A) \<inter> E = E - (A \<inter> E)" using E sets.sets_into_space by blast
+    ultimately show "measure N ((space N - A) \<inter> H) = measure N ((space N - A) \<inter> E) * c"
+      using AN H E IH top
+      by (simp add: finite_measure.finite_measure_Diff[OF fN] left_diff_distrib)
+  next
+    fix A :: "nat \<Rightarrow> _" assume df: "disjoint_family A" and A: "range A \<subseteq> sigma_sets (space N) \<G>"
+      and IH: "\<And>i. measure N (A i \<inter> H) = measure N (A i \<inter> E) * c"
+    have AN: "range A \<subseteq> sets N" using A ss by blast
+    have 1: "(\<lambda>i. measure N (A i \<inter> H)) sums measure N (\<Union>i. A i \<inter> H)"
+      using AN H df by (intro finite_measure.finite_measure_UNION[OF fN])
+         (auto simp: disjoint_family_on_def)
+    have 2: "(\<lambda>i. measure N (A i \<inter> E) * c) sums (measure N (\<Union>i. A i \<inter> E) * c)"
+      using AN E df by (intro sums_mult2 finite_measure.finite_measure_UNION[OF fN])
+         (auto simp: disjoint_family_on_def)
+    show "measure N ((\<Union>i. A i) \<inter> H) = measure N ((\<Union>i. A i) \<inter> E) * c"
+      using sums_unique2[OF 1[unfolded IH] 2] by (simp add: Int_UN_distrib2)
+  qed
+qed
+
+text \<open> The trivial outcome space, for the measurability layer at the fresh type. \<close>
+
+lemma sdl_space_unit: "sdl_space (count_space (UNIV :: unit set))"
+  unfolding sdl_space_def by (rule prob_spaceI) simp
+
 subsection \<open> The probabilistic setting \<close>
 
 text \<open> The Brownian setting extended by the outcome shifts. The assumptions are the
@@ -445,60 +542,46 @@ definition fresh_end :: "'a measure \<Rightarrow> ('a, 's) fshp \<Rightarrow> 's
       measure M (A \<inter> {\<omega> \<in> space M. ends \<alpha> k \<omega> \<and> end_outcome \<alpha> k \<omega> \<in> B})
       = measure M (A \<inter> {\<omega> \<in> space M. ends \<alpha> k \<omega>}) * measure M B)"
 
-text \<open> The key lemma: on the event that @{term \<alpha>} ends, anything computed from its end
-  state and the remaining outcome has, given the past, the law of a fresh run from that
-  end state. With @{term "G (k', \<omega>') = indicator {c..} (app_sdl (\<langle>\<beta>\<rangle> f) (k', \<omega>') ())"}
-  it says that @{term \<beta>} after @{term \<alpha>} behaves like @{term \<beta>} started afresh in
-  @{term \<alpha>}'s end state. Proof: restricted to the event that @{term \<alpha>} ends (within
-  @{term A}), the joint law of the end state and the end outcome is the product of the
-  law of the end state and @{term M}. The two agree on rectangles by the independence
-  clause (@{thm [source] pair_measure_eqI}), and Tonelli gives the right-hand side. \<close>
+text \<open> The restart principle, for an event @{term E} of the past @{term P} on which a
+  past-measurable @{term X} and an outcome @{term Y} are defined, with @{term Y}
+  independent of @{term P} on @{term E} and of law @{term M}: anything computed from
+  @{term X} and @{term Y} averages, on @{term E}, as if @{term Y} were drawn afresh.
+  Proof: restricted to @{term E} (within @{term A}), the joint law of @{term X} and
+  @{term Y} is the product of the law of @{term X} and @{term M}. The two agree on
+  rectangles by the independence (@{thm [source] pair_measure_eqI}), and Tonelli gives the
+  right-hand side. \<close>
 
-lemma fresh_end_restart:
-  assumes fe: "fresh_end P \<alpha> k" and A: "A \<in> sets P"
-    and G: "G \<in> borel_measurable (S \<Otimes>\<^sub>M M)"
-  shows "(\<integral>\<^sup>+\<omega>. indicator (A \<inter> {\<omega>. ends \<alpha> k \<omega>}) \<omega> * G (end_state \<alpha> k \<omega>, end_outcome \<alpha> k \<omega>) \<partial>M) =
-         (\<integral>\<^sup>+\<omega>. indicator (A \<inter> {\<omega>. ends \<alpha> k \<omega>}) \<omega> * (\<integral>\<^sup>+\<omega>'. G (end_state \<alpha> k \<omega>, \<omega>') \<partial>M) \<partial>M)"
+lemma restart_event:
+  fixes X :: "'a \<Rightarrow> 'b" and T :: "'b measure"
+  assumes sub: "subalgebra M P" and E: "E \<in> sets P"
+    and XC: "\<And>C. C \<in> sets T \<Longrightarrow> {\<omega> \<in> E. X \<omega> \<in> C} \<in> sets P"
+    and Xsp: "\<And>\<omega>. \<omega> \<in> E \<Longrightarrow> X \<omega> \<in> space T"
+    and Ysp: "\<And>\<omega>. \<omega> \<in> E \<Longrightarrow> Y \<omega> \<in> space M"
+    and Ymeas: "\<And>B. B \<in> sets M \<Longrightarrow> {\<omega> \<in> E. Y \<omega> \<in> B} \<in> sets M"
+    and ind: "\<And>A B. A \<in> sets P \<Longrightarrow> B \<in> sets M \<Longrightarrow>
+      measure M (A \<inter> {\<omega> \<in> E. Y \<omega> \<in> B}) = measure M (A \<inter> E) * measure M B"
+    and A: "A \<in> sets P" and G: "G \<in> borel_measurable (T \<Otimes>\<^sub>M M)"
+  shows "(\<integral>\<^sup>+\<omega>. indicator (A \<inter> E) \<omega> * G (X \<omega>, Y \<omega>) \<partial>M) =
+         (\<integral>\<^sup>+\<omega>. indicator (A \<inter> E) \<omega> * (\<integral>\<^sup>+\<omega>'. G (X \<omega>, \<omega>') \<partial>M) \<partial>M)"
 proof -
   have M: "prob_space M" by unfold_locales
   then have fM: "finite_measure M" by (rule prob_space.finite_measure)
   have sfM: "sigma_finite_measure M" using fM by (rule finite_measure.axioms(1))
-  define E where "E = {\<omega> \<in> space M. ends \<alpha> k \<omega>}"
-  define X where "X = end_state \<alpha> k"
-  define Y where "Y = end_outcome \<alpha> k"
   define \<Omega> where "\<Omega> = A \<inter> E"
   define N where "N = restrict_space M \<Omega>"
-  have sub: "subalgebra M P" and E: "E \<in> sets P"
-    and opt: "(\<lambda>\<omega>. if ends \<alpha> k \<omega> then Some (X \<omega>) else None) \<in> P \<rightarrow>\<^sub>M option_measure S"
-    and Ysp: "\<And>\<omega>. \<omega> \<in> space M \<Longrightarrow> ends \<alpha> k \<omega> \<Longrightarrow> Y \<omega> \<in> space M"
-    and Ymeas: "\<And>B. B \<in> sets M \<Longrightarrow> {\<omega> \<in> space M. ends \<alpha> k \<omega> \<and> Y \<omega> \<in> B} \<in> sets M"
-    and ind: "\<And>A B. A \<in> sets P \<Longrightarrow> B \<in> sets M \<Longrightarrow>
-      measure M (A \<inter> {\<omega> \<in> space M. ends \<alpha> k \<omega> \<and> Y \<omega> \<in> B}) = measure M (A \<inter> E) * measure M B"
-    using fe unfolding fresh_end_def E_def X_def Y_def by blast+
   have spP: "space P = space M" and setsP: "\<And>A. A \<in> sets P \<Longrightarrow> A \<in> sets M"
     using sub by (auto simp: subalgebra_def)
-  have AM: "A \<subseteq> space M" using A spP sets.sets_into_space by blast
-  have \<Omega>_eq: "\<Omega> = A \<inter> {\<omega>. ends \<alpha> k \<omega>}" using AM by (auto simp: \<Omega>_def E_def)
   have \<Omega>P: "\<Omega> \<in> sets P" unfolding \<Omega>_def using A E by blast
   then have \<Omega>M: "\<Omega> \<in> sets M" by (rule setsP)
   have \<Omega>sp: "\<Omega> \<inter> space M \<in> sets M" using \<Omega>M by (simp add: Int_absorb2 sets.sets_into_space)
   have spN: "space N = \<Omega>" using \<Omega>M sets.sets_into_space by (auto simp: N_def space_restrict_space)
-  have XC: "{\<omega> \<in> space M. ends \<alpha> k \<omega> \<and> X \<omega> \<in> C} \<in> sets P" if C: "C \<in> sets S" for C
-  proof -
-    have "Some ` C \<in> sets (option_measure S)"
-      using sets.sets_into_space[OF C] C by (auto simp: sets_option_measure inj_vimage_image_eq)
-    from measurable_sets[OF opt this] show ?thesis
-      by (auto simp: spP vimage_def elim!: rev_iffD1[OF _ arg_cong[where f="\<lambda>x. x \<in> sets P"]])
-  qed
-  have Xsp: "X \<omega> \<in> space S" if "\<omega> \<in> space M" "ends \<alpha> k \<omega>" for \<omega>
-    using measurable_space[OF opt, of \<omega>] that by (auto simp: spP space_option_measure)
-  have XN: "X \<in> N \<rightarrow>\<^sub>M S"
+  have XN: "X \<in> N \<rightarrow>\<^sub>M T"
   proof (rule measurableI)
-    show "\<omega> \<in> space N \<Longrightarrow> X \<omega> \<in> space S" for \<omega>
-      using Xsp by (auto simp: spN \<Omega>_def E_def)
-    fix C assume C: "C \<in> sets S"
-    have "X -` C \<inter> space N = \<Omega> \<inter> {\<omega> \<in> space M. ends \<alpha> k \<omega> \<and> X \<omega> \<in> C}"
-      by (auto simp: spN \<Omega>_def E_def)
+    show "\<omega> \<in> space N \<Longrightarrow> X \<omega> \<in> space T" for \<omega>
+      using Xsp by (auto simp: spN \<Omega>_def)
+    fix C assume C: "C \<in> sets T"
+    have "X -` C \<inter> space N = \<Omega> \<inter> {\<omega> \<in> E. X \<omega> \<in> C}"
+      by (auto simp: spN \<Omega>_def)
     also have "\<dots> \<in> sets N"
       unfolding N_def sets_restrict_space_iff[OF \<Omega>sp] using \<Omega>M setsP[OF XC[OF C]] by blast
     finally show "X -` C \<inter> space N \<in> sets N" .
@@ -506,79 +589,682 @@ proof -
   have YN: "Y \<in> N \<rightarrow>\<^sub>M M"
   proof (rule measurableI)
     show "\<omega> \<in> space N \<Longrightarrow> Y \<omega> \<in> space M" for \<omega>
-      using Ysp by (auto simp: spN \<Omega>_def E_def)
+      using Ysp by (auto simp: spN \<Omega>_def)
     fix B assume B: "B \<in> sets M"
-    have "Y -` B \<inter> space N = \<Omega> \<inter> {\<omega> \<in> space M. ends \<alpha> k \<omega> \<and> Y \<omega> \<in> B}"
-      by (auto simp: spN \<Omega>_def E_def)
+    have "Y -` B \<inter> space N = \<Omega> \<inter> {\<omega> \<in> E. Y \<omega> \<in> B}"
+      by (auto simp: spN \<Omega>_def)
     also have "\<dots> \<in> sets N"
       unfolding N_def sets_restrict_space_iff[OF \<Omega>sp] using \<Omega>M Ymeas[OF B] by blast
     finally show "Y -` B \<inter> space N \<in> sets N" .
   qed
-  have ZN: "(\<lambda>\<omega>. (X \<omega>, Y \<omega>)) \<in> N \<rightarrow>\<^sub>M S \<Otimes>\<^sub>M M"
+  have ZN: "(\<lambda>\<omega>. (X \<omega>, Y \<omega>)) \<in> N \<rightarrow>\<^sub>M T \<Otimes>\<^sub>M M"
     using XN YN by measurable
   have finN: "finite_measure N"
     unfolding N_def by (rule finite_measure_restrict_space[OF _ \<Omega>M]) unfold_locales
-  interpret DX: finite_measure "distr N S X"
+  interpret DX: finite_measure "distr N T X"
     by (rule finite_measure.finite_measure_distr[OF finN XN])
-  have prod: "distr N S X \<Otimes>\<^sub>M M = distr N (S \<Otimes>\<^sub>M M) (\<lambda>\<omega>. (X \<omega>, Y \<omega>))"
+  have prod: "distr N T X \<Otimes>\<^sub>M M = distr N (T \<Otimes>\<^sub>M M) (\<lambda>\<omega>. (X \<omega>, Y \<omega>))"
   proof (rule pair_measure_eqI)
-    show "sigma_finite_measure (distr N S X)" ..
+    show "sigma_finite_measure (distr N T X)" ..
     show "sigma_finite_measure M" ..
-    show "sets (distr N S X \<Otimes>\<^sub>M M) = sets (distr N (S \<Otimes>\<^sub>M M) (\<lambda>\<omega>. (X \<omega>, Y \<omega>)))"
+    show "sets (distr N T X \<Otimes>\<^sub>M M) = sets (distr N (T \<Otimes>\<^sub>M M) (\<lambda>\<omega>. (X \<omega>, Y \<omega>)))"
       by (simp cong: sets_pair_measure_cong)
-    fix C B assume C: "C \<in> sets (distr N S X)" and B: "B \<in> sets M"
-    then have C: "C \<in> sets S" by simp
-    define A' where "A' = A \<inter> {\<omega> \<in> space M. ends \<alpha> k \<omega> \<and> X \<omega> \<in> C}"
+    fix C B assume C: "C \<in> sets (distr N T X)" and B: "B \<in> sets M"
+    then have C: "C \<in> sets T" by simp
+    define A' where "A' = A \<inter> {\<omega> \<in> E. X \<omega> \<in> C}"
     have A'P: "A' \<in> sets P" unfolding A'_def using A XC[OF C] by blast
-    have 1: "X -` C \<inter> space N = A' \<inter> E" by (auto simp: spN \<Omega>_def E_def A'_def)
-    have 2: "(\<lambda>\<omega>. (X \<omega>, Y \<omega>)) -` (C \<times> B) \<inter> space N = A' \<inter> {\<omega> \<in> space M. ends \<alpha> k \<omega> \<and> Y \<omega> \<in> B}"
-      by (auto simp: spN \<Omega>_def E_def A'_def)
-    have sub1: "A' \<inter> E \<subseteq> \<Omega>" and sub2: "A' \<inter> {\<omega> \<in> space M. ends \<alpha> k \<omega> \<and> Y \<omega> \<in> B} \<subseteq> \<Omega>"
-      by (auto simp: \<Omega>_def E_def A'_def)
-    have "emeasure (distr N S X) C * emeasure M B = emeasure M (A' \<inter> E) * emeasure M B"
+    have 1: "X -` C \<inter> space N = A' \<inter> E" by (auto simp: spN \<Omega>_def A'_def)
+    have 2: "(\<lambda>\<omega>. (X \<omega>, Y \<omega>)) -` (C \<times> B) \<inter> space N = A' \<inter> {\<omega> \<in> E. Y \<omega> \<in> B}"
+      by (auto simp: spN \<Omega>_def A'_def)
+    have sub1: "A' \<inter> E \<subseteq> \<Omega>" and sub2: "A' \<inter> {\<omega> \<in> E. Y \<omega> \<in> B} \<subseteq> \<Omega>"
+      by (auto simp: \<Omega>_def A'_def)
+    have "emeasure (distr N T X) C * emeasure M B = emeasure M (A' \<inter> E) * emeasure M B"
       using C XN by (simp add: emeasure_distr 1) (simp add: N_def emeasure_restrict_space[OF \<Omega>sp sub1])
     also have "\<dots> = ennreal (measure M (A' \<inter> E) * measure M B)"
       by (simp add: finite_measure.emeasure_eq_measure[OF fM] ennreal_mult)
-    also have "\<dots> = emeasure M (A' \<inter> {\<omega> \<in> space M. ends \<alpha> k \<omega> \<and> Y \<omega> \<in> B})"
+    also have "\<dots> = emeasure M (A' \<inter> {\<omega> \<in> E. Y \<omega> \<in> B})"
       by (simp add: finite_measure.emeasure_eq_measure[OF fM] ind[OF A'P B])
-    also have "\<dots> = emeasure (distr N (S \<Otimes>\<^sub>M M) (\<lambda>\<omega>. (X \<omega>, Y \<omega>))) (C \<times> B)"
+    also have "\<dots> = emeasure (distr N (T \<Otimes>\<^sub>M M) (\<lambda>\<omega>. (X \<omega>, Y \<omega>))) (C \<times> B)"
       using C B ZN by (simp add: emeasure_distr 2) (simp add: N_def emeasure_restrict_space[OF \<Omega>sp sub2])
-    finally show "emeasure (distr N S X) C * emeasure M B =
-      emeasure (distr N (S \<Otimes>\<^sub>M M) (\<lambda>\<omega>. (X \<omega>, Y \<omega>))) (C \<times> B)" .
+    finally show "emeasure (distr N T X) C * emeasure M B =
+      emeasure (distr N (T \<Otimes>\<^sub>M M) (\<lambda>\<omega>. (X \<omega>, Y \<omega>))) (C \<times> B)" .
   qed
-  have G': "G \<in> borel_measurable (distr N S X \<Otimes>\<^sub>M M)"
+  have G': "G \<in> borel_measurable (distr N T X \<Otimes>\<^sub>M M)"
     using G by (subst measurable_cong_sets[OF sets_pair_measure_cong[OF sets_distr refl] refl])
-  have "(\<integral>\<^sup>+\<omega>. indicator (A \<inter> {\<omega>. ends \<alpha> k \<omega>}) \<omega> * G (X \<omega>, Y \<omega>) \<partial>M) = (\<integral>\<^sup>+\<omega>. G (X \<omega>, Y \<omega>) \<partial>N)"
-    unfolding N_def nn_integral_restrict_space[OF \<Omega>sp] by (simp add: \<Omega>_eq mult.commute)
-  also have "\<dots> = (\<integral>\<^sup>+z. G z \<partial>distr N (S \<Otimes>\<^sub>M M) (\<lambda>\<omega>. (X \<omega>, Y \<omega>)))"
+  have "(\<integral>\<^sup>+\<omega>. indicator (A \<inter> E) \<omega> * G (X \<omega>, Y \<omega>) \<partial>M) = (\<integral>\<^sup>+\<omega>. G (X \<omega>, Y \<omega>) \<partial>N)"
+    unfolding N_def nn_integral_restrict_space[OF \<Omega>sp] by (simp add: \<Omega>_def mult.commute)
+  also have "\<dots> = (\<integral>\<^sup>+z. G z \<partial>distr N (T \<Otimes>\<^sub>M M) (\<lambda>\<omega>. (X \<omega>, Y \<omega>)))"
     using G ZN by (simp add: nn_integral_distr)
-  also have "\<dots> = (\<integral>\<^sup>+x. (\<integral>\<^sup>+\<omega>'. G (x, \<omega>') \<partial>M) \<partial>distr N S X)"
+  also have "\<dots> = (\<integral>\<^sup>+x. (\<integral>\<^sup>+\<omega>'. G (x, \<omega>') \<partial>M) \<partial>distr N T X)"
     unfolding prod[symmetric] by (rule sigma_finite_measure.nn_integral_fst[OF sfM G', symmetric])
   also have "\<dots> = (\<integral>\<^sup>+\<omega>. (\<integral>\<^sup>+\<omega>'. G (X \<omega>, \<omega>') \<partial>M) \<partial>N)"
     using XN sigma_finite_measure.borel_measurable_nn_integral_fst[OF sfM G] by (simp add: nn_integral_distr)
-  also have "\<dots> = (\<integral>\<^sup>+\<omega>. indicator (A \<inter> {\<omega>. ends \<alpha> k \<omega>}) \<omega> * (\<integral>\<^sup>+\<omega>'. G (X \<omega>, \<omega>') \<partial>M) \<partial>M)"
-    unfolding N_def nn_integral_restrict_space[OF \<Omega>sp] by (simp add: \<Omega>_eq mult.commute)
-  finally show ?thesis unfolding X_def Y_def .
+  also have "\<dots> = (\<integral>\<^sup>+\<omega>. indicator (A \<inter> E) \<omega> * (\<integral>\<^sup>+\<omega>'. G (X \<omega>, \<omega>') \<partial>M) \<partial>M)"
+    unfolding N_def nn_integral_restrict_space[OF \<Omega>sp] by (simp add: \<Omega>_def mult.commute)
+  finally show ?thesis .
 qed
 
+text \<open> The key lemma: on the event that @{term \<alpha>} ends, anything computed from its end
+  state and the remaining outcome has, given the past, the law of a fresh run from that
+  end state. With @{term "G (k', \<omega>') = indicator {c..} (app_sdl (\<langle>\<beta>\<rangle> f) (k', \<omega>') ())"}
+  it says that @{term \<beta>} after @{term \<alpha>} behaves like @{term \<beta>} started afresh in
+  @{term \<alpha>}'s end state. It is @{thm [source] restart_event} for the end state. \<close>
+
+lemma fresh_end_restart:
+  assumes fe: "fresh_end P \<alpha> k" and A: "A \<in> sets P"
+    and G: "G \<in> borel_measurable (S \<Otimes>\<^sub>M M)"
+  shows "(\<integral>\<^sup>+\<omega>. indicator (A \<inter> {\<omega>. ends \<alpha> k \<omega>}) \<omega> * G (end_state \<alpha> k \<omega>, end_outcome \<alpha> k \<omega>) \<partial>M) =
+         (\<integral>\<^sup>+\<omega>. indicator (A \<inter> {\<omega>. ends \<alpha> k \<omega>}) \<omega> * (\<integral>\<^sup>+\<omega>'. G (end_state \<alpha> k \<omega>, \<omega>') \<partial>M) \<partial>M)"
+proof -
+  define E where "E = {\<omega> \<in> space M. ends \<alpha> k \<omega>}"
+  have sub: "subalgebra M P" and E: "E \<in> sets P"
+    and opt: "(\<lambda>\<omega>. if ends \<alpha> k \<omega> then Some (end_state \<alpha> k \<omega>) else None) \<in> P \<rightarrow>\<^sub>M option_measure S"
+    and Ysp: "\<And>\<omega>. \<omega> \<in> E \<Longrightarrow> end_outcome \<alpha> k \<omega> \<in> space M"
+    and Ymeas: "\<And>B. B \<in> sets M \<Longrightarrow> {\<omega> \<in> E. end_outcome \<alpha> k \<omega> \<in> B} \<in> sets M"
+    and ind: "\<And>A B. A \<in> sets P \<Longrightarrow> B \<in> sets M \<Longrightarrow>
+      measure M (A \<inter> {\<omega> \<in> E. end_outcome \<alpha> k \<omega> \<in> B}) = measure M (A \<inter> E) * measure M B"
+    using fe unfolding fresh_end_def E_def by (auto simp: conj_assoc)
+  have spP: "space P = space M"
+    using sub by (auto simp: subalgebra_def)
+  have AM: "A \<subseteq> space M" using A spP sets.sets_into_space by blast
+  have XC: "{\<omega> \<in> E. end_state \<alpha> k \<omega> \<in> C} \<in> sets P" if C: "C \<in> sets S" for C
+  proof -
+    have "Some ` C \<in> sets (option_measure S)"
+      using sets.sets_into_space[OF C] C by (auto simp: sets_option_measure inj_vimage_image_eq)
+    from measurable_sets[OF opt this] show ?thesis
+      by (auto simp: spP vimage_def E_def elim!: rev_iffD1[OF _ arg_cong[where f="\<lambda>x. x \<in> sets P"]])
+  qed
+  have Xsp: "end_state \<alpha> k \<omega> \<in> space S" if "\<omega> \<in> E" for \<omega>
+    using measurable_space[OF opt, of \<omega>] that by (auto simp: spP space_option_measure E_def)
+  have eq: "A \<inter> {\<omega>. ends \<alpha> k \<omega>} = A \<inter> E" using AM by (auto simp: E_def)
+  show ?thesis
+    unfolding eq by (rule restart_event[OF sub E XC Xsp Ysp Ymeas ind A G])
+qed
+
+subsubsection \<open> Joint measurability of fresh programs \<close>
+
+text \<open> The measurability layer of @{text SdL_measurable} at the fresh type: the state
+  measure is the product of @{term S} and @{term M}, and the outer outcome is trivial. Its closure under the program
+  operators is inherited. \<close>
+
+definition fresh_meas :: "('a, 's) fshp \<Rightarrow> bool" where
+"fresh_meas \<alpha> \<longleftrightarrow> sdl_space.shp_measurable (count_space UNIV) (S \<Otimes>\<^sub>M M) \<alpha>"
+
+lemma fresh_meas_seq: "fresh_meas \<alpha> \<Longrightarrow> fresh_meas \<beta> \<Longrightarrow> fresh_meas (\<alpha> ; \<beta>)"
+  unfolding fresh_meas_def by (rule sdl_space.shp_measurable_seq[OF sdl_space_unit])
+
+lemma fresh_meas_pow: "fresh_meas \<alpha> \<Longrightarrow> fresh_meas (SHP_pow n \<alpha>)"
+  unfolding fresh_meas_def by (rule sdl_space.shp_measurable_pow[OF sdl_space_unit])
+
+lemma fresh_meas_star: "fresh_meas \<alpha> \<Longrightarrow> fresh_meas (SHP_star \<alpha>)"
+  unfolding fresh_meas_def by (rule sdl_space.shp_measurable_star[OF sdl_space_unit])
+
+lemma fresh_meas_cond:
+  "{z \<in> space (S \<Otimes>\<^sub>M M). b z} \<in> sets (S \<Otimes>\<^sub>M M) \<Longrightarrow> fresh_meas \<alpha> \<Longrightarrow> fresh_meas \<beta> \<Longrightarrow>
+   fresh_meas (SHP_cond b \<alpha> \<beta>)"
+  unfolding fresh_meas_def by (rule sdl_space.shp_measurable_cond[OF sdl_space_unit])
+
+lemma fresh_meas_test: "{z \<in> space (S \<Otimes>\<^sub>M M). H z} \<in> sets (S \<Otimes>\<^sub>M M) \<Longrightarrow> fresh_meas (SHP_test H)"
+  unfolding fresh_meas_def by (rule sdl_space.shp_measurable_test[OF sdl_space_unit])
+
+lemma fresh_meas_draw: "fresh_meas draw"
+  unfolding fresh_meas_def draw_def
+proof (rule sdl_space.shp_measurable_discrete[OF sdl_space_unit])
+  have "(\<lambda>z. (fst z, \<delta> (snd z))) \<in> S \<Otimes>\<^sub>M M \<rightarrow>\<^sub>M S \<Otimes>\<^sub>M M"
+    using \<delta>_measurable by measurable
+  then have "(\<lambda>x. Some (fst (fst x), \<delta> (snd (fst x)))) \<in> (S \<Otimes>\<^sub>M M) \<Otimes>\<^sub>M count_space UNIV \<rightarrow>\<^sub>M option_measure (S \<Otimes>\<^sub>M M)"
+    by (intro measurable_compose[OF measurable_compose[OF measurable_fst] measurable_Some_option_measure])
+  then show "(\<lambda>(k\<omega>, u). Some (fst k\<omega>, \<delta> (snd k\<omega>))) \<in> (S \<Otimes>\<^sub>M M) \<Otimes>\<^sub>M count_space UNIV \<rightarrow>\<^sub>M option_measure (S \<Otimes>\<^sub>M M)"
+    by (simp add: split_def)
+qed
+
+lemma fresh_measD:
+  assumes "fresh_meas \<alpha>"
+  shows fresh_meas_time: "(\<lambda>z. SHP_time \<alpha> z ()) \<in> borel_measurable (S \<Otimes>\<^sub>M M)"
+    and fresh_meas_process:
+      "(\<lambda>x. SHP_process \<alpha> (snd x) (fst x) ()) \<in> (borel :: real measure) \<Otimes>\<^sub>M (S \<Otimes>\<^sub>M M) \<rightarrow>\<^sub>M option_measure (S \<Otimes>\<^sub>M M)"
+proof -
+  have T: "(\<lambda>(z, u). SHP_time \<alpha> z u) \<in> borel_measurable ((S \<Otimes>\<^sub>M M) \<Otimes>\<^sub>M count_space UNIV)"
+    and P: "(\<lambda>(t, (z, u)). SHP_process \<alpha> z t u) \<in> borel \<Otimes>\<^sub>M ((S \<Otimes>\<^sub>M M) \<Otimes>\<^sub>M count_space UNIV) \<rightarrow>\<^sub>M option_measure (S \<Otimes>\<^sub>M M)"
+    using assms unfolding fresh_meas_def sdl_space.shp_measurable_def[OF sdl_space_unit] by auto
+  have u: "(\<lambda>z. (z, ())) \<in> S \<Otimes>\<^sub>M M \<rightarrow>\<^sub>M (S \<Otimes>\<^sub>M M) \<Otimes>\<^sub>M count_space (UNIV :: unit set)"
+    by measurable
+  from measurable_compose[OF u T] show "(\<lambda>z. SHP_time \<alpha> z ()) \<in> borel_measurable (S \<Otimes>\<^sub>M M)"
+    by simp
+  have u': "(\<lambda>x. (fst x, (snd x, ()))) \<in> (borel :: real measure) \<Otimes>\<^sub>M (S \<Otimes>\<^sub>M M) \<rightarrow>\<^sub>M
+      borel \<Otimes>\<^sub>M ((S \<Otimes>\<^sub>M M) \<Otimes>\<^sub>M count_space (UNIV :: unit set))"
+    by measurable
+  from measurable_compose[OF u' P]
+  show "(\<lambda>x. SHP_process \<alpha> (snd x) (fst x) ()) \<in> (borel :: real measure) \<Otimes>\<^sub>M (S \<Otimes>\<^sub>M M) \<rightarrow>\<^sub>M option_measure (S \<Otimes>\<^sub>M M)"
+    by simp
+qed
+
+text \<open> A clocked program is jointly measurable when the underlying program is
+  (@{const shp_measurable}), since the shift is jointly measurable (@{thm [source]
+  \<theta>_measurable}). This is how @{term "SDE_fresh x b \<sigma> H"} will meet @{const fresh_meas}
+  once the SDE semantics is jointly measurable in time, state and outcome. \<close>
+
+lemma fresh_meas_clocked:
+  assumes a: "shp_measurable \<alpha>"
+  shows "fresh_meas (clocked \<theta> \<alpha>)"
+proof -
+  have Ta: "(\<lambda>x. SHP_time \<alpha> (fst x) (snd x)) \<in> borel_measurable (S \<Otimes>\<^sub>M M)"
+    and Pa: "(\<lambda>x. SHP_process \<alpha> (fst (snd x)) (fst x) (snd (snd x))) \<in>
+      (borel :: real measure) \<Otimes>\<^sub>M (S \<Otimes>\<^sub>M M) \<rightarrow>\<^sub>M option_measure S"
+    using a unfolding shp_measurable_def by (simp_all add: split_def)
+  have time: "SHP_time (clocked \<theta> \<alpha>) z u = SHP_time \<alpha> (fst z) (snd z)" for z u
+    by (cases z) simp
+  have proc: "SHP_process (clocked \<theta> \<alpha>) z t u =
+      (case SHP_process \<alpha> (fst z) t (snd z) of None \<Rightarrow> None | Some v \<Rightarrow> Some (v, \<theta> t (snd z)))" for z t u
+    by (cases z) (simp add: SHP_process_clocked split: option.splits)
+  define PM where "PM = (borel :: real measure) \<Otimes>\<^sub>M ((S \<Otimes>\<^sub>M M) \<Otimes>\<^sub>M count_space (UNIV :: unit set))"
+  have h: "(\<lambda>x. SHP_process \<alpha> (fst (fst (snd x))) (fst x) (snd (fst (snd x)))) \<in> PM \<rightarrow>\<^sub>M option_measure S"
+  proof -
+    have "(\<lambda>x. (fst x, fst (snd x))) \<in> PM \<rightarrow>\<^sub>M (borel :: real measure) \<Otimes>\<^sub>M (S \<Otimes>\<^sub>M M)"
+      unfolding PM_def by measurable
+    from measurable_compose[OF this Pa] show ?thesis by simp
+  qed
+  have g: "(\<lambda>(v, x). Some (v, \<theta> (fst x) (snd (fst (snd x))))) \<in> S \<Otimes>\<^sub>M PM \<rightarrow>\<^sub>M option_measure (S \<Otimes>\<^sub>M M)"
+  proof -
+    have "(\<lambda>y. (fst (snd y), snd (fst (snd (snd y))))) \<in> S \<Otimes>\<^sub>M PM \<rightarrow>\<^sub>M (borel :: real measure) \<Otimes>\<^sub>M M"
+      unfolding PM_def by measurable
+    from measurable_compose[OF this \<theta>_measurable]
+    have th: "(\<lambda>y. \<theta> (fst (snd y)) (snd (fst (snd (snd y))))) \<in> S \<Otimes>\<^sub>M PM \<rightarrow>\<^sub>M M" by simp
+    have "(\<lambda>y. (fst y, \<theta> (fst (snd y)) (snd (fst (snd (snd y)))))) \<in> S \<Otimes>\<^sub>M PM \<rightarrow>\<^sub>M S \<Otimes>\<^sub>M M"
+      by (rule measurable_Pair[OF measurable_fst th])
+    from measurable_compose[OF this measurable_Some_option_measure] show ?thesis
+      by (simp add: split_def)
+  qed
+  have "(\<lambda>x. case SHP_process \<alpha> (fst (fst (snd x))) (fst x) (snd (fst (snd x))) of None \<Rightarrow> None
+      | Some v \<Rightarrow> Some (v, \<theta> (fst x) (snd (fst (snd x))))) \<in> PM \<rightarrow>\<^sub>M option_measure (S \<Otimes>\<^sub>M M)"
+    by (rule measurable_case_option_measure[OF h measurable_None_option_measure g])
+  then have P: "(\<lambda>(t, (z, u)). SHP_process (clocked \<theta> \<alpha>) z t u) \<in> PM \<rightarrow>\<^sub>M option_measure (S \<Otimes>\<^sub>M M)"
+    by (simp add: proc split_def)
+  have T: "(\<lambda>(z, u). SHP_time (clocked \<theta> \<alpha>) z u) \<in> borel_measurable ((S \<Otimes>\<^sub>M M) \<Otimes>\<^sub>M count_space (UNIV :: unit set))"
+    using measurable_compose[OF measurable_fst Ta] by (simp add: time split_def)
+  show ?thesis
+    unfolding fresh_meas_def sdl_space.shp_measurable_def[OF sdl_space_unit]
+    using T P by (simp add: PM_def)
+qed
+
+text \<open> The end point (state and outcome) of a jointly measurable program. \<close>
+
+lemma fresh_meas_end:
+  assumes a: "fresh_meas \<alpha>"
+  shows "(\<lambda>z. if ends \<alpha> (fst z) (snd z) then Some (end_state \<alpha> (fst z) (snd z), end_outcome \<alpha> (fst z) (snd z))
+             else None) \<in> S \<Otimes>\<^sub>M M \<rightarrow>\<^sub>M option_measure (S \<Otimes>\<^sub>M M)"
+proof -
+  have T: "(\<lambda>z. SHP_time \<alpha> z ()) \<in> borel_measurable (S \<Otimes>\<^sub>M M)" by (rule fresh_meas_time[OF a])
+  have P: "(\<lambda>x. SHP_process \<alpha> (snd x) (fst x) ()) \<in> (borel :: real measure) \<Otimes>\<^sub>M (S \<Otimes>\<^sub>M M) \<rightarrow>\<^sub>M option_measure (S \<Otimes>\<^sub>M M)"
+    by (rule fresh_meas_process[OF a])
+  have "(\<lambda>z. (real_of_ereal (SHP_time \<alpha> z ()), z)) \<in> S \<Otimes>\<^sub>M M \<rightarrow>\<^sub>M (borel :: real measure) \<Otimes>\<^sub>M (S \<Otimes>\<^sub>M M)"
+    using T by measurable
+  from measurable_compose[OF this P]
+  have P': "(\<lambda>z. SHP_process \<alpha> z (real_of_ereal (SHP_time \<alpha> z ())) ()) \<in> S \<Otimes>\<^sub>M M \<rightarrow>\<^sub>M option_measure (S \<Otimes>\<^sub>M M)"
+    by simp
+  have inf: "{z \<in> space (S \<Otimes>\<^sub>M M). SHP_time \<alpha> z () = \<infinity>} \<in> sets (S \<Otimes>\<^sub>M M)"
+    using T by measurable
+  have "(\<lambda>z. if SHP_time \<alpha> z () = \<infinity> then None else SHP_process \<alpha> z (real_of_ereal (SHP_time \<alpha> z ())) ())
+      \<in> S \<Otimes>\<^sub>M M \<rightarrow>\<^sub>M option_measure (S \<Otimes>\<^sub>M M)"
+    using P' inf by (intro measurable_If) auto
+  moreover have "(if SHP_time \<alpha> z () = \<infinity> then None else SHP_process \<alpha> z (real_of_ereal (SHP_time \<alpha> z ())) ()) =
+      (if ends \<alpha> (fst z) (snd z) then Some (end_state \<alpha> (fst z) (snd z), end_outcome \<alpha> (fst z) (snd z)) else None)" for z
+    by (cases "SHP_process \<alpha> z (real_of_ereal (SHP_time \<alpha> z ())) ()")
+       (auto simp: ends_def end_state_def end_outcome_def)
+  ultimately show ?thesis by simp
+qed
+
+subsubsection \<open> Sequential composition, pathwise \<close>
+
+lemma time_seq_fresh:
+  "SHP_time (\<alpha> ; \<beta>) (k, \<omega>) () = SHP_time \<alpha> (k, \<omega>) () +
+     (if ends \<alpha> k \<omega> then SHP_time \<beta> (end_state \<alpha> k \<omega>, end_outcome \<alpha> k \<omega>) () else 0)"
+  by (cases "SHP_process \<alpha> (k, \<omega>) (real_of_ereal (SHP_time \<alpha> (k, \<omega>) ())) ()";
+      cases "SHP_time \<alpha> (k, \<omega>) ()")
+     (auto simp: SHP_time_seq ends_def end_state_def end_outcome_def)
+
+lemma ends_seq_fresh:
+  "ends (\<alpha> ; \<beta>) k \<omega> \<longleftrightarrow> ends \<alpha> k \<omega> \<and> ends \<beta> (end_state \<alpha> k \<omega>) (end_outcome \<alpha> k \<omega>)"
+  using SHP_time_nonneg[of \<beta> "(end_state \<alpha> k \<omega>, end_outcome \<alpha> k \<omega>)" "()"]
+  by (cases "SHP_time \<alpha> (k, \<omega>) ()"; cases "SHP_process \<alpha> (k, \<omega>) (real_of_ereal (SHP_time \<alpha> (k, \<omega>) ())) ()";
+      cases "SHP_time \<beta> (end_state \<alpha> k \<omega>, end_outcome \<alpha> k \<omega>) ()";
+      auto simp: ends_def end_state_def end_outcome_def SHP_process_seq SHP_time_seq)
+
+lemma end_seq_fresh:
+  assumes "ends (\<alpha> ; \<beta>) k \<omega>"
+  shows "end_state (\<alpha> ; \<beta>) k \<omega> = end_state \<beta> (end_state \<alpha> k \<omega>) (end_outcome \<alpha> k \<omega>)"
+    and "end_outcome (\<alpha> ; \<beta>) k \<omega> = end_outcome \<beta> (end_state \<alpha> k \<omega>) (end_outcome \<alpha> k \<omega>)"
+  using assms SHP_time_nonneg[of \<beta> "(end_state \<alpha> k \<omega>, end_outcome \<alpha> k \<omega>)" "()"]
+  by (cases "SHP_time \<alpha> (k, \<omega>) ()"; cases "SHP_process \<alpha> (k, \<omega>) (real_of_ereal (SHP_time \<alpha> (k, \<omega>) ())) ()";
+      cases "SHP_time \<beta> (end_state \<alpha> k \<omega>, end_outcome \<alpha> k \<omega>) ()";
+      auto simp: ends_def end_state_def end_outcome_def SHP_process_seq SHP_time_seq)+
+
+lemma traj_seq_fresh:
+  "(if ereal t \<le> SHP_time (\<alpha> ; \<beta>) (k, \<omega>) () then map_option fst (SHP_process (\<alpha> ; \<beta>) (k, \<omega>) t ()) else None) =
+   (if ereal t < SHP_time \<alpha> (k, \<omega>) ()
+    then (if ereal t \<le> SHP_time \<alpha> (k, \<omega>) () then map_option fst (SHP_process \<alpha> (k, \<omega>) t ()) else None)
+    else if ends \<alpha> k \<omega>
+    then (if ereal (t - real_of_ereal (SHP_time \<alpha> (k, \<omega>) ())) \<le> SHP_time \<beta> (end_state \<alpha> k \<omega>, end_outcome \<alpha> k \<omega>) ()
+          then map_option fst (SHP_process \<beta> (end_state \<alpha> k \<omega>, end_outcome \<alpha> k \<omega>) (t - real_of_ereal (SHP_time \<alpha> (k, \<omega>) ())) ())
+          else None)
+    else None)"
+  using SHP_time_nonneg[of \<beta> "(end_state \<alpha> k \<omega>, end_outcome \<alpha> k \<omega>)" "()"]
+  by (cases "SHP_time \<alpha> (k, \<omega>) ()"; cases "SHP_process \<alpha> (k, \<omega>) (real_of_ereal (SHP_time \<alpha> (k, \<omega>) ())) ()";
+      cases "SHP_time \<beta> (end_state \<alpha> k \<omega>, end_outcome \<alpha> k \<omega>) ()";
+      auto simp: ends_def end_state_def end_outcome_def SHP_process_seq SHP_time_seq)
+
 text \<open> Fresh ends compose. The past of @{term "\<alpha> ; \<beta>"} is generated by the past of
-  @{term \<alpha>} and the past of @{term \<beta>}, pulled back along @{term \<alpha>}'s end. \<close>
+  @{term \<alpha>} and by the events about @{term \<alpha>}'s end time, end state and end outcome
+  that, for each fixed end time and end state, lie in the past of @{term \<beta>} from that
+  state (a sectionwise sigma-algebra). So the pasts @{term "Q k'"} need not depend
+  measurably on @{term k'}. The trajectory of @{term \<beta>} is read at the random time
+  @{text "t - T"}, where @{text T} is the end time of @{term \<alpha>}, and at @{term \<beta>}'s end
+  time: hence @{term "fresh_meas \<beta>"}, joint measurability in time, state and outcome.
+  Independence holds on the generating events by @{thm [source] restart_event} applied to
+  the end time and end state of @{term \<alpha>} and the independence of @{term \<beta>}'s end
+  outcome from a fixed start state; Dynkin's argument (@{thm [source] indep_event_sigma})
+  extends it. The composite past contains the past of @{term \<alpha>}. \<close>
 
 lemma fresh_end_seq:
-  assumes "fresh_end P \<alpha> k" and "\<And>k'. fresh_end (Q k') \<beta> k'"
-    and "consumes \<beta>"
-    and "(\<lambda>(k', \<omega>). SHP_time \<beta> (k', \<omega>) ()) \<in> borel_measurable (S \<Otimes>\<^sub>M M)"
-    and "\<And>t. (\<lambda>(k', \<omega>). SHP_process \<beta> (k', \<omega>) t ()) \<in> S \<Otimes>\<^sub>M M \<rightarrow>\<^sub>M option_measure (S \<Otimes>\<^sub>M M)"
-  shows "\<exists>R. fresh_end R (\<alpha> ; \<beta>) k"
-  sorry \<comment> \<open> Sketch. R is generated by P and the sets
-  @{text "{\<omega>. ends \<alpha> k \<omega> \<and> (end_state \<alpha> k \<omega>, end_outcome \<alpha> k \<omega>) \<in> C}"} with C ranging over
-  the joint past of @{term \<beta>} (sets of pairs whose sections lie in @{term "Q k'"}). The end
-  outcome of the composite is that of @{term \<beta>} from @{term \<alpha>}'s end. Independence: by
-  @{thm fresh_end_restart} reduce to a fresh run of @{term \<beta>} from a fixed state, where
-  @{term "fresh_end (Q k') \<beta> k'"} applies; Dynkin on the generating rectangles. The joint
-  version of @{term Q} needs @{term Q} chosen measurably in @{term k'}: in practice the
-  pasts are those of a stopping point of the two-parameter filtration (time, draws), as
-  for @{term SDE_fresh} below. \<close>
+  assumes fa: "fresh_end P \<alpha> k"
+    and fb: "\<And>k'. k' \<in> space S \<Longrightarrow> fresh_end (Q k') \<beta> k'"
+    and mb: "fresh_meas \<beta>"
+  shows "\<exists>R. fresh_end R (\<alpha> ; \<beta>) k \<and> sets P \<subseteq> sets R"
+proof -
+  have Mp: "prob_space M" by unfold_locales
+  then have fM: "finite_measure M" by (rule prob_space.finite_measure)
+  define E1 where "E1 = {\<omega> \<in> space M. ends \<alpha> k \<omega>}"
+  define s where "s = (\<lambda>\<omega>. real_of_ereal (SHP_time \<alpha> (k, \<omega>) ()))"
+  define X1 where "X1 = end_state \<alpha> k"
+  define Y1 where "Y1 = end_outcome \<alpha> k"
+  define Z where "Z = (\<lambda>\<omega>. ((s \<omega>, X1 \<omega>), Y1 \<omega>))"
+  define TS where "TS = (borel :: real measure) \<Otimes>\<^sub>M S"
+  define TM where "TM = TS \<Otimes>\<^sub>M M"
+  have subP: "subalgebra M P" and E1P: "E1 \<in> sets P"
+    and Ta: "(\<lambda>\<omega>. SHP_time \<alpha> (k, \<omega>) ()) \<in> borel_measurable P"
+    and opta: "(\<lambda>\<omega>. if ends \<alpha> k \<omega> then Some (X1 \<omega>) else None) \<in> P \<rightarrow>\<^sub>M option_measure S"
+    and traja: "\<And>t. (\<lambda>\<omega>. if ereal t \<le> SHP_time \<alpha> (k, \<omega>) () then map_option fst (SHP_process \<alpha> (k, \<omega>) t ())
+             else None) \<in> P \<rightarrow>\<^sub>M option_measure S"
+    and Y1sp: "\<And>\<omega>. \<omega> \<in> E1 \<Longrightarrow> Y1 \<omega> \<in> space M"
+    and Y1meas: "\<And>B. B \<in> sets M \<Longrightarrow> {\<omega> \<in> E1. Y1 \<omega> \<in> B} \<in> sets M"
+    and inda: "\<And>A B. A \<in> sets P \<Longrightarrow> B \<in> sets M \<Longrightarrow>
+      measure M (A \<inter> {\<omega> \<in> E1. Y1 \<omega> \<in> B}) = measure M (A \<inter> E1) * measure M B"
+    using fa unfolding fresh_end_def E1_def X1_def Y1_def by (auto simp: conj_assoc)
+  have Qsub: "\<And>k'. k' \<in> space S \<Longrightarrow> subalgebra M (Q k')"
+    and Qends: "\<And>k'. k' \<in> space S \<Longrightarrow> {\<omega> \<in> space M. ends \<beta> k' \<omega>} \<in> sets (Q k')"
+    and QT: "\<And>k'. k' \<in> space S \<Longrightarrow> (\<lambda>\<omega>. SHP_time \<beta> (k', \<omega>) ()) \<in> borel_measurable (Q k')"
+    and Qopt: "\<And>k'. k' \<in> space S \<Longrightarrow>
+      (\<lambda>\<omega>. if ends \<beta> k' \<omega> then Some (end_state \<beta> k' \<omega>) else None) \<in> Q k' \<rightarrow>\<^sub>M option_measure S"
+    and Qtraj: "\<And>k' t. k' \<in> space S \<Longrightarrow> (\<lambda>\<omega>. if ereal t \<le> SHP_time \<beta> (k', \<omega>) ()
+      then map_option fst (SHP_process \<beta> (k', \<omega>) t ()) else None) \<in> Q k' \<rightarrow>\<^sub>M option_measure S"
+    and Qsp: "\<And>k' \<omega>. k' \<in> space S \<Longrightarrow> \<omega> \<in> space M \<Longrightarrow> ends \<beta> k' \<omega> \<Longrightarrow> end_outcome \<beta> k' \<omega> \<in> space M"
+    and Qind: "\<And>k' A B. k' \<in> space S \<Longrightarrow> A \<in> sets (Q k') \<Longrightarrow> B \<in> sets M \<Longrightarrow>
+      measure M (A \<inter> {\<omega> \<in> space M. ends \<beta> k' \<omega> \<and> end_outcome \<beta> k' \<omega> \<in> B})
+      = measure M (A \<inter> {\<omega> \<in> space M. ends \<beta> k' \<omega>}) * measure M B"
+    using fb unfolding fresh_end_def by blast+
+  have Qspace: "space (Q k') = space M" if "k' \<in> space S" for k'
+    using Qsub[OF that] by (simp add: subalgebra_def)
+  have Xbsp: "end_state \<beta> k' \<omega> \<in> space S" if "k' \<in> space S" "\<omega> \<in> space M" "ends \<beta> k' \<omega>" for k' \<omega>
+    using measurable_space[OF Qopt[OF that(1)], of \<omega>] that by (auto simp: Qspace space_option_measure)
+  have spP: "space P = space M" and setsP: "sets P \<subseteq> sets M"
+    using subP by (auto simp: subalgebra_def)
+  have E1M: "E1 \<in> sets M" using E1P setsP by blast
+  have E1sp: "E1 \<subseteq> space M" by (auto simp: E1_def)
+  have X1sp: "X1 \<omega> \<in> space S" if "\<omega> \<in> E1" for \<omega>
+    using measurable_space[OF opta, of \<omega>] that by (auto simp: spP space_option_measure E1_def)
+  have spTS: "space TS = UNIV \<times> space S" by (simp add: TS_def space_pair_measure)
+  have spTM: "space TM = (UNIV \<times> space S) \<times> space M" by (simp add: TM_def TS_def space_pair_measure)
+  have Zsp: "Z \<omega> \<in> space TM" if "\<omega> \<in> E1" for \<omega>
+    using X1sp[OF that] Y1sp[OF that] by (simp add: Z_def spTM)
+  have sP: "s \<in> borel_measurable P" unfolding s_def using Ta by measurable
+  have X1C: "{\<omega> \<in> E1. X1 \<omega> \<in> C} \<in> sets P" if C: "C \<in> sets S" for C
+  proof -
+    have "Some ` C \<in> sets (option_measure S)"
+      using sets.sets_into_space[OF C] C by (auto simp: sets_option_measure inj_vimage_image_eq)
+    from measurable_sets[OF opta this] show ?thesis
+      by (auto simp: spP vimage_def E1_def elim!: rev_iffD1[OF _ arg_cong[where f="\<lambda>x. x \<in> sets P"]])
+  qed
+  have sX1P: "(\<lambda>\<omega>. (s \<omega>, X1 \<omega>)) \<in> restrict_space P E1 \<rightarrow>\<^sub>M TS"
+    unfolding TS_def
+  proof (rule measurable_Pair)
+    show "s \<in> restrict_space P E1 \<rightarrow>\<^sub>M borel" by (rule measurable_restrict_space1[OF sP])
+    show "X1 \<in> restrict_space P E1 \<rightarrow>\<^sub>M S" by (rule measurable_restrict_spaceI'[OF E1P X1sp X1C])
+  qed
+  have sX1C: "{\<omega> \<in> E1. (s \<omega>, X1 \<omega>) \<in> C} \<in> sets P" if "C \<in> sets TS" for C
+    by (rule measurable_restrict_spaceD'[OF sX1P E1P that])
+  have sX1sp: "(s \<omega>, X1 \<omega>) \<in> space TS" if "\<omega> \<in> E1" for \<omega>
+    using X1sp[OF that] by (simp add: spTS)
+  have sX1M: "(\<lambda>\<omega>. (s \<omega>, X1 \<omega>)) \<in> restrict_space M E1 \<rightarrow>\<^sub>M TS"
+    using sX1sp sX1C setsP by (intro measurable_restrict_spaceI'[OF E1M]) auto
+  have Y1R: "Y1 \<in> restrict_space M E1 \<rightarrow>\<^sub>M M"
+    by (rule measurable_restrict_spaceI'[OF E1M Y1sp Y1meas])
+  have ZM: "Z \<in> restrict_space M E1 \<rightarrow>\<^sub>M TM"
+    using measurable_Pair[OF sX1M Y1R] by (simp add: Z_def TM_def)
+  have ZD: "{\<omega> \<in> E1. Z \<omega> \<in> D} \<in> sets M" if "D \<in> sets TM" for D
+    by (rule measurable_restrict_spaceD'[OF ZM E1M that])
+
+  text \<open> The sectionwise sigma-algebra of the past of @{term \<beta>}, and the generators of the
+    composite past. \<close>
+  define \<D> where "\<D> = {D \<in> sets TM. \<forall>r. \<forall>k' \<in> space S. {\<omega>' \<in> space M. ((r, k'), \<omega>') \<in> D} \<in> sets (Q k')}"
+  define \<G> where "\<G> = {A \<inter> {\<omega> \<in> space M. \<omega> \<in> E1 \<longrightarrow> Z \<omega> \<in> D} | A D. A \<in> sets P \<and> D \<in> \<D>}"
+  define R where "R = sigma (space M) \<G>"
+  have sec_sp: "{\<omega>' \<in> space M. ((r, k'), \<omega>') \<in> space TM} = space M" if "k' \<in> space S" for r k'
+    using that by (auto simp: spTM)
+  have Qtop: "space M \<in> sets (Q k')" if "k' \<in> space S" for k'
+    using sets.top[of "Q k'"] Qspace[OF that] by simp
+  have D_top: "space TM \<in> \<D>"
+    unfolding \<D>_def using sec_sp Qtop by auto
+  have D_int: "D \<inter> D' \<in> \<D>" if "D \<in> \<D>" "D' \<in> \<D>" for D D'
+  proof -
+    have "{\<omega>' \<in> space M. ((r, k'), \<omega>') \<in> D \<inter> D'} =
+        {\<omega>' \<in> space M. ((r, k'), \<omega>') \<in> D} \<inter> {\<omega>' \<in> space M. ((r, k'), \<omega>') \<in> D'}" for r k'
+      by auto
+    then show ?thesis using that unfolding \<D>_def by auto
+  qed
+  have D_fun: "f -` B \<inter> space TM \<in> \<D>"
+    if f: "f \<in> TM \<rightarrow>\<^sub>M K" and fs: "\<And>r k'. k' \<in> space S \<Longrightarrow> (\<lambda>\<omega>'. f ((r, k'), \<omega>')) \<in> Q k' \<rightarrow>\<^sub>M K"
+      and B: "B \<in> sets K" for f :: "(real \<times> 's) \<times> 'a \<Rightarrow> 'c" and K B
+  proof -
+    have "{\<omega>' \<in> space M. ((r, k'), \<omega>') \<in> f -` B \<inter> space TM} = (\<lambda>\<omega>'. f ((r, k'), \<omega>')) -` B \<inter> space (Q k')"
+      if "k' \<in> space S" for r k'
+      using that by (auto simp: spTM Qspace)
+    then show ?thesis
+      unfolding \<D>_def using measurable_sets[OF f B] measurable_sets[OF fs B] by auto
+  qed
+  have DM: "{\<omega> \<in> space M. \<omega> \<in> E1 \<longrightarrow> Z \<omega> \<in> D} \<in> sets M" if "D \<in> sets TM" for D
+  proof -
+    have "{\<omega> \<in> space M. \<omega> \<in> E1 \<longrightarrow> Z \<omega> \<in> D} = space M - {\<omega> \<in> E1. Z \<omega> \<in> space TM - D}"
+      using Zsp E1sp by auto
+    then show ?thesis using ZD[of "space TM - D"] that by auto
+  qed
+  have GI: "A \<inter> {\<omega> \<in> space M. \<omega> \<in> E1 \<longrightarrow> Z \<omega> \<in> D} \<in> \<G>" if "A \<in> sets P" "D \<in> \<D>" for A D
+    using that unfolding \<G>_def by blast
+  have GM: "\<G> \<subseteq> sets M"
+    unfolding \<G>_def \<D>_def using DM setsP by blast
+  have GP: "\<G> \<subseteq> Pow (space M)"
+    using GM sets.sets_into_space by blast
+  have Gsp: "space M \<in> \<G>"
+  proof -
+    have "space M \<inter> {\<omega> \<in> space M. \<omega> \<in> E1 \<longrightarrow> Z \<omega> \<in> space TM} = space M"
+      using Zsp by auto
+    then show ?thesis using GI[OF _ D_top, of "space M"] spP by (metis sets.top)
+  qed
+  have Gint: "Int_stable \<G>"
+  proof (rule Int_stableI)
+    fix a b assume "a \<in> \<G>" "b \<in> \<G>"
+    then obtain A D A' D' where a: "a = A \<inter> {\<omega> \<in> space M. \<omega> \<in> E1 \<longrightarrow> Z \<omega> \<in> D}" "A \<in> sets P" "D \<in> \<D>"
+      and b: "b = A' \<inter> {\<omega> \<in> space M. \<omega> \<in> E1 \<longrightarrow> Z \<omega> \<in> D'}" "A' \<in> sets P" "D' \<in> \<D>"
+      unfolding \<G>_def by blast
+    have "a \<inter> b = (A \<inter> A') \<inter> {\<omega> \<in> space M. \<omega> \<in> E1 \<longrightarrow> Z \<omega> \<in> D \<inter> D'}"
+      using a b by auto
+    then show "a \<inter> b \<in> \<G>" using GI[OF sets.Int[OF a(2) b(2)] D_int[OF a(3) b(3)]] by simp
+  qed
+  have RS: "sets R = sigma_sets (space M) \<G>"
+    unfolding R_def using GP by (intro sets_measure_of) auto
+  have Rsp: "space R = space M"
+    unfolding R_def using GP by (intro space_measure_of) auto
+  have subR: "subalgebra M R"
+    unfolding subalgebra_def using RS Rsp sets.sigma_sets_subset[OF GM] by simp
+  have RM: "sets R \<subseteq> sets M" using subR by (simp add: subalgebra_def)
+  have PR: "sets P \<subseteq> sets R"
+  proof
+    fix A assume A: "A \<in> sets P"
+    then have "A \<subseteq> space M" using spP sets.sets_into_space by blast
+    then have "A = A \<inter> {\<omega> \<in> space M. \<omega> \<in> E1 \<longrightarrow> Z \<omega> \<in> space TM}" using Zsp by auto
+    then show "A \<in> sets R" using GI[OF A D_top] RS by (auto intro: sigma_sets.Basic)
+  qed
+  have subRP: "subalgebra R P" using PR spP Rsp by (simp add: subalgebra_def)
+  have E1R: "E1 \<in> sets R" using PR E1P by blast
+  have ZR: "{\<omega> \<in> E1. Z \<omega> \<in> D} \<in> sets R" if "D \<in> \<D>" for D
+  proof -
+    have "E1 \<inter> {\<omega> \<in> space M. \<omega> \<in> E1 \<longrightarrow> Z \<omega> \<in> D} = {\<omega> \<in> E1. Z \<omega> \<in> D}" using E1sp by auto
+    then show ?thesis using GI[OF E1P that] RS by (auto intro: sigma_sets.Basic)
+  qed
+  have F3: "(\<lambda>\<omega>. if \<omega> \<in> E1 then f (Z \<omega>) else c) \<in> R \<rightarrow>\<^sub>M K"
+    if f: "f \<in> TM \<rightarrow>\<^sub>M K" and fs: "\<And>r k'. k' \<in> space S \<Longrightarrow> (\<lambda>\<omega>'. f ((r, k'), \<omega>')) \<in> Q k' \<rightarrow>\<^sub>M K"
+      and c: "c \<in> space K" for f :: "(real \<times> 's) \<times> 'a \<Rightarrow> 'c" and K c
+  proof (rule measurableI)
+    show "(if \<omega> \<in> E1 then f (Z \<omega>) else c) \<in> space K" if "\<omega> \<in> space R" for \<omega>
+      using measurable_space[OF f Zsp] c by auto
+    fix B assume B: "B \<in> sets K"
+    have "(\<lambda>\<omega>. if \<omega> \<in> E1 then f (Z \<omega>) else c) -` B \<inter> space R =
+        {\<omega> \<in> E1. Z \<omega> \<in> f -` B \<inter> space TM} \<union> (if c \<in> B then space M - E1 else {})"
+      using Zsp E1sp by (auto simp: Rsp split: if_splits)
+    moreover have "{\<omega> \<in> E1. Z \<omega> \<in> f -` B \<inter> space TM} \<in> sets R"
+      by (rule ZR[OF D_fun[OF f fs B]])
+    moreover have "space M - E1 \<in> sets R"
+      using E1R Rsp by (metis sets.compl_sets)
+    ultimately show "(\<lambda>\<omega>. if \<omega> \<in> E1 then f (Z \<omega>) else c) -` B \<inter> space R \<in> sets R"
+      by auto
+  qed
+
+  text \<open> Joint maps of @{term \<beta>} on @{term TM}. \<close>
+  have pr: "(\<lambda>z. (snd (fst z), snd z)) \<in> TM \<rightarrow>\<^sub>M S \<Otimes>\<^sub>M M"
+    unfolding TM_def TS_def by measurable
+  define eb :: "(real \<times> 's) \<times> 'a \<Rightarrow> ('s \<times> 'a) option" where "eb = (\<lambda>z. if ends \<beta> (snd (fst z)) (snd z)
+      then Some (end_state \<beta> (snd (fst z)) (snd z), end_outcome \<beta> (snd (fst z)) (snd z)) else None)"
+  have ebM: "eb \<in> TM \<rightarrow>\<^sub>M option_measure (S \<Otimes>\<^sub>M M)"
+    unfolding eb_def using measurable_compose[OF pr fresh_meas_end[OF mb]] by (simp only: fst_conv snd_conv)
+  define HE where "HE = {z \<in> space TM. ends \<beta> (snd (fst z)) (snd z)}"
+  define HB where "HB = (\<lambda>B. {z \<in> space TM. ends \<beta> (snd (fst z)) (snd z) \<and> end_outcome \<beta> (snd (fst z)) (snd z) \<in> B})"
+  have HE_D: "HE \<in> \<D>"
+  proof -
+    have "HE = space TM - {z \<in> space TM. eb z = None}" by (auto simp: HE_def eb_def)
+    then have "HE \<in> sets TM" using pred_None_option_measure[OF ebM] by auto
+    moreover have "{\<omega>' \<in> space M. ((r, k'), \<omega>') \<in> HE} = {\<omega> \<in> space M. ends \<beta> k' \<omega>}" if "k' \<in> space S" for r k'
+      using that by (auto simp: HE_def spTM)
+    ultimately show ?thesis unfolding \<D>_def using Qends by auto
+  qed
+  have HB_M: "HB B \<in> sets TM" if B: "B \<in> sets M" for B
+  proof -
+    have "Some ` (space S \<times> B) \<in> sets (option_measure (S \<Otimes>\<^sub>M M))"
+      using sets.sets_into_space[OF B] B
+      by (auto simp: sets_option_measure space_pair_measure inj_vimage_image_eq)
+    from measurable_sets[OF ebM this]
+    have "eb -` (Some ` (space S \<times> B)) \<inter> space TM \<in> sets TM" .
+    moreover have "eb -` (Some ` (space S \<times> B)) \<inter> space TM = HB B"
+      using Xbsp by (auto simp: HB_def eb_def spTM)
+    ultimately show ?thesis by simp
+  qed
+  have HB_sec: "Pair (r, k') -` HB B = {\<omega>' \<in> space M. ends \<beta> k' \<omega>' \<and> end_outcome \<beta> k' \<omega>' \<in> B}"
+    if "k' \<in> space S" for r k' B
+    using that by (auto simp: HB_def spTM)
+  have HE_sec: "Pair (r, k') -` HE = {\<omega>' \<in> space M. ends \<beta> k' \<omega>'}" if "k' \<in> space S" for r k'
+    using that by (auto simp: HE_def spTM)
+
+  text \<open> The composite, pathwise. \<close>
+  have endsc: "ends (\<alpha> ; \<beta>) k \<omega> \<longleftrightarrow> \<omega> \<in> E1 \<and> Z \<omega> \<in> HE" if "\<omega> \<in> space M" for \<omega>
+    using that Zsp by (auto simp: ends_seq_fresh E1_def HE_def Z_def X1_def Y1_def)
+  have endsBc: "ends (\<alpha> ; \<beta>) k \<omega> \<and> end_outcome (\<alpha> ; \<beta>) k \<omega> \<in> B \<longleftrightarrow> \<omega> \<in> E1 \<and> Z \<omega> \<in> HB B"
+    if "\<omega> \<in> space M" for \<omega> B
+    using that Zsp by (auto simp: ends_seq_fresh end_seq_fresh E1_def HB_def Z_def X1_def Y1_def)
+
+  text \<open> The clauses of @{const fresh_end} for the composite. \<close>
+  have c_ends: "{\<omega> \<in> space M. ends (\<alpha> ; \<beta>) k \<omega>} \<in> sets R"
+  proof -
+    have "{\<omega> \<in> space M. ends (\<alpha> ; \<beta>) k \<omega>} = {\<omega> \<in> E1. Z \<omega> \<in> HE}"
+      using endsc E1sp by auto
+    then show ?thesis using ZR[OF HE_D] by simp
+  qed
+  have c_time: "(\<lambda>\<omega>. SHP_time (\<alpha> ; \<beta>) (k, \<omega>) ()) \<in> borel_measurable R"
+  proof -
+    have fT: "(\<lambda>z. SHP_time \<beta> (snd (fst z), snd z) ()) \<in> borel_measurable TM"
+      using measurable_compose[OF pr fresh_meas_time[OF mb]] by simp
+    have "(\<lambda>\<omega>. if \<omega> \<in> E1 then SHP_time \<beta> (snd (fst (Z \<omega>)), snd (Z \<omega>)) () else 0) \<in> borel_measurable R"
+      by (rule F3[OF fT]) (simp_all add: QT)
+    then have "(\<lambda>\<omega>. SHP_time \<alpha> (k, \<omega>) () + (if \<omega> \<in> E1 then SHP_time \<beta> (snd (fst (Z \<omega>)), snd (Z \<omega>)) () else 0))
+        \<in> borel_measurable R"
+      using measurable_from_subalg[OF subRP Ta] by (intro borel_measurable_ereal_add)
+    then show ?thesis
+      by (rule measurable_cong[THEN iffD1, rotated])
+         (simp add: time_seq_fresh Rsp E1_def Z_def X1_def Y1_def)
+  qed
+  have c_opt: "(\<lambda>\<omega>. if ends (\<alpha> ; \<beta>) k \<omega> then Some (end_state (\<alpha> ; \<beta>) k \<omega>) else None) \<in> R \<rightarrow>\<^sub>M option_measure S"
+  proof -
+    have fo: "(\<lambda>z. map_option fst (eb z)) \<in> TM \<rightarrow>\<^sub>M option_measure S"
+      using measurable_compose[OF ebM measurable_map_option_measure[OF measurable_fst]] by simp
+    have "(\<lambda>\<omega>. if \<omega> \<in> E1 then map_option fst (eb (Z \<omega>)) else None) \<in> R \<rightarrow>\<^sub>M option_measure S"
+      by (rule F3[OF fo]) (auto simp: eb_def space_option_measure intro: measurable_cong[THEN iffD1, OF _ Qopt])
+    then show ?thesis
+      by (rule measurable_cong[THEN iffD1, rotated])
+         (auto simp: Rsp eb_def endsc HE_def end_seq_fresh Z_def X1_def Y1_def E1_def ends_seq_fresh)
+  qed
+  have c_traj: "(\<lambda>\<omega>. if ereal t \<le> SHP_time (\<alpha> ; \<beta>) (k, \<omega>) () then map_option fst (SHP_process (\<alpha> ; \<beta>) (k, \<omega>) t ())
+      else None) \<in> R \<rightarrow>\<^sub>M option_measure S" for t
+  proof -
+    define ft where "ft = (\<lambda>z. if ereal (t - fst (fst z)) \<le> SHP_time \<beta> (snd (fst z), snd z) ()
+      then map_option fst (SHP_process \<beta> (snd (fst z), snd z) (t - fst (fst z)) ()) else None)"
+    have ftM: "ft \<in> TM \<rightarrow>\<^sub>M option_measure S"
+    proof -
+      have q: "(\<lambda>z. (t - fst (fst z), (snd (fst z), snd z))) \<in> TM \<rightarrow>\<^sub>M (borel :: real measure) \<Otimes>\<^sub>M (S \<Otimes>\<^sub>M M)"
+        unfolding TM_def TS_def by measurable
+      have p: "(\<lambda>z. SHP_process \<beta> (snd (fst z), snd z) (t - fst (fst z)) ()) \<in> TM \<rightarrow>\<^sub>M option_measure (S \<Otimes>\<^sub>M M)"
+        using measurable_compose[OF q fresh_meas_process[OF mb]] by simp
+      have fT: "(\<lambda>z. SHP_time \<beta> (snd (fst z), snd z) ()) \<in> borel_measurable TM"
+        using measurable_compose[OF pr fresh_meas_time[OF mb]] by simp
+      have tt: "(\<lambda>z. ereal (t - fst (fst z))) \<in> borel_measurable TM"
+        unfolding TM_def TS_def by measurable
+      have "{z \<in> space TM. ereal (t - fst (fst z)) \<le> SHP_time \<beta> (snd (fst z), snd z) ()} \<in> sets TM"
+        using tt fT by measurable
+      then show ?thesis
+        unfolding ft_def
+        using measurable_compose[OF p measurable_map_option_measure[OF measurable_fst]]
+        by (intro measurable_If) auto
+    qed
+    have el: "(\<lambda>\<omega>. if \<omega> \<in> E1 then ft (Z \<omega>) else None) \<in> R \<rightarrow>\<^sub>M option_measure S"
+    proof (rule F3[OF ftM])
+      show "(\<lambda>\<omega>'. ft ((r, k'), \<omega>')) \<in> Q k' \<rightarrow>\<^sub>M option_measure S" if "k' \<in> space S" for r k'
+        unfolding ft_def fst_conv snd_conv by (rule Qtraj[OF that])
+      show "None \<in> space (option_measure S)" by (simp add: space_option_measure)
+    qed
+    have th: "(\<lambda>\<omega>. if ereal t \<le> SHP_time \<alpha> (k, \<omega>) () then map_option fst (SHP_process \<alpha> (k, \<omega>) t ()) else None)
+        \<in> R \<rightarrow>\<^sub>M option_measure S"
+      by (rule measurable_from_subalg[OF subRP traja])
+    have st: "{\<omega> \<in> space R. ereal t < SHP_time \<alpha> (k, \<omega>) ()} \<in> sets R"
+      using measurable_from_subalg[OF subRP Ta] by measurable
+    have "(\<lambda>\<omega>. if ereal t < SHP_time \<alpha> (k, \<omega>) ()
+        then (if ereal t \<le> SHP_time \<alpha> (k, \<omega>) () then map_option fst (SHP_process \<alpha> (k, \<omega>) t ()) else None)
+        else (if \<omega> \<in> E1 then ft (Z \<omega>) else None)) \<in> R \<rightarrow>\<^sub>M option_measure S"
+      by (rule measurable_If[OF th el st])
+    then show ?thesis
+      by (rule measurable_cong[THEN iffD1, rotated])
+         (simp add: traj_seq_fresh Rsp E1_def ft_def Z_def s_def X1_def Y1_def)
+  qed
+  have c_sp: "\<forall>\<omega> \<in> space M. ends (\<alpha> ; \<beta>) k \<omega> \<longrightarrow> end_outcome (\<alpha> ; \<beta>) k \<omega> \<in> space M"
+    using X1sp Y1sp Qsp by (auto simp: ends_seq_fresh end_seq_fresh E1_def X1_def Y1_def)
+  have c_meas: "\<forall>B \<in> sets M. {\<omega> \<in> space M. ends (\<alpha> ; \<beta>) k \<omega> \<and> end_outcome (\<alpha> ; \<beta>) k \<omega> \<in> B} \<in> sets M"
+  proof
+    fix B assume B: "B \<in> sets M"
+    have "{\<omega> \<in> space M. ends (\<alpha> ; \<beta>) k \<omega> \<and> end_outcome (\<alpha> ; \<beta>) k \<omega> \<in> B} = {\<omega> \<in> E1. Z \<omega> \<in> HB B}"
+      using endsBc E1sp by auto
+    then show "{\<omega> \<in> space M. ends (\<alpha> ; \<beta>) k \<omega> \<and> end_outcome (\<alpha> ; \<beta>) k \<omega> \<in> B} \<in> sets M"
+      using ZD[OF HB_M[OF B]] by simp
+  qed
+
+  text \<open> Independence on the generators, then on the composite past. \<close>
+  have key: "emeasure M (A \<inter> {\<omega> \<in> E1. Z \<omega> \<in> D}) =
+      (\<integral>\<^sup>+\<omega>. indicator (A \<inter> E1) \<omega> * emeasure M (Pair (s \<omega>, X1 \<omega>) -` D) \<partial>M)"
+    if A: "A \<in> sets P" and D: "D \<in> sets TM" for A D
+  proof -
+    have AM: "A \<in> sets M" using A setsP by blast
+    have DTM: "D \<in> sets (TS \<Otimes>\<^sub>M M)" using D by (simp add: TM_def)
+    have G: "indicator D \<in> borel_measurable (TS \<Otimes>\<^sub>M M)" using DTM by simp
+    have "emeasure M (A \<inter> {\<omega> \<in> E1. Z \<omega> \<in> D}) = (\<integral>\<^sup>+\<omega>. indicator (A \<inter> {\<omega> \<in> E1. Z \<omega> \<in> D}) \<omega> \<partial>M)"
+      using AM ZD[OF D] by (simp add: sets.Int)
+    also have "\<dots> = (\<integral>\<^sup>+\<omega>. indicator (A \<inter> E1) \<omega> * indicator D ((s \<omega>, X1 \<omega>), Y1 \<omega>) \<partial>M)"
+      by (intro nn_integral_cong) (auto simp: indicator_def Z_def)
+    also have "\<dots> = (\<integral>\<^sup>+\<omega>. indicator (A \<inter> E1) \<omega> * (\<integral>\<^sup>+\<omega>'. indicator D ((s \<omega>, X1 \<omega>), \<omega>') \<partial>M) \<partial>M)"
+      by (rule restart_event[OF subP E1P sX1C sX1sp Y1sp Y1meas inda A G])
+    also have "\<dots> = (\<integral>\<^sup>+\<omega>. indicator (A \<inter> E1) \<omega> * emeasure M (Pair (s \<omega>, X1 \<omega>) -` D) \<partial>M)"
+    proof (intro nn_integral_cong)
+      fix \<omega>
+      have "(\<integral>\<^sup>+\<omega>'. indicator D ((s \<omega>, X1 \<omega>), \<omega>') \<partial>M) = (\<integral>\<^sup>+\<omega>'. indicator (Pair (s \<omega>, X1 \<omega>) -` D) \<omega>' \<partial>M)"
+        by (simp add: indicator_def)
+      also have "\<dots> = emeasure M (Pair (s \<omega>, X1 \<omega>) -` D)"
+        using sets_Pair1[OF DTM] by simp
+      finally show "indicator (A \<inter> E1) \<omega> * (\<integral>\<^sup>+\<omega>'. indicator D ((s \<omega>, X1 \<omega>), \<omega>') \<partial>M) =
+          indicator (A \<inter> E1) \<omega> * emeasure M (Pair (s \<omega>, X1 \<omega>) -` D)" by simp
+    qed
+    finally show ?thesis .
+  qed
+  have c_ind: "\<forall>A \<in> sets R. \<forall>B \<in> sets M.
+      measure M (A \<inter> {\<omega> \<in> space M. ends (\<alpha> ; \<beta>) k \<omega> \<and> end_outcome (\<alpha> ; \<beta>) k \<omega> \<in> B})
+      = measure M (A \<inter> {\<omega> \<in> space M. ends (\<alpha> ; \<beta>) k \<omega>}) * measure M B"
+  proof (intro ballI)
+    fix A B assume A: "A \<in> sets R" and B: "B \<in> sets M"
+    show "measure M (A \<inter> {\<omega> \<in> space M. ends (\<alpha> ; \<beta>) k \<omega> \<and> end_outcome (\<alpha> ; \<beta>) k \<omega> \<in> B})
+      = measure M (A \<inter> {\<omega> \<in> space M. ends (\<alpha> ; \<beta>) k \<omega>}) * measure M B"
+    proof (rule indep_event_sigma[OF fM Gint GM Gsp])
+      show "{\<omega> \<in> space M. ends (\<alpha> ; \<beta>) k \<omega> \<and> end_outcome (\<alpha> ; \<beta>) k \<omega> \<in> B} \<in> sets M"
+        using c_meas B by blast
+      show "{\<omega> \<in> space M. ends (\<alpha> ; \<beta>) k \<omega>} \<in> sets M" using c_ends RM by blast
+      show "A \<in> sigma_sets (space M) \<G>" using A RS by simp
+    next
+      fix A assume "A \<in> \<G>"
+      then obtain A1 D where A: "A = A1 \<inter> {\<omega> \<in> space M. \<omega> \<in> E1 \<longrightarrow> Z \<omega> \<in> D}" and A1: "A1 \<in> sets P"
+        and D: "D \<in> \<D>" unfolding \<G>_def by blast
+      have DTM: "D \<in> sets TM" using D by (simp add: \<D>_def)
+      have eqH: "A \<inter> {\<omega> \<in> space M. ends (\<alpha> ; \<beta>) k \<omega> \<and> end_outcome (\<alpha> ; \<beta>) k \<omega> \<in> B} =
+          A1 \<inter> {\<omega> \<in> E1. Z \<omega> \<in> D \<inter> HB B}"
+        using endsBc E1sp by (auto simp: A)
+      have eqE: "A \<inter> {\<omega> \<in> space M. ends (\<alpha> ; \<beta>) k \<omega>} = A1 \<inter> {\<omega> \<in> E1. Z \<omega> \<in> D \<inter> HE}"
+        using endsc E1sp by (auto simp: A)
+      have HE_TM: "HE \<in> sets TM" using HE_D by (simp add: \<D>_def)
+      have pw: "emeasure M (Pair (s \<omega>, X1 \<omega>) -` (D \<inter> HB B)) =
+          emeasure M (Pair (s \<omega>, X1 \<omega>) -` (D \<inter> HE)) * emeasure M B" if "\<omega> \<in> E1" for \<omega>
+      proof -
+        have k': "X1 \<omega> \<in> space S" by (rule X1sp[OF that])
+        define Ds where "Ds = {\<omega>' \<in> space M. ((s \<omega>, X1 \<omega>), \<omega>') \<in> D}"
+        have Ds: "Ds \<in> sets (Q (X1 \<omega>))" using D k' unfolding \<D>_def Ds_def by blast
+        have 1: "Pair (s \<omega>, X1 \<omega>) -` (D \<inter> HB B) = Ds \<inter> {\<omega>' \<in> space M. ends \<beta> (X1 \<omega>) \<omega>' \<and> end_outcome \<beta> (X1 \<omega>) \<omega>' \<in> B}"
+          using HB_sec[OF k', of "s \<omega>" B] by (auto simp: Ds_def)
+        have 2: "Pair (s \<omega>, X1 \<omega>) -` (D \<inter> HE) = Ds \<inter> {\<omega>' \<in> space M. ends \<beta> (X1 \<omega>) \<omega>'}"
+          using HE_sec[OF k', of "s \<omega>"] by (auto simp: Ds_def)
+        show ?thesis
+          unfolding 1 2 using Qind[OF k' Ds B]
+          by (simp add: finite_measure.emeasure_eq_measure[OF fM] ennreal_mult)
+      qed
+      have "ennreal (measure M (A \<inter> {\<omega> \<in> space M. ends (\<alpha> ; \<beta>) k \<omega> \<and> end_outcome (\<alpha> ; \<beta>) k \<omega> \<in> B}))
+          = emeasure M (A1 \<inter> {\<omega> \<in> E1. Z \<omega> \<in> D \<inter> HB B})"
+        unfolding eqH by (simp add: finite_measure.emeasure_eq_measure[OF fM])
+      also have "\<dots> = (\<integral>\<^sup>+\<omega>. indicator (A1 \<inter> E1) \<omega> * emeasure M (Pair (s \<omega>, X1 \<omega>) -` (D \<inter> HB B)) \<partial>M)"
+        using key[OF A1] DTM HB_M[OF B] by blast
+      also have "\<dots> = (\<integral>\<^sup>+\<omega>. indicator (A1 \<inter> E1) \<omega> * emeasure M (Pair (s \<omega>, X1 \<omega>) -` (D \<inter> HE)) * emeasure M B \<partial>M)"
+      proof (intro nn_integral_cong)
+        fix \<omega>
+        show "indicator (A1 \<inter> E1) \<omega> * emeasure M (Pair (s \<omega>, X1 \<omega>) -` (D \<inter> HB B)) =
+            indicator (A1 \<inter> E1) \<omega> * emeasure M (Pair (s \<omega>, X1 \<omega>) -` (D \<inter> HE)) * emeasure M B"
+          using pw[of \<omega>] by (cases "\<omega> \<in> A1 \<inter> E1") (simp_all add: mult.assoc)
+      qed
+      also have "\<dots> = (\<integral>\<^sup>+\<omega>. indicator (A1 \<inter> E1) \<omega> * emeasure M (Pair (s \<omega>, X1 \<omega>) -` (D \<inter> HE)) \<partial>M) * emeasure M B"
+      proof (rule nn_integral_multc)
+        have sfM: "sigma_finite_measure M" using fM by (rule finite_measure.axioms(1))
+        have "D \<inter> HE \<in> sets (TS \<Otimes>\<^sub>M M)" using DTM HE_TM by (simp add: TM_def)
+        from sigma_finite_measure.measurable_emeasure_Pair[OF sfM this]
+        have gm: "(\<lambda>x. emeasure M (Pair x -` (D \<inter> HE))) \<in> borel_measurable TS" .
+        have "A1 \<inter> E1 \<subseteq> E1" by blast
+        from measurable_compose[OF measurable_restrict_mono[OF sX1M this] gm]
+        have r: "(\<lambda>\<omega>. emeasure M (Pair (s \<omega>, X1 \<omega>) -` (D \<inter> HE))) \<in> borel_measurable (restrict_space M (A1 \<inter> E1))" .
+        have A1E1: "{\<omega> \<in> space M. \<omega> \<in> A1 \<inter> E1} \<in> sets M"
+          using A1 setsP E1M by (auto intro: sets.sets_Collect_conj)
+        have "(\<lambda>\<omega>. if \<omega> \<in> A1 \<inter> E1 then emeasure M (Pair (s \<omega>, X1 \<omega>) -` (D \<inter> HE)) else 0) \<in> borel_measurable M"
+          using r by (subst measurable_If_restrict_space_iff[OF A1E1]) (simp add: Int_def)
+        then show "(\<lambda>\<omega>. indicator (A1 \<inter> E1) \<omega> * emeasure M (Pair (s \<omega>, X1 \<omega>) -` (D \<inter> HE))) \<in> borel_measurable M"
+          by (rule measurable_cong[THEN iffD1, rotated]) (simp add: indicator_def)
+      qed
+      also have "\<dots> = emeasure M (A1 \<inter> {\<omega> \<in> E1. Z \<omega> \<in> D \<inter> HE}) * emeasure M B"
+        using key[OF A1 sets.Int[OF DTM HE_TM]] by simp
+      also have "\<dots> = ennreal (measure M (A \<inter> {\<omega> \<in> space M. ends (\<alpha> ; \<beta>) k \<omega>}) * measure M B)"
+        unfolding eqE by (simp add: finite_measure.emeasure_eq_measure[OF fM] ennreal_mult)
+      finally show "measure M (A \<inter> {\<omega> \<in> space M. ends (\<alpha> ; \<beta>) k \<omega> \<and> end_outcome (\<alpha> ; \<beta>) k \<omega> \<in> B})
+          = measure M (A \<inter> {\<omega> \<in> space M. ends (\<alpha> ; \<beta>) k \<omega>}) * measure M B"
+        by (subst (asm) ennreal_inj) auto
+    qed
+  qed
+  have "fresh_end R (\<alpha> ; \<beta>) k"
+    unfolding fresh_end_def using subR c_ends c_time c_opt c_traj c_sp c_meas c_ind by blast
+  then show ?thesis using PR by blast
+qed
 
 text \<open> Primitives. A draw: the past is the current draw. It ends at once in the state
   @{term k} and the outcome @{term "\<delta> \<omega>"}, which is independent of the current draw
@@ -634,6 +1320,267 @@ proof -
         intro!: measurable_const)
 qed
 
+subsubsection \<open> Closure under tests, conditionals, powers and choice \<close>
+
+text \<open> A test that reads only the state: the past is trivial, and the outcome is passed on
+  unchanged. A test that reads the outcome is not fresh in general: whether it ends
+  depends on the outcome it passes on. \<close>
+
+lemma fresh_end_test:
+  assumes k: "k \<in> space S"
+  shows "fresh_end (sigma (space M) {}) (SHP_test (\<lambda>z. H (fst z))) k"
+proof -
+  define P0 where "P0 = sigma (space M) ({} :: 'a set set)"
+  have Mp: "prob_space M" by unfold_locales
+  have setsP0: "sets P0 = {{}, space M}" unfolding P0_def by (simp add: sigma_sets_empty_eq)
+  have spP0: "space P0 = space M" unfolding P0_def by simp
+  have sub: "subalgebra M P0" unfolding subalgebra_def using setsP0 spP0 by auto
+  have proc: "SHP_process (SHP_test (\<lambda>z. H (fst z))) (k, \<omega>) t u = (if H k then Some (k, \<omega>) else None)" for \<omega> t u
+    by (simp add: SHP_test_def)
+  have time: "SHP_time (SHP_test (\<lambda>z. H (fst z))) (k, \<omega>) u = 0" for \<omega> u
+    by (simp add: SHP_test_def)
+  have one: "measure M (space M) = 1" using Mp by (rule prob_space.prob_space)
+  have ind: "measure M (A \<inter> {\<omega> \<in> space M. H k \<and> \<omega> \<in> B}) = measure M (A \<inter> {\<omega> \<in> space M. H k}) * measure M B"
+    if "A \<in> sets P0" "B \<in> sets M" for A B
+  proof -
+    have "B \<subseteq> space M" using that(2) by (rule sets.sets_into_space)
+    then have "{\<omega> \<in> space M. \<omega> \<in> B} = B" by auto
+    then show ?thesis using that one by (cases "H k") (auto simp: setsP0)
+  qed
+  have trj: "(\<lambda>\<omega>. if ereal t \<le> 0 then map_option fst (if H k then Some (k, \<omega>) else None) else None) \<in> P0 \<rightarrow>\<^sub>M option_measure S"
+    for t
+    by (cases "ereal t \<le> 0"; cases "H k") (simp_all add: k space_option_measure)
+  show ?thesis
+    unfolding P0_def[symmetric] fresh_end_def ends_def end_state_def end_outcome_def proc time
+    using sub ind k trj
+    by (cases "H k") (auto simp: setsP0 spP0 space_option_measure intro!: measurable_const)
+qed
+
+text \<open> A conditional. Its guard may read the outcome (probabilistic choice does), provided
+  both pasts contain the guard. The past of the conditional consists of the events whose
+  parts on and off the guard lie in the respective pasts. \<close>
+
+lemma fresh_end_cond:
+  assumes fa: "fresh_end P \<alpha> k" and fb: "fresh_end Q \<beta> k"
+    and bP: "{\<omega> \<in> space M. b (k, \<omega>)} \<in> sets P" and bQ: "{\<omega> \<in> space M. b (k, \<omega>)} \<in> sets Q"
+  shows "\<exists>R. fresh_end R (SHP_cond b \<alpha> \<beta>) k"
+proof -
+  have Mp: "prob_space M" by unfold_locales
+  then have fM: "finite_measure M" by (rule prob_space.finite_measure)
+  define Bs where "Bs = {\<omega> \<in> space M. b (k, \<omega>)}"
+  define \<A> where "\<A> = {A \<inter> Bs | A. A \<in> sets P} \<union> {A - Bs | A. A \<in> sets Q}"
+  define R where "R = sigma (space M) \<A>"
+  have subP: "subalgebra M P" and subQ: "subalgebra M Q"
+    using fa fb by (simp_all add: fresh_end_def)
+  have spP: "space P = space M" and setsP: "sets P \<subseteq> sets M"
+    using subP by (auto simp: subalgebra_def)
+  have spQ: "space Q = space M" and setsQ: "sets Q \<subseteq> sets M"
+    using subQ by (auto simp: subalgebra_def)
+  have BsP: "Bs \<in> sets P" and BsQ: "Bs \<in> sets Q" using bP bQ by (simp_all add: Bs_def)
+  have BsM: "Bs \<in> sets M" using BsP setsP by blast
+  have Bsp: "Bs \<subseteq> space M" by (auto simp: Bs_def)
+  have AM: "\<A> \<subseteq> sets M" unfolding \<A>_def using setsP setsQ BsM by auto
+  have AP: "\<A> \<subseteq> Pow (space M)" using AM sets.sets_into_space by blast
+  have RS: "sets R = sigma_sets (space M) \<A>" unfolding R_def using AP by (intro sets_measure_of) auto
+  have Rsp: "space R = space M" unfolding R_def using AP by (intro space_measure_of) auto
+  have subR: "subalgebra M R"
+    unfolding subalgebra_def using RS Rsp sets.sigma_sets_subset[OF AM] by simp
+  have split: "A \<inter> Bs \<in> sets P \<and> A - Bs \<in> sets Q" if "A \<in> sigma_sets (space M) \<A>" for A
+    using that
+  proof induction
+    case (Basic a)
+    then show ?case unfolding \<A>_def using BsP BsQ by (auto simp: Int_absorb2 Diff_Int_distrib2 Int_Diff)
+  next
+    case Empty
+    then show ?case by simp
+  next
+    case (Compl a)
+    have "(space M - a) \<inter> Bs = Bs - (a \<inter> Bs)" using Bsp by blast
+    moreover have "space M - a - Bs = (space M - Bs) - (a - Bs)" by blast
+    moreover have "space M - Bs \<in> sets Q" using BsQ spQ by (metis sets.compl_sets)
+    ultimately show ?case using Compl BsP by auto
+  next
+    case (Union a)
+    have "(\<Union>i. a i) \<inter> Bs = (\<Union>i. a i \<inter> Bs)" "(\<Union>i. a i) - Bs = (\<Union>i. a i - Bs)" by blast+
+    moreover have "(\<Union>i. a i \<inter> Bs) \<in> sets P"
+      by (rule sets.countable_UN) (use Union.IH in auto)
+    moreover have "(\<Union>i. a i - Bs) \<in> sets Q"
+      by (rule sets.countable_UN) (use Union.IH in auto)
+    ultimately show ?case by simp
+  qed
+  have AR: "A \<in> sets R" if "A \<in> \<A>" for A using that RS by auto
+  have AR1: "A \<inter> Bs \<in> sets R" if "A \<in> sets P" for A
+    by (rule AR) (use that in \<open>auto simp: \<A>_def\<close>)
+  have AR2: "A - Bs \<in> sets R" if "A \<in> sets Q" for A
+    by (rule AR) (use that in \<open>auto simp: \<A>_def\<close>)
+  have meas: "(\<lambda>\<omega>. if b (k, \<omega>) then f \<omega> else g \<omega>) \<in> R \<rightarrow>\<^sub>M K"
+    if f: "f \<in> P \<rightarrow>\<^sub>M K" and g: "g \<in> Q \<rightarrow>\<^sub>M K" for f g :: "'a \<Rightarrow> 'c" and K
+  proof (rule measurableI)
+    show "(if b (k, \<omega>) then f \<omega> else g \<omega>) \<in> space K" if "\<omega> \<in> space R" for \<omega>
+      using that measurable_space[OF f] measurable_space[OF g] by (auto simp: Rsp spP spQ)
+    fix X assume X: "X \<in> sets K"
+    have "(\<lambda>\<omega>. if b (k, \<omega>) then f \<omega> else g \<omega>) -` X \<inter> space R =
+        (f -` X \<inter> space P) \<inter> Bs \<union> ((g -` X \<inter> space Q) - Bs)"
+      by (auto simp: Rsp spP spQ Bs_def split: if_splits)
+    moreover have "(f -` X \<inter> space P) \<inter> Bs \<in> sets R"
+      by (rule AR1[OF measurable_sets[OF f X]])
+    moreover have "(g -` X \<inter> space Q) - Bs \<in> sets R"
+      by (rule AR2[OF measurable_sets[OF g X]])
+    ultimately show "(\<lambda>\<omega>. if b (k, \<omega>) then f \<omega> else g \<omega>) -` X \<inter> space R \<in> sets R" by auto
+  qed
+  have proc: "SHP_process (SHP_cond b \<alpha> \<beta>) (k, \<omega>) t u =
+      (if b (k, \<omega>) then SHP_process \<alpha> (k, \<omega>) t u else SHP_process \<beta> (k, \<omega>) t u)" for \<omega> t u
+    by (simp add: SHP_process.rep_eq SHP_cond.rep_eq)
+  have time: "SHP_time (SHP_cond b \<alpha> \<beta>) (k, \<omega>) u =
+      (if b (k, \<omega>) then SHP_time \<alpha> (k, \<omega>) u else SHP_time \<beta> (k, \<omega>) u)" for \<omega> u
+    by (simp add: SHP_time.rep_eq SHP_cond.rep_eq)
+  define c where "c = SHP_cond b \<alpha> \<beta>"
+  have ends: "ends c k \<omega> = (if b (k, \<omega>) then ends \<alpha> k \<omega> else ends \<beta> k \<omega>)"
+    and es: "end_state c k \<omega> = (if b (k, \<omega>) then end_state \<alpha> k \<omega> else end_state \<beta> k \<omega>)"
+    and eo: "end_outcome c k \<omega> = (if b (k, \<omega>) then end_outcome \<alpha> k \<omega> else end_outcome \<beta> k \<omega>)" for \<omega>
+    by (simp_all add: c_def ends_def end_state_def end_outcome_def proc time)
+  have c_ends: "{\<omega> \<in> space M. ends c k \<omega>} \<in> sets R"
+  proof -
+    have "{\<omega> \<in> space M. ends c k \<omega>} = {\<omega> \<in> space M. ends \<alpha> k \<omega>} \<inter> Bs \<union> ({\<omega> \<in> space M. ends \<beta> k \<omega>} - Bs)"
+      by (auto simp: ends Bs_def)
+    moreover have "{\<omega> \<in> space M. ends \<alpha> k \<omega>} \<inter> Bs \<in> sets R" "{\<omega> \<in> space M. ends \<beta> k \<omega>} - Bs \<in> sets R"
+      using fa fb by (auto intro!: AR1 AR2 simp: fresh_end_def)
+    ultimately show ?thesis by auto
+  qed
+  have c_time: "(\<lambda>\<omega>. SHP_time c (k, \<omega>) ()) \<in> borel_measurable R"
+    unfolding c_def time using fa fb by (intro meas) (simp_all add: fresh_end_def)
+  have c_opt: "(\<lambda>\<omega>. if ends c k \<omega> then Some (end_state c k \<omega>) else None) \<in> R \<rightarrow>\<^sub>M option_measure S"
+  proof -
+    have "(\<lambda>\<omega>. if b (k, \<omega>) then (if ends \<alpha> k \<omega> then Some (end_state \<alpha> k \<omega>) else None)
+        else (if ends \<beta> k \<omega> then Some (end_state \<beta> k \<omega>) else None)) \<in> R \<rightarrow>\<^sub>M option_measure S"
+      using fa fb by (intro meas) (simp_all add: fresh_end_def)
+    then show ?thesis by (rule measurable_cong[THEN iffD1, rotated]) (simp add: ends es)
+  qed
+  have c_traj: "(\<lambda>\<omega>. if ereal t \<le> SHP_time c (k, \<omega>) () then map_option fst (SHP_process c (k, \<omega>) t ()) else None)
+      \<in> R \<rightarrow>\<^sub>M option_measure S" for t
+  proof -
+    have "(\<lambda>\<omega>. if b (k, \<omega>) then (if ereal t \<le> SHP_time \<alpha> (k, \<omega>) () then map_option fst (SHP_process \<alpha> (k, \<omega>) t ()) else None)
+        else (if ereal t \<le> SHP_time \<beta> (k, \<omega>) () then map_option fst (SHP_process \<beta> (k, \<omega>) t ()) else None))
+        \<in> R \<rightarrow>\<^sub>M option_measure S"
+      using fa fb by (intro meas) (simp_all add: fresh_end_def)
+    then show ?thesis by (rule measurable_cong[THEN iffD1, rotated]) (simp add: c_def proc time)
+  qed
+  have c_sp: "\<forall>\<omega> \<in> space M. ends c k \<omega> \<longrightarrow> end_outcome c k \<omega> \<in> space M"
+    using fa fb by (simp add: ends eo fresh_end_def)
+  have Ha: "{\<omega> \<in> space M. ends \<alpha> k \<omega> \<and> end_outcome \<alpha> k \<omega> \<in> B} \<in> sets M"
+    and Hb: "{\<omega> \<in> space M. ends \<beta> k \<omega> \<and> end_outcome \<beta> k \<omega> \<in> B} \<in> sets M" if "B \<in> sets M" for B
+    using fa fb that by (simp_all add: fresh_end_def)
+  have Ea: "{\<omega> \<in> space M. ends \<alpha> k \<omega>} \<in> sets M" and Eb: "{\<omega> \<in> space M. ends \<beta> k \<omega>} \<in> sets M"
+    using fa fb setsP setsQ by (auto simp: fresh_end_def)
+  have Hc: "{\<omega> \<in> space M. ends c k \<omega> \<and> end_outcome c k \<omega> \<in> B} =
+      {\<omega> \<in> space M. ends \<alpha> k \<omega> \<and> end_outcome \<alpha> k \<omega> \<in> B} \<inter> Bs \<union>
+      ({\<omega> \<in> space M. ends \<beta> k \<omega> \<and> end_outcome \<beta> k \<omega> \<in> B} - Bs)" for B
+    by (auto simp: ends eo Bs_def)
+  have Ec: "{\<omega> \<in> space M. ends c k \<omega>} = {\<omega> \<in> space M. ends \<alpha> k \<omega>} \<inter> Bs \<union> ({\<omega> \<in> space M. ends \<beta> k \<omega>} - Bs)"
+    by (auto simp: ends Bs_def)
+  have c_meas: "\<forall>B \<in> sets M. {\<omega> \<in> space M. ends c k \<omega> \<and> end_outcome c k \<omega> \<in> B} \<in> sets M"
+    unfolding Hc using Ha Hb BsM by auto
+  have c_ind: "\<forall>A \<in> sets R. \<forall>B \<in> sets M.
+      measure M (A \<inter> {\<omega> \<in> space M. ends c k \<omega> \<and> end_outcome c k \<omega> \<in> B})
+      = measure M (A \<inter> {\<omega> \<in> space M. ends c k \<omega>}) * measure M B"
+  proof (intro ballI)
+    fix A B assume A: "A \<in> sets R" and B: "B \<in> sets M"
+    have AM: "A \<in> sets M" using A subR by (auto simp: subalgebra_def)
+    have AP: "A \<inter> Bs \<in> sets P" and AQ: "A - Bs \<in> sets Q" using split A RS by auto
+    have ia: "measure M ((A \<inter> Bs) \<inter> {\<omega> \<in> space M. ends \<alpha> k \<omega> \<and> end_outcome \<alpha> k \<omega> \<in> B})
+        = measure M ((A \<inter> Bs) \<inter> {\<omega> \<in> space M. ends \<alpha> k \<omega>}) * measure M B"
+      using fa AP B by (simp add: fresh_end_def)
+    have ib: "measure M ((A - Bs) \<inter> {\<omega> \<in> space M. ends \<beta> k \<omega> \<and> end_outcome \<beta> k \<omega> \<in> B})
+        = measure M ((A - Bs) \<inter> {\<omega> \<in> space M. ends \<beta> k \<omega>}) * measure M B"
+      using fa fb AQ B by (simp add: fresh_end_def)
+    have "A \<inter> {\<omega> \<in> space M. ends c k \<omega> \<and> end_outcome c k \<omega> \<in> B} =
+        (A \<inter> Bs) \<inter> {\<omega> \<in> space M. ends \<alpha> k \<omega> \<and> end_outcome \<alpha> k \<omega> \<in> B} \<union>
+        (A - Bs) \<inter> {\<omega> \<in> space M. ends \<beta> k \<omega> \<and> end_outcome \<beta> k \<omega> \<in> B}"
+      unfolding Hc by blast
+    note eq1 = this
+    have 1: "measure M (A \<inter> {\<omega> \<in> space M. ends c k \<omega> \<and> end_outcome c k \<omega> \<in> B}) =
+        measure M ((A \<inter> Bs) \<inter> {\<omega> \<in> space M. ends \<alpha> k \<omega> \<and> end_outcome \<alpha> k \<omega> \<in> B}) +
+        measure M ((A - Bs) \<inter> {\<omega> \<in> space M. ends \<beta> k \<omega> \<and> end_outcome \<beta> k \<omega> \<in> B})"
+      unfolding eq1 by (rule finite_measure.finite_measure_Union[OF fM])
+        (use AM BsM Ha[OF B] Hb[OF B] in \<open>auto intro!: sets.Int sets.Diff\<close>)
+    have "A \<inter> {\<omega> \<in> space M. ends c k \<omega>} =
+        (A \<inter> Bs) \<inter> {\<omega> \<in> space M. ends \<alpha> k \<omega>} \<union> (A - Bs) \<inter> {\<omega> \<in> space M. ends \<beta> k \<omega>}"
+      unfolding Ec by blast
+    note eq2 = this
+    have 2: "measure M (A \<inter> {\<omega> \<in> space M. ends c k \<omega>}) =
+        measure M ((A \<inter> Bs) \<inter> {\<omega> \<in> space M. ends \<alpha> k \<omega>}) + measure M ((A - Bs) \<inter> {\<omega> \<in> space M. ends \<beta> k \<omega>})"
+      unfolding eq2 by (rule finite_measure.finite_measure_Union[OF fM])
+        (use AM BsM Ea Eb in \<open>auto intro!: sets.Int sets.Diff\<close>)
+    show "measure M (A \<inter> {\<omega> \<in> space M. ends c k \<omega> \<and> end_outcome c k \<omega> \<in> B})
+        = measure M (A \<inter> {\<omega> \<in> space M. ends c k \<omega>}) * measure M B"
+      unfolding 1 2 ia ib by (simp add: distrib_right)
+  qed
+  have "fresh_end R c k"
+    unfolding fresh_end_def using subR c_ends c_time c_opt c_traj c_sp c_meas c_ind by blast
+  then show ?thesis unfolding c_def ..
+qed
+
+text \<open> Powers: a jointly measurable program that is fresh from every state has fresh
+  powers. \<close>
+
+lemma fresh_end_pow:
+  assumes fa: "\<And>k. k \<in> space S \<Longrightarrow> \<exists>P. fresh_end P \<alpha> k" and ma: "fresh_meas \<alpha>"
+  shows "k \<in> space S \<Longrightarrow> \<exists>P. fresh_end P (SHP_pow n \<alpha>) k"
+proof (induction n arbitrary: k)
+  case 0
+  have "fresh_end (sigma (space M) {}) (SHP_test (\<lambda>z. (\<lambda>_. True) (fst z))) k"
+    by (rule fresh_end_test[OF 0])
+  then show ?case by auto
+next
+  case (Suc n)
+  obtain P where P: "fresh_end P \<alpha> k" using fa[OF Suc.prems] by blast
+  define Q where "Q k' = (SOME P. fresh_end P (SHP_pow n \<alpha>) k')" for k'
+  have "fresh_end (Q k') (SHP_pow n \<alpha>) k'" if "k' \<in> space S" for k'
+    using Suc.IH[OF that] unfolding Q_def by (rule someI_ex)
+  from fresh_end_seq[OF P this fresh_meas_pow[OF ma]] show ?case by auto
+qed
+
+text \<open> Probabilistic choice: the guard reads the current draw, which lies in the past of
+  the draw that starts each branch. \<close>
+
+lemma fresh_end_foplus:
+  assumes fa: "\<And>k'. k' \<in> space S \<Longrightarrow> \<exists>P. fresh_end P \<alpha> k'" and ma: "fresh_meas \<alpha>"
+    and fb: "\<And>k'. k' \<in> space S \<Longrightarrow> \<exists>P. fresh_end P \<beta> k'" and mb: "fresh_meas \<beta>"
+    and k: "k \<in> space S"
+  shows "\<exists>R. fresh_end R (foplus p \<alpha> \<beta>) k"
+proof -
+  define PU where "PU = vimage_algebra (space M) U borel"
+  have "U -` {..p} \<inter> space M \<in> sets PU"
+    unfolding PU_def by (rule in_vimage_algebra) simp
+  moreover have "U -` {..p} \<inter> space M = {\<omega> \<in> space M. U \<omega> \<le> p}" by auto
+  ultimately have Bs: "{\<omega> \<in> space M. U \<omega> \<le> p} \<in> sets PU" by simp
+  define Qa where "Qa k' = (SOME P. fresh_end P \<alpha> k')" for k'
+  define Qb where "Qb k' = (SOME P. fresh_end P \<beta> k')" for k'
+  have Qa: "fresh_end (Qa k') \<alpha> k'" if "k' \<in> space S" for k'
+    using fa[OF that] unfolding Qa_def by (rule someI_ex)
+  have Qb: "fresh_end (Qb k') \<beta> k'" if "k' \<in> space S" for k'
+    using fb[OF that] unfolding Qb_def by (rule someI_ex)
+  obtain Ra where Ra: "fresh_end Ra (draw ; \<alpha>) k" "sets PU \<subseteq> sets Ra"
+    using fresh_end_seq[OF fresh_end_draw[OF k, folded PU_def] Qa ma] by blast
+  obtain Rb where Rb: "fresh_end Rb (draw ; \<beta>) k" "sets PU \<subseteq> sets Rb"
+    using fresh_end_seq[OF fresh_end_draw[OF k, folded PU_def] Qb mb] by blast
+  show ?thesis
+    unfolding foplus_def
+    by (rule fresh_end_cond[OF Ra(1) Rb(1)]) (use Bs Ra(2) Rb(2) in auto)
+qed
+
+text \<open> Iteration is not closed under fresh ends (SOUNDNESS.md, entry 20). At a stop time
+  reached by instantaneous iterations, @{const SHP_star} follows the least power that
+  attains it, so the draws consumed by the trailing instantaneous iterations are given back,
+  and whether they are given back depends on those draws. Witness: from state 0, assign 1
+  or 2 according to the current draw (at most one half, or not); from 1, skip; from 2, run
+  for time 1 under the clock and move to 1. Each branch is fresh. If the draw is at most
+  one half, every power stops at time 0 and the loop ends in state 0 with the initial
+  outcome; otherwise it ends at time 1 with the outcome after one draw and time 1. So the
+  end outcome lies in the event that the current draw is at most one half with
+  probability three quarters, not one half. The powers are fresh
+  (@{thm [source] fresh_end_pow}); fresh ends of the loop need a different design. \<close>
+
 text \<open> The strong Markov property of the shift, at the exit time of the SDE from
   @{term k}. This is where @{text Ito_Strong_Markov} enters. \<close>
 
@@ -649,7 +1596,9 @@ lemma fresh_end_SDE:
   stopping times, exactly as in @{text strong_markov_indep}; or from
   @{text restart_indep_stopping_past} once M is generated by W and the draw stream
   (canonical model), since then the remaining outcome is a measurable function of the
-  restarted increments and the draws. \<close>
+  restarted increments and the draws. To run the SDE after a prefix
+  (@{thm [source] fresh_end_seq}), it must also be jointly measurable:
+  @{thm [source] fresh_meas_clocked} reduces this to @{const shp_measurable} of the SDE. \<close>
 
 text \<open> Consequence (target): @{text diff} after an arbitrary fresh prefix, with random
   end state. By @{thm fresh_end_restart} with

@@ -475,7 +475,17 @@ Migration steps:
 - [ ] 6F.3 Prove `fresh_end_SDE` (strong Markov property of the shift, from 6F.1 and
   `Ito_Strong_Markov`).
 - [ ] 6F.4 Prove `fresh_end_seq`, then cond, pow and star (two-parameter stopping
-  points).
+  points). Done except star (IC2 `ok`; the only sorry left in `SHP_Fresh` is
+  `fresh_end_SDE`). `fresh_end_seq` is restated (SOUNDNESS.md #19): `β` fresh from
+  every `k' ∈ space S` and `fresh_meas β`, which is joint measurability in time, state
+  and outcome (`shp_measurable` at the fresh type). The composite past is sectionwise
+  in `α`'s end time and end state, so the pasts `Q k'` need not be measurable in `k'`.
+  Also proved: `fresh_end_test` (guards that read only the state), `fresh_end_cond`
+  (guards in both pasts), `fresh_end_pow`, `fresh_end_foplus`, `fresh_meas_*`
+  closure and `fresh_meas_clocked`, which gives `fresh_meas (SDE_fresh …)` from
+  `shp_measurable (SDE …)`. Star: false as planned (SOUNDNESS.md #20). `SHP_star`
+  ends at the least power that attains the stop time, which discards the draws of
+  trailing instantaneous iterations. This is deferred to 6F.7.
 - [ ] 6F.5 Prove `diff` after any `fresh_end` prefix, then do 5b.3 for joint
   measurability in the start state.
 - [ ] 6F.6 Port `SdL_example` and `SdL_thermostat` to fresh programs. Delete
