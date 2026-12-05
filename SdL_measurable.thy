@@ -567,6 +567,10 @@ proof -
     using tm T' by measurable
   have Le: "Measurable.pred PM (\<lambda>x. ereal (fst x) \<le> SHP_time (SHP_pow n \<alpha>) (fst (snd x)) (snd (snd x)))" for n
     using tm T' by measurable
+  have NN: "Measurable.pred PM (\<lambda>x. SHP_process (SHP_pow n \<alpha>) (fst (snd x)) (fst x) (snd (snd x)) = None)" for n
+    unfolding pred_def by (rule pred_None_option_measure[OF P])
+  have LL: "Measurable.pred PM (\<lambda>x. loop_last \<alpha> (fst (snd x)) (snd (snd x)) (fst x) n)" for n
+    unfolding loop_last_def using Le[of n] Le[of "Suc n"] NN[of n] NN[of "Suc n"] by measurable
   have sel: "(\<lambda>x. SHP_process (SHP_pow (N x) \<alpha>) (fst (snd x)) (fst x) (snd (snd x))) \<in> PM \<rightarrow>\<^sub>M option_measure S"
     if N: "N \<in> PM \<rightarrow>\<^sub>M count_space UNIV" for N
     by (rule measurable_compose_countable'[OF P N]) simp
@@ -577,10 +581,10 @@ proof -
       using T by (simp add: SHP_time_star split_def)
     have "(\<lambda>x. if \<exists>n. ereal (fst x) < SHP_time (SHP_pow n \<alpha>) (fst (snd x)) (snd (snd x))
           then SHP_process (SHP_pow (LEAST n. ereal (fst x) < SHP_time (SHP_pow n \<alpha>) (fst (snd x)) (snd (snd x))) \<alpha>) (fst (snd x)) (fst x) (snd (snd x))
-          else if \<exists>n. ereal (fst x) \<le> SHP_time (SHP_pow n \<alpha>) (fst (snd x)) (snd (snd x))
-          then SHP_process (SHP_pow (LEAST n. ereal (fst x) \<le> SHP_time (SHP_pow n \<alpha>) (fst (snd x)) (snd (snd x))) \<alpha>) (fst (snd x)) (fst x) (snd (snd x))
+          else if \<exists>n. loop_last \<alpha> (fst (snd x)) (snd (snd x)) (fst x) n
+          then SHP_process (SHP_pow (LEAST n. loop_last \<alpha> (fst (snd x)) (snd (snd x)) (fst x) n) \<alpha>) (fst (snd x)) (fst x) (snd (snd x))
           else None) \<in> PM \<rightarrow>\<^sub>M option_measure S"
-      using Lt Le by (intro measurable_If sel measurable_Least measurable_const) (auto simp: space_option_measure)
+      using Lt LL by (intro measurable_If sel measurable_Least measurable_const) (auto simp: space_option_measure)
     then show "(\<lambda>(t, (k, \<omega>)). SHP_process (SHP_star \<alpha>) k t \<omega>) \<in> borel \<Otimes>\<^sub>M (S \<Otimes>\<^sub>M M) \<rightarrow>\<^sub>M option_measure S"
       unfolding PM_def by (simp add: SHP_process_star split_def)
   qed

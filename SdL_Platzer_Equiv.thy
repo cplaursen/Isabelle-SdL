@@ -88,11 +88,16 @@ primrec P_pow where
 "P_pow 0 \<alpha> = P_test (\<lambda>_. True)" |
 "P_pow (Suc n) \<alpha> = P_seq \<alpha> (P_pow n \<alpha>)"
 
+definition P_last where
+"P_last \<alpha> Z t \<omega> n \<longleftrightarrow>
+   ereal t \<le> snd (P_pow n \<alpha> Z) \<omega> \<and> fst (P_pow n \<alpha> Z) t \<omega> \<noteq> None \<and>
+   ereal t \<le> snd (P_pow (Suc n) \<alpha> Z) \<omega> \<and> fst (P_pow (Suc n) \<alpha> Z) t \<omega> = None"
+
 definition P_star where
 "P_star \<alpha> Z = (\<lambda>t \<omega>. if \<exists>n. ereal t < snd (P_pow n \<alpha> Z) \<omega>
                           then fst (P_pow (LEAST n. ereal t < snd (P_pow n \<alpha> Z) \<omega>) \<alpha> Z) t \<omega>
-                          else if \<exists>n. ereal t \<le> snd (P_pow n \<alpha> Z) \<omega>
-                          then fst (P_pow (LEAST n. ereal t \<le> snd (P_pow n \<alpha> Z) \<omega>) \<alpha> Z) t \<omega>
+                          else if \<exists>n. P_last \<alpha> Z t \<omega> n
+                          then fst (P_pow (LEAST n. P_last \<alpha> Z t \<omega> n) \<alpha> Z) t \<omega>
                           else None,
                   \<lambda>\<omega>. \<Squnion>n. snd (P_pow n \<alpha> Z) \<omega>)"
 
@@ -133,9 +138,9 @@ lemma \<phi>_pow:
 
 lemma \<phi>_star:
   "\<phi> (dest_SHP (SHP_star \<alpha>)) = P_star (\<phi> (dest_SHP \<alpha>))"
-  unfolding P_star_def \<phi>_pow[symmetric] SHP_star_rep
+  unfolding P_star_def P_last_def \<phi>_pow[symmetric] SHP_star_rep loop_last_def
   apply (rule ext)
-  apply (simp add: \<phi>_def fun_eq_iff SHP_time.rep_eq SHP_process.rep_eq split: option.splits)
+  apply (auto simp: \<phi>_def fun_eq_iff SHP_time.rep_eq SHP_process.rep_eq split: option.splits)
   done
 
 subsection \<open> Formulas \<close>

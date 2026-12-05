@@ -32,7 +32,8 @@ axiomatic development (commit `d38c2e7`) and in later designs.
 - Commit only named files; never `git commit -a` while agents are editing.
   SdL work is on branch `ai-rewrite`, which is not pushed. Ito_Integral and
   Brownian_Motion work is committed on `master`.
-- Run every subagent on Opus, for design and proof filling alike.
+- Opus designs (definitions, statements, sketches) and does research-level
+  proofs; Sonnet fills proofs against fixed statements. Never use Haiku.
 
 ## Commands
 

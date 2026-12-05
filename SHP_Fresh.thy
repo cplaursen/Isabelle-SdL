@@ -142,8 +142,10 @@ proof -
   have P: "SHP_process (SHP_pow n (freeze \<alpha>)) (k, \<omega>) t () =
            map_option (\<lambda>k'. (k', \<omega>)) (SHP_process (SHP_pow n \<alpha>) k t \<omega>)" for n t
     by (simp only: freeze_pow[symmetric]) (simp add: freeze_def SHP_process_clocked)
+  have LL: "loop_last (clocked (\<lambda>_ \<omega>. \<omega>) \<alpha>) (k, \<omega>) () t = loop_last \<alpha> k \<omega> t" for t
+    unfolding fun_eq_iff loop_last_def T[unfolded freeze_def] P[unfolded freeze_def] by simp
   show ?thesis
-    by (cases u) (simp add: SHP_star_rep T[unfolded freeze_def] P[unfolded freeze_def] freeze_def
+    by (cases u) (auto simp: SHP_star_rep T[unfolded freeze_def] P[unfolded freeze_def] freeze_def LL
                      clocked.rep_eq SHP_process_star SHP_time_star fun_eq_iff)
 qed
 
@@ -1569,17 +1571,10 @@ proof -
     by (rule fresh_end_cond[OF Ra(1) Rb(1)]) (use Bs Ra(2) Rb(2) in auto)
 qed
 
-text \<open> Iteration is not closed under fresh ends (SOUNDNESS.md, entry 20). At a stop time
-  reached by instantaneous iterations, @{const SHP_star} follows the least power that
-  attains it, so the draws consumed by the trailing instantaneous iterations are given back,
-  and whether they are given back depends on those draws. Witness: from state 0, assign 1
-  or 2 according to the current draw (at most one half, or not); from 1, skip; from 2, run
-  for time 1 under the clock and move to 1. Each branch is fresh. If the draw is at most
-  one half, every power stops at time 0 and the loop ends in state 0 with the initial
-  outcome; otherwise it ends at time 1 with the outcome after one draw and time 1. So the
-  end outcome lies in the event that the current draw is at most one half with
-  probability three quarters, not one half. The powers are fresh
-  (@{thm [source] fresh_end_pow}); fresh ends of the loop need a different design. \<close>
+text \<open> Iteration. With the previous end point of @{const SHP_star} (the least power attaining the
+  final stop time) fresh ends were not preserved (SOUNDNESS.md, entry 20). Now that the loop ends
+  where its body blocks (entry 21), @{text fresh_end_star} in @{text SHP_Fresh_Star} proves the
+  fresh end of a loop whose body is fresh, jointly measurable, and blocks by state. \<close>
 
 text \<open> The strong Markov property of the shift, at the exit time of the SDE from
   @{term k}. This is where @{text Ito_Strong_Markov} enters. \<close>

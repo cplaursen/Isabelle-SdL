@@ -486,6 +486,8 @@ Migration steps:
   `shp_measurable (SDE …)`. Star: false as planned (SOUNDNESS.md #20). `SHP_star`
   ends at the least power that attains the stop time, which discards the draws of
   trailing instantaneous iterations. This is deferred to 6F.7.
+- [x] Loop migration 2026-12-05 (Decision 10, SOUNDNESS.md 20-22): `SHP_star` now ends where the
+  body blocks (SHP.thy); `fresh_end_star` proved (`SHP_Fresh_Star.thy`, no sorry).
 - [ ] 6F.5 Prove `diff` after any `fresh_end` prefix, then do 5b.3 for joint
   measurability in the start state.
 - [ ] 6F.6 Port `SdL_example` and `SdL_thermostat` to fresh programs. Delete

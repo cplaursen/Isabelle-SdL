@@ -235,3 +235,40 @@ exists, and the fix.
   of the star's end point, or a restriction on `α`. With iterations of strictly
   positive duration the star never ends, so `fresh_end` would hold only vacuously.
   Deferred to the loop work of 6F.7.
+
+### 20 (closed). Iteration did not preserve fresh ends
+- Fixed by entry 21: with the new end point of `SHP_star`, `fresh_end_star`
+  (`SHP_Fresh_Star.thy`, no sorry) gives `∃R. fresh_end R (SHP_star α) k` for a body `α`
+  that is fresh from every state, jointly measurable (`fresh_meas`) and blocks by state
+  (`blocks_by_state`). Without `blocks_by_state` the statement is false: for the body
+  `?(U ≤ 1/2) ; draw`, the loop ends before the blocking iteration in an outcome with `U > 1/2`.
+  The pathwise core is `ends_loop`/`end_loop`; the past is the stopped sigma-algebra
+  `{A | ∀n. A ∩ {n-th power is the last taken} ∈ past of the n-th power}`.
+
+### 21. Zero-time loops ended in the wrong state (`SHP_star`, SHP.thy)
+- Original: at a final stop time `t` reached by instantaneous iterations, `SHP_star` took
+  the state of the *least* power with stop time `≥ t` (second branch of `SHP_process_star`).
+- Problem: this ignores iterations that run later in zero time, contradicting `;`, which
+  shows the last zero-time state. It also looked ahead at later iterations (entry 20).
+- Witness: `(?x<3 ; x:=x+1)* ; ?x≥3` from `x = 0`. Every power stops at time 0; the loop
+  ended in the least power, `x = 0`, so `?x≥3` failed and the diamond was 0, although the loop
+  runs `x := 1, 2, 3`.
+- Fix: `SHP_star` (SHP.thy) now ends where the body blocks: at the final time it follows
+  the power `n` with `loop_last` (it reaches `t` with a state, and power `n+1` reaches `t`
+  without one); if there is none it is undefined. Before the final time the definition is
+  unchanged. `SHP_star_eq_orig` (`SHP_Fresh_Star.thy`) shows that the new and the old
+  definition (`SHP_star_orig`) coincide when every zero-time run of the body blocks, so
+  positive-duration loops and while loops with blocking exit tests are unchanged
+  (the thermostat). Ported: `SHP_star_rep`, `SHP_process_star`, `SHP_process_star_cases`
+  (same statement, so `ind`, `fdia_pow`, `consumes_star` are untouched),
+  `shp_measurable_star` (one more countable branch), `P_star` (new `P_last`) and
+  `φ_star` (bijection still exact), `freeze_star`. `shp_rcont_star` is unchanged.
+
+### 22. Semantic change: loops ending by idling now diverge
+- Original: `⟨skip*⟩ f` took the least power at the final time, so the loop ended in the
+  initial state and `⟨skip*⟩ f = f` (also for any body that is idle on its final iteration).
+- Change: an idle body never blocks, so the final instant has infinitely many non-blocking
+  zero-time iterations and `SHP_star` is undefined there: `⟨skip*⟩ f = 0` for `f ≥ 0`
+  (like a Zeno limit). No proved theorem depends on the old value: `ind` and every
+  inherited rule keep their statements (`SHP_process_star_cases` has the same statement).
+  A loop whose body can idle is therefore guarded by a test, as in `(?b ; α)* ; ?¬b`.
