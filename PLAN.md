@@ -338,6 +338,136 @@ Per the user (2026-12-03), every item here is part of the target, not optional.
 - Probabilistic choice `⊕` rules: first fix the known gap (independent
   randomness per choice, not one global `U`), then prove the rules.
 
+### Fresh randomness: design (2026-12-05; prototype `SHP_Fresh.thy`, not in ROOT)
+
+Fixes SOUNDNESS.md #14 (one global `U`) and #17 (`α ; SDE` reuses `W_0, W_1, …`).
+
+**Chosen structure: skew product.** A fresh program runs on the extended state
+`(k, ω)`, a program state together with the remaining outcome. Each primitive that
+uses randomness also says what is left of the outcome: an SDE running for time `t`
+leaves `θ t ω`, and a draw leaves `δ ω`. A fresh program is therefore an ordinary
+`shp` over the state type `'s × 'a`, with trivial outer outcome:
+`('a,'s) fshp = (unit, 's × 'a) shp`, and formulas are `('a,'s) fsdl = (unit, 's × 'a) sdl`.
+`SHP_seq`, `SHP_cond`, `SHP_pow` and `SHP_star` are **unchanged**: β starts from the
+state and the remaining outcome in which α ended, so no shift appears in `;`. Outcome
+structure (locale `fresh_outcome`, abstract): a time shift `θ` that is a semigroup
+on `[0,∞)` (`θ 0 = id`, `θ t ∘ θ s = θ (s+t)`), a draw shift `δ` commuting with it,
+and the current draw `U`. In the probabilistic locale `sdl_fresh` (extends `sdl_brownian`), `W ∘ θ s` is
+the increment process after `s`, `θ s` preserves `M` and is independent of `F s` (the
+simple Markov property of the shift), `U` is uniform, not changed by `θ`, and
+independent of `δ`. Model: Wiener space × `[0,1]^ℕ`, with
+`θ t (w, u) = (w(t+·) − w t, u)`, `δ (w, u) = (w, u ∘ Suc)`, `U (w, u) = u 0`.
+
+Constructs: `SDE_fresh = clocked θ SDE` (the current SDE run under the remaining
+outcome, which it shifts by the elapsed time), `foplus p α β = if U ≤ p then (draw ; α)
+else (draw ; β)`, `frand_assign l X` (assign `X (U ω)` and consume the draw; every
+law on a standard Borel space has this form). `freeze = clocked (λ_ ω. ω)` embeds the
+current semantics exactly (`fdia_freeze`, `freeze_seq/cond/pow/star`).
+
+Options compared:
+1. **Skew product, abstract shift locale (recommended).** The most general option.
+   The pathwise theory is literally the existing one at a new type, and freshness is
+   a property of the primitives.
+2. *Shift inside `;`* (`β k' (θ s ω)`, type unchanged). Rejected. `seq` fails for
+   outcome-reading formulas, so `seq'`, `ind` and `fdia_seq_ends` fail too, because
+   `⟨α⟩ ⟨β⟩ f` reads `⟨β⟩ f` at `ω` while the composite runs β at `θ s ω`. Witness:
+   wait 1, then `x := W 1`. The composite gives `W 2 − W 1`, but `⟨α⟩⟨β⟩ x` gives `W 1`.
+   Draws would also need a counter that `;` cannot see.
+3. *Kernel or law semantics* (Markov kernels, or Platzer's random variables in
+   absolute time). Rejected: this breaks Decision 4, and the diamond's pathwise
+   supremum does not commute with laws.
+   A fixed concrete outcome type (`C[0,∞) × [0,1]^ℕ`) is the model for option 1, not
+   an alternative design.
+
+**Decision 4 is respected.** The semantics stays pointwise: from each `(k, ω)` there is
+one trajectory. Every Phase 0–1 rule holds for every outcome, as the same theorem at the
+new type (`fresh_seq`, `fresh_ind`, …, proved by `rule seq` etc.). The bijection of
+`SdL_Platzer_Equiv` is polymorphic and stays exact. Fresh programs correspond to
+Platzer's form over the extended state, and the current programs embed through `freeze`.
+One meaning changes: a formula is now read at the *remaining* outcome
+(`fdia_clocked_app`). For outcome-independent formulas (`SdL_fun`, `iverson`, and
+diamonds of these through `freeze`) nothing changes.
+
+**Freshness.** It has two halves.
+- Pathwise, `consumes α`: at every time `t` within the run, the remaining outcome is
+  `θ t (δⁿ ω)` for some `n`. It holds for clocked programs, draw, `frand_assign`,
+  test, `;`, cond, pow, star and `foplus`, and is proved in the prototype. It fails
+  for `freeze SDE` (#17).
+- Probabilistic, `fresh_end P α k`: the past `P` determines whether and where α ends
+  and its trajectory up to the end. On the event that α ends, the remaining outcome is
+  independent of `P` and has law `M`.
+- Key lemma `fresh_end_restart`: for `G` measurable on `S ⊗ M`,
+  `∫_{A ∩ ends} G(end state, end outcome) = ∫_{A ∩ ends} ∫ G(end state, ω') dω'` for
+  `A ∈ P`, i.e. β after α is β started afresh from α's end state.
+  Closure: `fresh_end_seq`, `fresh_end_draw`, `fresh_end_SDE` (the strong Markov
+  property of `θ` at the exit time: `ito_pre_sigma` of the exit time, via
+  `restart_indep_stopping_past` or the dyadic argument of `strong_markov_indep`).
+
+Existing rules (record in SOUNDNESS.md when migrating):
+- Unchanged by instantiation: `mon`, `pos`, `scale`, `seq`, `seq'`,
+  `starts_fdia_ge`, `seq_starts`, `fdia_pow`, `ind`, `test`, `assign`,
+  `fdia_discrete`, the `SHP_star` lemmas and `SDE_starts` (`SDE_fresh_starts`).
+- Restated:
+  - `mon'` (`SDE_fresh_mon`): the bound on `f` must hold at every outcome. This is a
+    stronger hypothesis for outcome-reading `f` and the same statement for
+    outcome-independent `f`.
+  - `distr`: holds verbatim for `freeze (SHP_rand_assign l X)`. For `frand_assign`
+    it becomes an integral over `u ∈ [0,1]` with the continuation at `δ ω`
+    (independent of `U`).
+  - `SHP_det_end`: on the extended state the end outcome is never deterministic, so
+    it is restated on the state component, or replaced by `fresh_end`.
+  - The measurability layer (`sdl_measurable`, `shp_measurable`,
+    `fdia_borel_measurable`): already joint in `(k, ω)`. It is re-instantiated with
+    state measure `S ⊗ M`.
+- Changed meaning:
+  - `α ; SDE` now uses the increments after α's stop time: #17 is fixed.
+  - `diff`/`diff_random` hold verbatim when the SDE runs first (`fdia_SDE_fresh`).
+    After a prefix they are re-proved from `fresh_end_restart` and `SDE_ville`, with
+    `SHP_det_end α Z Z'` replaced by `fresh_end P α Z`. This is weaker (random end
+    states are allowed), so `diff_random`'s flow substitution is no longer needed.
+    What remains is joint measurability of `⟨SDE⟩ F` in the start state (5b.3).
+- Removed: `consts U`, `SHP_oplus`, `P_oplus` and `φ_oplus`. They are replaced by
+  `foplus` and `fdia_foplus`, which closes #14.
+
+Library facts needed:
+- **[Brownian_Motion]** A canonical Wiener space: Brownian motion as the coordinate
+  process on continuous paths. Its shift `θ` must be jointly measurable and
+  measure-preserving, independent of the natural `F t`, and satisfy `W ∘ θ s = W(s+·) − W s`.
+  `brownian_process` is only a modification of `gaussian_process`, so this needs the
+  image measure of its paths.
+- **[Ito_Integral]**
+  - The product with the uniform stream as a `relative_brownian_motion`.
+  - The strong Markov property of the whole shift at stopping times, extending
+    `restart_indep_stopping_past` from increments to `θ τ` using generation by `W`
+    and the draws.
+  - Stopping points of the two-parameter (time, draws) filtration, for
+    `fresh_end_seq` and the star.
+  - SDE solutions as measurable functionals of the driving path (natural-filtration
+    flow, `Ito_Param_Flow`), so that `sde_path k t (θ s ω)` is the solution driven by
+    the shifted noise, jointly measurable in `(k, ω)`.
+
+Migration steps:
+- [x] 6F.0 Prototype `SHP_Fresh.thy` checks `ok` on IC2. It proves the instantiated
+  rules, `freeze` homomorphism, `consumes` closure, `fdia_foplus`,
+  `fdia_frand_assign`, `SDE_fresh_starts`, `SDE_fresh_mon` and `fdia_SDE_fresh`.
+  `fresh_end_restart`, `fresh_end_seq`, `fresh_end_draw` and `fresh_end_SDE` are
+  admitted with sketches.
+- [ ] 6F.1 **[Brownian_Motion/Ito_Integral]** Canonical model. Check: an
+  interpretation of the `sdl_fresh` assumptions (non-vacuity).
+- [ ] 6F.2 Put `SHP_Fresh` in ROOT. Prove `fresh_end_restart` and
+  `fresh_end_draw` (pure measure theory: π-λ on rectangles, Tonelli).
+- [ ] 6F.3 Prove `fresh_end_SDE` (strong Markov property of the shift, from 6F.1 and
+  `Ito_Strong_Markov`).
+- [ ] 6F.4 Prove `fresh_end_seq`, then cond, pow and star (two-parameter stopping
+  points).
+- [ ] 6F.5 Prove `diff` after any `fresh_end` prefix, then do 5b.3 for joint
+  measurability in the start state.
+- [ ] 6F.6 Port `SdL_example` and `SdL_thermostat` to fresh programs. Delete
+  `consts U`/`SHP_oplus`/`P_oplus`. Add `freeze` lemmas to `SdL_Platzer_Equiv`.
+  Add SOUNDNESS.md entries closing #14 and #17 and recording the `mon'`, `distr` and
+  `SHP_det_end` restatements.
+- [ ] 6F.7 Thermostat loop bound (`P(⟨system⟩ temp ≥ c) ≤ p`) and `⊕` rules.
+
 ## Decisions
 
 1. Decided 2026-12-02: the diamond's supremum is taken in `ereal`.
