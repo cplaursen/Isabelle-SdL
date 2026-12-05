@@ -457,8 +457,13 @@ Migration steps:
   `fdia_frand_assign`, `SDE_fresh_starts`, `SDE_fresh_mon` and `fdia_SDE_fresh`.
   `fresh_end_restart`, `fresh_end_seq`, `fresh_end_draw` and `fresh_end_SDE` are
   admitted with sketches.
-- [ ] 6F.1 **[Brownian_Motion/Ito_Integral]** Canonical model. Check: an
-  interpretation of the `sdl_fresh` assumptions (non-vacuity).
+- [x] 6F.1 **[Brownian_Motion/Ito_Integral]** Canonical model. Check: an
+  interpretation of the `sdl_fresh` assumptions (non-vacuity). Done, no sorry:
+  `Brownian_Motion/Wiener_Shift.thy` (`c3377e7`, in ROOT)
+  (Wiener measure on continuous paths, shift semigroup, joint measurability, measure
+  preservation), `Ito_Integral/thys/Wiener_Shift_Markov.thy` (`86fdd94`, in ROOT; simple Markov property,
+  product with the uniform stream `fresh_model`), `SHP_Fresh_Model.thy`
+  (`fresh_model_sdl_fresh`, `interpretation fresh_model`; not in ROOT until 6F.2).
 - [ ] 6F.2 Put `SHP_Fresh` in ROOT. Prove `fresh_end_restart` and
   `fresh_end_draw` (pure measure theory: π-λ on rectangles, Tonelli).
 - [ ] 6F.3 Prove `fresh_end_SDE` (strong Markov property of the shift, from 6F.1 and
