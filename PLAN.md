@@ -469,9 +469,9 @@ Migration steps:
   `fresh_end_draw` (pure measure theory: π-λ on rectangles, Tonelli).
   Proofs done (IC2 `ok`, no new helpers): `fresh_end_restart` (product law on
   rectangles by `pair_measure_eqI`, then Tonelli) and `fresh_end_draw`, which now
-  assumes `k ∈ space S` (SOUNDNESS.md #18). Remaining: add to ROOT. `SHP_Fresh` now imports
-  `Ito_Integral.Shift_Strong_Markov` (6F.3), which must be added to the Ito_Integral ROOT
-  first (then rebuild `SdL_Base`).
+  assumes `k ∈ space S` (SOUNDNESS.md #18). In ROOT (with `SHP_Fresh_Star`,
+  `SHP_Fresh_Model`) since `210a3ae`, after `Shift_Strong_Markov` joined the
+  Ito_Integral ROOT (`15e4f17`).
   `fresh_end_seq` stays with 6F.4: its hypotheses give measurability of β's process
   only at fixed times, but the composite evaluates it at the random time `t − T_α`
   and at β's end time; it also needs `Q` measurable in `k'` and `k' ∈ space S`.
