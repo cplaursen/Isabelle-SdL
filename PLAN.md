@@ -669,3 +669,13 @@ generalisation: blocking that reads only the state almost surely.
     Blumenthal's 0–1 law gives it for each fixed parameter, but jointly it needs
     ⋂ε (P ⊗ A(t+ε)) = P ⊗ A(t) for these sets, with ito_augment not right-continuous
     and the product algebra not completed.
+13. Decided 2026-12-05 (user): move to superdense time. Trajectories are indexed
+    by (time, micro-step), so zero-time steps are separate states and the diamond
+    sees them. This supersedes the "rejected" note under "Star and fresh
+    randomness: options" (option 4). Scope: the SdL semantics layer (SHP, SdL,
+    SdL_prob, SdL_measurable, SdL_Platzer_Equiv, the semantic parts of
+    SdL_SDE_sem, SHP_Fresh*, examples). The libraries (Ito_Integral,
+    Brownian_Motion) are unaffected. 6F.3 part 1 (SDE regularisation) waits until
+    the superdense core is in place. Known limits that remain: idle loops
+    (`skip*`) still diverge (#22), and the fresh-end rule for loops still needs
+    blocking to depend only on the state.
