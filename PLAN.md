@@ -609,3 +609,10 @@ generalisation: blocking that reads only the state almost surely.
 11. Decided 2026-12-05 (user): the thermostat target (6F.7) is a time-bounded
     bound: a clock guard with horizon T, and P(temp ≥ c within T) ≤ p. The
     infinite-horizon form is false under fresh semantics.
+12. Decided 2026-12-05 (user): the parametric local flow (5b.3) uses the
+    optional-time form of the lifetime, {ζ < t} ∈ (P ⊗ borel)|G ⊗ ito_augment M F t,
+    with the flow jointly progressive. Open question, not pursued: the stopping-time
+    form {ζ ≤ t} in the same product algebra. No published proof is known.
+    Blumenthal's 0–1 law gives it for each fixed parameter, but jointly it needs
+    ⋂ε (P ⊗ A(t+ε)) = P ⊗ A(t) for these sets, with ito_augment not right-continuous
+    and the product algebra not completed.
