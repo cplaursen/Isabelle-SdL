@@ -326,6 +326,69 @@ lemma fin_dseq:
   by (cases "tr_fin (dtr \<alpha> k \<omega>)")
      (auto simp: dseq.rep_eq seq_trace_def Let_def)
 
+text \<open> Sequential composition is exactly associative: both bracketings shift the indices
+  of the third run by the number of segments of the first two. \<close>
+
+lemma seq_trace_assoc:
+  assumes \<tau>: "wf_trace k \<tau>" and \<rho>: "\<And>k'. wf_trace k' (\<rho> k')"
+  shows "seq_trace (seq_trace \<tau> \<rho>) \<sigma> = seq_trace \<tau> (\<lambda>k'. seq_trace (\<rho> k') \<sigma>)"
+proof (cases "tr_fin \<tau>")
+  case None
+  then show ?thesis by (simp add: seq_trace_def)
+next
+  case (Some k')
+  from seq_trace_Some[OF \<tau> Some, of \<rho>] obtain n where n: "tr_len \<tau> = enat n"
+    and eq: "seq_trace \<tau> \<rho> = Trace (\<lambda>j. if j \<le> n then tr_seg \<tau> j else tr_seg (\<rho> k') (j - Suc n))
+          (\<lambda>j. if j \<le> n then tr_dur \<tau> j else tr_dur (\<rho> k') (j - Suc n))
+          (enat (Suc n) + tr_len (\<rho> k')) (tr_fin (\<rho> k'))" by blast
+  show ?thesis
+  proof (cases "tr_fin (\<rho> k')")
+    case None note nf = this
+    have R: "seq_trace (\<rho> k') \<sigma> = \<rho> k'" using nf by (simp add: seq_trace_def)
+    have fN: "tr_fin (seq_trace \<tau> \<rho>) = None" using Some nf by (simp add: eq)
+    show ?thesis using Some
+      apply (simp add: seq_trace_def[of "seq_trace \<tau> \<rho>"] fN)
+      apply (simp add: seq_trace_def[of \<tau>] Some)
+      apply (subst R)
+      apply (simp only: R)
+      done
+  next
+    case (Some k'')
+    from seq_trace_Some[OF \<rho>[of k'] Some, of \<sigma>] obtain m where m: "tr_len (\<rho> k') = enat m"
+      and eq2: "seq_trace (\<rho> k') \<sigma> = Trace (\<lambda>j. if j \<le> m then tr_seg (\<rho> k') j else tr_seg (\<sigma> k'') (j - Suc m))
+          (\<lambda>j. if j \<le> m then tr_dur (\<rho> k') j else tr_dur (\<sigma> k'') (j - Suc m))
+          (enat (Suc m) + tr_len (\<sigma> k'')) (tr_fin (\<sigma> k''))" by blast
+    have t1: "tr_fin \<tau> = Some k'" using \<open>tr_fin \<tau> = Some k'\<close> .
+    have len: "enat (Suc n) + (enat (Suc m) + tr_len (\<sigma> k'')) = enat (Suc (Suc n + m)) + tr_len (\<sigma> k'')"
+      by (cases "tr_len (\<sigma> k'')") (auto simp: eSuc_enat)
+    have wf1: "wf_trace k (seq_trace \<tau> \<rho>)" by (rule wf_seq_trace[OF \<tau> \<rho>])
+    have fin1: "tr_fin (seq_trace \<tau> \<rho>) = Some k''" by (simp add: eq Some)
+    from seq_trace_Some[OF wf1 fin1, of \<sigma>] obtain p where p: "tr_len (seq_trace \<tau> \<rho>) = enat p"
+      and eq3: "seq_trace (seq_trace \<tau> \<rho>) \<sigma> = Trace
+          (\<lambda>j. if j \<le> p then tr_seg (seq_trace \<tau> \<rho>) j else tr_seg (\<sigma> k'') (j - Suc p))
+          (\<lambda>j. if j \<le> p then tr_dur (seq_trace \<tau> \<rho>) j else tr_dur (\<sigma> k'') (j - Suc p))
+          (enat (Suc p) + tr_len (\<sigma> k'')) (tr_fin (\<sigma> k''))" by blast
+    have pe: "p = Suc n + m" using p by (simp add: eq m eSuc_enat plus_1_eSuc)
+    from seq_trace_Some[OF \<tau> t1, of "\<lambda>k'. seq_trace (\<rho> k') \<sigma>"] obtain n2 where
+      eq4: "seq_trace \<tau> (\<lambda>k'. seq_trace (\<rho> k') \<sigma>) = Trace
+          (\<lambda>j. if j \<le> n2 then tr_seg \<tau> j else tr_seg (seq_trace (\<rho> k') \<sigma>) (j - Suc n2))
+          (\<lambda>j. if j \<le> n2 then tr_dur \<tau> j else tr_dur (seq_trace (\<rho> k') \<sigma>) (j - Suc n2))
+          (enat (Suc n2) + tr_len (seq_trace (\<rho> k') \<sigma>)) (tr_fin (seq_trace (\<rho> k') \<sigma>))"
+      and "tr_len \<tau> = enat n2" by blast
+    then have n2: "n2 = n" using n by simp
+    show ?thesis
+      unfolding eq3 eq4 n2 pe
+      by (simp add: eq eq2 fun_eq_iff len add.assoc) (auto simp: eq2 fun_eq_iff add.assoc)
+  qed
+qed
+
+lemma dseq_assoc: "(\<alpha> ;\<^sub>D \<beta>) ;\<^sub>D \<gamma> = \<alpha> ;\<^sub>D (\<beta> ;\<^sub>D \<gamma>)"
+proof (rule dtr_inject[THEN iffD1], intro ext)
+  fix k \<omega>
+  show "dtr ((\<alpha> ;\<^sub>D \<beta>) ;\<^sub>D \<gamma>) k \<omega> = dtr (\<alpha> ;\<^sub>D (\<beta> ;\<^sub>D \<gamma>)) k \<omega>"
+    by (simp add: dseq.rep_eq seq_trace_assoc[OF wf_dtr wf_dtr])
+qed
+
 subsection \<open> Pathwise rules \<close>
 
 text \<open> The exact sequencing rule, the quantitative form of the dTL axiom for the temporal
@@ -510,8 +573,199 @@ text \<open> The loop sees exactly the states of its powers. Sketch: for the inc
   from @{const seq_trace}), and a power past the last iteration taken only adds the end
   state of that iteration, repeated. The other inclusion is @{thm [source] states_dstar}. \<close>
 
+lemma seq_trace_prefix:
+  assumes "wf_trace k \<tau>" "enat j \<le> tr_len \<tau>"
+  shows "tr_seg (seq_trace \<tau> \<rho>) j = tr_seg \<tau> j" "tr_dur (seq_trace \<tau> \<rho>) j = tr_dur \<tau> j"
+    "tr_len \<tau> \<le> tr_len (seq_trace \<tau> \<rho>)"
+proof -
+  have "tr_seg (seq_trace \<tau> \<rho>) j = tr_seg \<tau> j \<and> tr_dur (seq_trace \<tau> \<rho>) j = tr_dur \<tau> j"
+  proof (cases "tr_fin \<tau>")
+    case None
+    then show ?thesis by (simp add: seq_trace_def)
+  next
+    case (Some k')
+    from seq_trace_Some[OF assms(1) Some, of \<rho>] obtain n where n: "tr_len \<tau> = enat n"
+      and eq: "seq_trace \<tau> \<rho> = Trace (\<lambda>j. if j \<le> n then tr_seg \<tau> j else tr_seg (\<rho> k') (j - Suc n))
+          (\<lambda>j. if j \<le> n then tr_dur \<tau> j else tr_dur (\<rho> k') (j - Suc n))
+          (enat (Suc n) + tr_len (\<rho> k')) (tr_fin (\<rho> k'))" by blast
+    then show ?thesis using assms(2) n by simp
+  qed
+  then show "tr_seg (seq_trace \<tau> \<rho>) j = tr_seg \<tau> j" "tr_dur (seq_trace \<tau> \<rho>) j = tr_dur \<tau> j" by simp_all
+  show "tr_len \<tau> \<le> tr_len (seq_trace \<tau> \<rho>)"
+  proof (cases "tr_fin \<tau>")
+    case None
+    then show ?thesis by (simp add: seq_trace_def)
+  next
+    case (Some k')
+    from seq_trace_Some[OF assms(1) Some, of \<rho>] obtain n where n: "tr_len \<tau> = enat n"
+      and eq: "seq_trace \<tau> \<rho> = Trace (\<lambda>j. if j \<le> n then tr_seg \<tau> j else tr_seg (\<rho> k') (j - Suc n))
+          (\<lambda>j. if j \<le> n then tr_dur \<tau> j else tr_dur (\<rho> k') (j - Suc n))
+          (enat (Suc n) + tr_len (\<rho> k')) (tr_fin (\<rho> k'))" by blast
+    show ?thesis unfolding eq n by (cases "tr_len (\<rho> k')") (auto simp: eSuc_enat)
+  qed
+qed
+
+lemma dtr_pow_Suc: "dtr (dpow (Suc n) \<alpha>) k \<omega> = seq_trace (dtr (dpow n \<alpha>) k \<omega>) (\<lambda>k'. dtr \<alpha> k' \<omega>)"
+  by (simp add: dseq.rep_eq)
+
+text \<open> The powers extend each other: a segment of the m-th power, with m at most n, is the
+  same segment of the n-th power. \<close>
+
+lemma pow_prefix:
+  assumes "m \<le> n" "enat j \<le> tr_len (dtr (dpow m \<alpha>) k \<omega>)"
+  shows "tr_seg (dtr (dpow n \<alpha>) k \<omega>) j = tr_seg (dtr (dpow m \<alpha>) k \<omega>) j"
+    "tr_dur (dtr (dpow n \<alpha>) k \<omega>) j = tr_dur (dtr (dpow m \<alpha>) k \<omega>) j"
+    "tr_len (dtr (dpow m \<alpha>) k \<omega>) \<le> tr_len (dtr (dpow n \<alpha>) k \<omega>)"
+proof -
+  have "tr_seg (dtr (dpow n \<alpha>) k \<omega>) j = tr_seg (dtr (dpow m \<alpha>) k \<omega>) j \<and>
+      tr_dur (dtr (dpow n \<alpha>) k \<omega>) j = tr_dur (dtr (dpow m \<alpha>) k \<omega>) j \<and>
+      tr_len (dtr (dpow m \<alpha>) k \<omega>) \<le> tr_len (dtr (dpow n \<alpha>) k \<omega>)"
+    using assms(1)
+  proof (induction n rule: dec_induct)
+    case base
+    then show ?case by simp
+  next
+    case (step n)
+    have l: "enat j \<le> tr_len (dtr (dpow n \<alpha>) k \<omega>)" using step.IH assms(2) by (meson order_trans)
+    note P = seq_trace_prefix[OF wf_dtr l, of "\<lambda>k'. dtr \<alpha> k' \<omega>"]
+    show ?case unfolding dtr_pow_Suc using step.IH P by (metis order_trans)
+  qed
+  then show "tr_seg (dtr (dpow n \<alpha>) k \<omega>) j = tr_seg (dtr (dpow m \<alpha>) k \<omega>) j"
+    "tr_dur (dtr (dpow n \<alpha>) k \<omega>) j = tr_dur (dtr (dpow m \<alpha>) k \<omega>) j"
+    "tr_len (dtr (dpow m \<alpha>) k \<omega>) \<le> tr_len (dtr (dpow n \<alpha>) k \<omega>)" by simp_all
+qed
+
+lemma states_pow_Suc: "tr_states (dtr (dpow n \<alpha>) k \<omega>) \<subseteq> tr_states (dtr (dpow (Suc n) \<alpha>) k \<omega>)"
+  unfolding dtr_pow_Suc states_seq_trace[OF wf_dtr[of k "dpow n \<alpha>" \<omega>]] by blast
+
+lemma states_pow_mono: "m \<le> n \<Longrightarrow> tr_states (dtr (dpow m \<alpha>) k \<omega>) \<subseteq> tr_states (dtr (dpow n \<alpha>) k \<omega>)"
+proof (induction n rule: dec_induct)
+  case base
+  show ?case by simp
+next
+  case (step n)
+  then show ?case using states_pow_Suc[of n \<alpha> k \<omega>] by blast
+qed
+
+lemma states_dblocks:
+  "dblocks \<alpha> k \<omega> \<Longrightarrow> tr_states (dtr \<alpha> k \<omega>) = {k}"
+proof (rule set_eqI)
+  fix v
+  assume b: "dblocks \<alpha> k \<omega>"
+  have s0: "tr_seg (dtr \<alpha> k \<omega>) 0 0 = Some k" using wf_dtr[of k \<alpha> \<omega>] unfolding wf_trace_def by blast
+  have p: "tr_pos (dtr \<alpha> k \<omega>) j s \<Longrightarrow> j = 0 \<and> s = 0" for j s
+    using b by (auto simp: dblocks_def tr_pos_def zero_enat_def zero_ereal_def)
+  show "v \<in> tr_states (dtr \<alpha> k \<omega>) \<longleftrightarrow> v \<in> {k}"
+  proof
+    assume "v \<in> tr_states (dtr \<alpha> k \<omega>)"
+    then obtain j s where tp: "tr_pos (dtr \<alpha> k \<omega>) j s" and sg: "tr_seg (dtr \<alpha> k \<omega>) j s = Some v"
+      unfolding tr_states_def by blast
+    from p[OF tp] have "j = 0" "s = 0" by simp_all
+    then show "v \<in> {k}" using sg s0 by simp
+  next
+    assume "v \<in> {k}"
+    then show "v \<in> tr_states (dtr \<alpha> k \<omega>)" using wf_trace_start[OF wf_dtr] by simp
+  qed
+qed
+
+text \<open> Past the last iteration taken the powers add nothing. \<close>
+
+lemma states_pow_last:
+  assumes "dlast \<alpha> k \<omega> N" "N \<le> n"
+  shows "tr_states (dtr (dpow n \<alpha>) k \<omega>) \<subseteq> tr_states (dtr (dpow N \<alpha>) k \<omega>)"
+proof -
+  from assms(1) obtain k' where f: "tr_fin (dtr (dpow N \<alpha>) k \<omega>) = Some k'" and b: "dblocks \<alpha> k' \<omega>"
+    unfolding dlast_def by blast
+  have f1: "tr_fin (dtr (dpow (Suc N) \<alpha>) k \<omega>) = None"
+    using f b by (simp add: fin_dseq dblocks_def)
+  have s1: "tr_states (dtr (dpow (Suc N) \<alpha>) k \<omega>) \<subseteq> tr_states (dtr (dpow N \<alpha>) k \<omega>)"
+    using f states_dblocks[OF b] wf_trace_fin[OF wf_dtr f]
+    by (simp add: states_dseq)
+  have key: "tr_fin (dtr (dpow (Suc N + i) \<alpha>) k \<omega>) = None \<and>
+        tr_states (dtr (dpow (Suc N + i) \<alpha>) k \<omega>) \<subseteq> tr_states (dtr (dpow N \<alpha>) k \<omega>)" for i
+  proof (induction i)
+    case 0
+    then show ?case using f1 s1 by simp
+  next
+    case (Suc i)
+    then show ?case by (simp add: fin_dseq states_dseq)
+  qed
+  show ?thesis
+  proof (cases "n = N")
+    case True
+    then show ?thesis by simp
+  next
+    case False
+    then have "Suc N \<le> n" using assms(2) by simp
+    then obtain i where "n = Suc N + i" by (auto dest: le_Suc_ex)
+    then show ?thesis using key[of i] by blast
+  qed
+qed
+
 lemma dfdia_star_SUP: "app_sdl (dfdia (dstar \<alpha>) f) k \<omega> = (\<Squnion>n. app_sdl (dfdia (dpow n \<alpha>) f) k \<omega>)"
-  sorry
+proof (rule antisym)
+  show "app_sdl (dfdia (dstar \<alpha>) f) k \<omega> \<le> (\<Squnion>n. app_sdl (dfdia (dpow n \<alpha>) f) k \<omega>)"
+    unfolding dfdia_app[of "dstar \<alpha>" f k \<omega>]
+  proof (rule SUP_least)
+    fix v assume "v \<in> tr_states (dtr (dstar \<alpha>) k \<omega>)"
+    then obtain n where "v \<in> tr_states (dtr (dpow n \<alpha>) k \<omega>)" by (blast dest: states_dstar)
+    then have "app_sdl f v \<omega> \<le> app_sdl (dfdia (dpow n \<alpha>) f) k \<omega>" unfolding dfdia_app by (rule SUP_upper)
+    also have "\<dots> \<le> (\<Squnion>n. app_sdl (dfdia (dpow n \<alpha>) f) k \<omega>)" by (rule SUP_upper) simp
+    finally show "app_sdl f v \<omega> \<le> \<dots>" .
+  qed
+next
+  have sub: "tr_states (dtr (dpow n \<alpha>) k \<omega>) \<subseteq> tr_states (dtr (dstar \<alpha>) k \<omega>)" for n
+  proof (cases "\<exists>N. dlast \<alpha> k \<omega> N")
+    case True
+    define N where "N = (LEAST N. dlast \<alpha> k \<omega> N)"
+    have N: "dlast \<alpha> k \<omega> N" unfolding N_def by (rule LeastI_ex[OF True])
+    have st: "dtr (dstar \<alpha>) k \<omega> = dtr (dpow N \<alpha>) k \<omega>" using True by (simp add: dstar_rep star_trace_def N_def)
+    show ?thesis unfolding st
+    proof (cases "n \<le> N")
+      case True
+      then show "tr_states (dtr (dpow n \<alpha>) k \<omega>) \<subseteq> tr_states (dtr (dpow N \<alpha>) k \<omega>)"
+        by (rule states_pow_mono)
+    next
+      case False
+      then show "tr_states (dtr (dpow n \<alpha>) k \<omega>) \<subseteq> tr_states (dtr (dpow N \<alpha>) k \<omega>)"
+        by (intro states_pow_last[OF N]) simp
+    qed
+  next
+    case False
+    show ?thesis
+    proof
+      fix v assume "v \<in> tr_states (dtr (dpow n \<alpha>) k \<omega>)"
+      then obtain j s where p: "tr_pos (dtr (dpow n \<alpha>) k \<omega>) j s" "tr_seg (dtr (dpow n \<alpha>) k \<omega>) j s = Some v"
+        unfolding tr_states_def by blast
+      have jn: "enat j \<le> tr_len (dtr (dpow n \<alpha>) k \<omega>)" using p(1) by (simp add: tr_pos_def)
+      define m where "m = (LEAST m. enat j \<le> tr_len (dtr (dpow m \<alpha>) k \<omega>))"
+      have jm: "enat j \<le> tr_len (dtr (dpow m \<alpha>) k \<omega>)" unfolding m_def by (rule LeastI[of "\<lambda>m. enat j \<le> tr_len (dtr (dpow m \<alpha>) k \<omega>)" n, OF jn])
+      have mn: "m \<le> n" unfolding m_def by (rule Least_le[of "\<lambda>m. enat j \<le> tr_len (dtr (dpow m \<alpha>) k \<omega>)" n, OF jn])
+      have e1: "tr_seg (dtr (dpow n \<alpha>) k \<omega>) j = tr_seg (dtr (dpow m \<alpha>) k \<omega>) j"
+        and e2: "tr_dur (dtr (dpow n \<alpha>) k \<omega>) j = tr_dur (dtr (dpow m \<alpha>) k \<omega>) j"
+        using pow_prefix[OF mn jm] by blast+
+      have ex: "\<exists>m. enat j \<le> tr_len (dtr (dpow m \<alpha>) k \<omega>)" using jn by blast
+      have st: "dtr (dstar \<alpha>) k \<omega> = star_trace \<alpha> k \<omega>" by (simp add: dstar_rep)
+      have sg: "tr_seg (star_trace \<alpha> k \<omega>) j = tr_seg (dtr (dpow m \<alpha>) k \<omega>) j"
+        and du: "tr_dur (star_trace \<alpha> k \<omega>) j = tr_dur (dtr (dpow m \<alpha>) k \<omega>) j"
+        using ex False by (simp_all add: star_trace_def m_def)
+      have ln: "tr_len (star_trace \<alpha> k \<omega>) = (\<Squnion>m. tr_len (dtr (dpow m \<alpha>) k \<omega>))"
+        using False by (simp add: star_trace_def)
+      have "tr_pos (star_trace \<alpha> k \<omega>) j s"
+        using p(1) jn unfolding tr_pos_def ln du e2[symmetric] by (auto intro: SUP_upper2[of n _ _ ] order_trans)
+      moreover have "tr_seg (star_trace \<alpha> k \<omega>) j s = Some v" using p(2) sg e1 by simp
+      ultimately show "v \<in> tr_states (dtr (dstar \<alpha>) k \<omega>)"
+        unfolding st tr_states_def by blast
+    qed
+  qed
+  show "(\<Squnion>n. app_sdl (dfdia (dpow n \<alpha>) f) k \<omega>) \<le> app_sdl (dfdia (dstar \<alpha>) f) k \<omega>"
+  proof (rule SUP_least)
+    fix n :: nat
+    assume "n \<in> UNIV"
+    show "app_sdl (dfdia (dpow n \<alpha>) f) k \<omega> \<le> app_sdl (dfdia (dstar \<alpha>) f) k \<omega>"
+      unfolding dfdia_app by (rule SUP_subset_mono[OF sub]) simp
+  qed
+qed
 
 subsection \<open> Continuous evolution \<close>
 
@@ -615,9 +869,29 @@ text \<open> @{text "mon'"} without the condition on the sign of the bound: unde
 
 lemma dSDE_mon:
   assumes "vwb_lens x" "sde_open x H" "H k"
-    and "\<And>v. v \<in> closure {v. H (put\<^bsub>x\<^esub> k v)} \<Longrightarrow> app_sdl f (put\<^bsub>x\<^esub> k v) \<omega> \<le> l"
+    and f: "\<And>v. v \<in> closure {v. H (put\<^bsub>x\<^esub> k v)} \<Longrightarrow> app_sdl f (put\<^bsub>x\<^esub> k v) \<omega> \<le> l"
   shows "app_sdl (dfdia (dSDE x b \<sigma> H) f) k \<omega> \<le> l"
-  sorry
+  unfolding dfdia_app dSDE_def states_dflow[OF SDE_starts[OF assms(1)]]
+proof (rule SUP_least, safe)
+  fix t v
+  assume t: "0 \<le> t" "SHP_process (SDE x b \<sigma> H) k t \<omega> = Some v"
+  show "app_sdl f v \<omega> \<le> l"
+  proof (cases "sde_ok x b \<sigma> H k")
+    case True
+    have "sde_path x b \<sigma> H k t \<omega> \<in> closure {v. H (put\<^bsub>x\<^esub> k v)}"
+      using sde_ok_props[OF True] t(1) by (simp add: sde_sol_props_def)
+    then show ?thesis
+      using t(2) True f by (auto simp: SHP_process_SDE split: if_splits)
+  next
+    case False
+    have "get\<^bsub>x\<^esub> k \<in> closure {v. H (put\<^bsub>x\<^esub> k v)}"
+      using assms(1,3) by (intro closure_subset[THEN subsetD]) simp
+    then have "app_sdl f k \<omega> \<le> l"
+      using f[of "get\<^bsub>x\<^esub> k"] assms(1) by simp
+    then show ?thesis
+      using False t(2) by (auto simp: SHP_process_SDE split: if_splits)
+  qed
+qed
 
 text \<open> The differential rule after a prefix with a deterministic end state. The statement is
   that of @{thm [source] diff}; the premise on the prefix now also bounds the initial state
@@ -783,27 +1057,699 @@ text \<open> The projection is a homomorphism up to agreement, and the old diamo
   body that blocks must block at once, since otherwise the old loop ends where the new one is
   stuck (for example the body x := 1 followed by a failing test). \<close>
 
+lemma tr_start_0 [simp]: "tr_start \<tau> 0 = 0"
+  by (simp add: tr_start_def)
+
+lemma tr_start_Suc: "tr_start \<tau> (Suc j) = tr_start \<tau> j + tr_dur \<tau> j"
+  by (simp add: tr_start_def)
+
+lemma tr_start_nonneg: "\<forall>j. 0 \<le> tr_dur \<tau> j \<Longrightarrow> 0 \<le> tr_start \<tau> j"
+  unfolding tr_start_def by (intro sum_nonneg) simp
+
+lemma tr_start_mono: assumes "\<forall>j. 0 \<le> tr_dur \<tau> j" "i \<le> j" shows "tr_start \<tau> i \<le> tr_start \<tau> j"
+  using assms(2)
+proof (induction j rule: dec_induct)
+  case base
+  show ?case by simp
+next
+  case (step n)
+  have "tr_start \<tau> n \<le> tr_start \<tau> (Suc n)" using assms(1) by (simp add: tr_start_Suc add_increasing2)
+  with step.IH show ?case by simp
+qed
+
+lemma tr_total_ge:
+  assumes "wf_trace k \<tau>" "enat j \<le> tr_len \<tau>"
+  shows "tr_start \<tau> j + tr_dur \<tau> j \<le> tr_total \<tau>"
+  unfolding tr_total_def using assms(2) by (intro SUP_upper) simp
+
+lemma tr_total_nonneg:
+  assumes "wf_trace k \<tau>"
+  shows "0 \<le> tr_total \<tau>"
+proof -
+  have d: "\<forall>j. 0 \<le> tr_dur \<tau> j" using assms unfolding wf_trace_def by blast
+  have "0 \<le> tr_start \<tau> 0 + tr_dur \<tau> 0" using d by simp
+  also have "\<dots> \<le> tr_total \<tau>" by (rule tr_total_ge[OF assms]) (simp add: zero_enat_def[symmetric])
+  finally show ?thesis .
+qed
+
+lemma tr_total_fin:
+  assumes wf: "wf_trace k \<tau>" and n: "tr_len \<tau> = enat n"
+  shows "tr_total \<tau> = tr_start \<tau> n + tr_dur \<tau> n"
+proof (rule antisym)
+  have d: "\<forall>j. 0 \<le> tr_dur \<tau> j" using wf unfolding wf_trace_def by blast
+  show "tr_total \<tau> \<le> tr_start \<tau> n + tr_dur \<tau> n"
+    unfolding tr_total_def
+  proof (rule SUP_least)
+    fix j assume "j \<in> {j. enat j \<le> tr_len \<tau>}"
+    then have j: "j \<le> n" using n by simp
+    show "tr_start \<tau> j + tr_dur \<tau> j \<le> tr_start \<tau> n + tr_dur \<tau> n"
+    proof (cases "j = n")
+      case True
+      then show ?thesis by simp
+    next
+      case False
+      have "tr_start \<tau> j + tr_dur \<tau> j = tr_start \<tau> (Suc j)" by (simp add: tr_start_Suc)
+      also have "\<dots> \<le> tr_start \<tau> n" using tr_start_mono[OF d, of "Suc j" n] j False by simp
+      also have "\<dots> \<le> tr_start \<tau> n + tr_dur \<tau> n" using d by (simp add: add_increasing2)
+      finally show ?thesis .
+    qed
+  qed
+  show "tr_start \<tau> n + tr_dur \<tau> n \<le> tr_total \<tau>" by (rule tr_total_ge[OF wf]) (simp add: n)
+qed
+
+lemma dproj_rep: "dest_SHP (dproj \<alpha>) = (\<lambda>k \<omega>. proj_trace (dtr \<alpha> k \<omega>))"
+  unfolding dproj_def
+proof (rule mk_SHP_inverse, simp, rule wb_SHP_I)
+  fix k \<omega>
+  show "0 \<le> snd (proj_trace (dtr \<alpha> k \<omega>))"
+    by (simp add: proj_trace_def tr_total_nonneg[OF wf_dtr])
+qed
+
+lemma SHP_process_dproj: "SHP_process (dproj \<alpha>) k t \<omega> = fst (proj_trace (dtr \<alpha> k \<omega>)) t"
+  by (simp add: SHP_process.rep_eq dproj_rep)
+
+lemma SHP_time_dproj: "SHP_time (dproj \<alpha>) k \<omega> = tr_total (dtr \<alpha> k \<omega>)"
+  by (simp add: SHP_time.rep_eq dproj_rep proj_trace_def)
+
+text \<open> A trace of zero duration projects to its end state. \<close>
+
+lemma proj_zero:
+  assumes wf: "wf_trace k \<tau>" and z: "\<forall>j. tr_dur \<tau> j = 0"
+  shows "tr_total \<tau> = 0" "fst (proj_trace \<tau>) 0 = tr_fin \<tau>"
+proof -
+  have s0: "tr_start \<tau> j = 0" for j using z by (simp add: tr_start_def)
+  have ne: "{j. enat j \<le> tr_len \<tau>} \<noteq> {}" by (auto intro!: exI[of _ 0] simp: zero_enat_def[symmetric])
+  show "tr_total \<tau> = 0" using z s0 ne by (simp add: tr_total_def)
+  then show "fst (proj_trace \<tau>) 0 = tr_fin \<tau>" by (simp add: proj_trace_def zero_ereal_def)
+qed
+
 lemma dproj_discrete: "dagree (dproj (ddiscrete P)) (discrete_SHP P)"
-  sorry
+  unfolding dagree_def
+proof (intro allI conjI impI)
+  fix k \<omega>
+  have z: "\<forall>j. tr_dur (dtr (ddiscrete P) k \<omega>) j = 0" by (simp add: ddiscrete.rep_eq)
+  note pz = proj_zero[OF wf_dtr z]
+  show "SHP_time (dproj (ddiscrete P)) k \<omega> = SHP_time (discrete_SHP P) k \<omega>"
+    by (simp add: SHP_time_dproj pz(1))
+  fix t :: real
+  assume "0 \<le> t" "ereal t \<le> SHP_time (dproj (ddiscrete P)) k \<omega>"
+  then have "t = 0" by (simp add: SHP_time_dproj pz(1) zero_ereal_def)
+  then show "SHP_process (dproj (ddiscrete P)) k t \<omega> = SHP_process (discrete_SHP P) k t \<omega>"
+    by (simp add: SHP_process_dproj pz(2) fin_ddiscrete)
+qed
 
 lemma dproj_test: "dagree (dproj (dtest H)) (SHP_test H)"
-  sorry
+  unfolding dagree_def SHP_test_def
+proof (intro allI conjI impI)
+  fix k \<omega>
+  have z: "\<forall>j. tr_dur (dtr (dtest H) k \<omega>) j = 0" by (simp add: dtest.rep_eq)
+  note pz = proj_zero[OF wf_dtr z]
+  show "SHP_time (dproj (dtest H)) k \<omega> = SHP_time (discrete_SHP (\<lambda>x \<omega>. if H x then Some x else None)) k \<omega>"
+    by (simp add: SHP_time_dproj pz(1))
+  fix t :: real
+  assume "0 \<le> t" "ereal t \<le> SHP_time (dproj (dtest H)) k \<omega>"
+  then have "t = 0" by (simp add: SHP_time_dproj pz(1) zero_ereal_def)
+  then show "SHP_process (dproj (dtest H)) k t \<omega> = SHP_process (discrete_SHP (\<lambda>x \<omega>. if H x then Some x else None)) k t \<omega>"
+    by (simp add: SHP_process_dproj pz(2) fin_dtest)
+qed
 
 lemma dproj_dflow: "SHP_starts \<alpha> \<Longrightarrow> dagree (dproj (dflow \<alpha>)) \<alpha>"
-  sorry
+  unfolding dagree_def
+proof (intro allI conjI impI)
+  assume st: "SHP_starts \<alpha>"
+  fix k \<omega>
+  have p0: "SHP_process \<alpha> k 0 \<omega> = Some k" using st by (simp add: SHP_starts_def)
+  have tr: "dtr (dflow \<alpha>) k \<omega> = Trace (\<lambda>j s. if j = 0 then SHP_process \<alpha> k s \<omega> else None)
+              (\<lambda>j. if j = 0 then SHP_time \<alpha> k \<omega> else 0) 0
+              (if SHP_time \<alpha> k \<omega> = \<infinity> then None
+               else SHP_process \<alpha> k (real_of_ereal (SHP_time \<alpha> k \<omega>)) \<omega>)"
+    using p0 by (simp add: dflow.rep_eq flow_trace_def)
+  have tot: "tr_total (dtr (dflow \<alpha>) k \<omega>) = SHP_time \<alpha> k \<omega>"
+    by (subst tr_total_fin[OF wf_dtr[of k "dflow \<alpha>" \<omega>], of 0]) (simp_all add: tr zero_enat_def[symmetric])
+  show "SHP_time (dproj (dflow \<alpha>)) k \<omega> = SHP_time \<alpha> k \<omega>" by (simp add: SHP_time_dproj tot)
+  fix t :: real
+  assume t: "0 \<le> t" "ereal t \<le> SHP_time (dproj (dflow \<alpha>)) k \<omega>"
+  have tT: "ereal t \<le> SHP_time \<alpha> k \<omega>" using t(2) by (simp add: SHP_time_dproj tot)
+  show "SHP_process (dproj (dflow \<alpha>)) k t \<omega> = SHP_process \<alpha> k t \<omega>"
+  proof (cases "ereal t = SHP_time \<alpha> k \<omega>")
+    case True
+    then have Teq: "SHP_time \<alpha> k \<omega> = ereal t" by simp
+    have eqt: "ereal t = tr_total (dtr (dflow \<alpha>) k \<omega>)" using tot Teq by simp
+    have fin: "tr_fin (dtr (dflow \<alpha>) k \<omega>) = SHP_process \<alpha> k t \<omega>" by (simp add: tr Teq)
+    show ?thesis by (simp add: SHP_process_dproj proj_trace_def eqt[symmetric] fin)
+  next
+    case False
+    have la: "tr_last_at (dtr (dflow \<alpha>) k \<omega>) t j \<longleftrightarrow> j = 0" for j
+      using t(1) by (auto simp: tr tr_last_at_def zero_enat_def)
+    have the: "(THE j. tr_last_at (dtr (dflow \<alpha>) k \<omega>) t j) = 0" unfolding la by simp
+    have ne: "ereal t \<noteq> tr_total (dtr (dflow \<alpha>) k \<omega>)" using False tot by simp
+    have ex: "\<exists>j. tr_last_at (dtr (dflow \<alpha>) k \<omega>) t j" using la by blast
+    have sg: "tr_seg (dtr (dflow \<alpha>) k \<omega>) 0 s = SHP_process \<alpha> k s \<omega>" for s by (simp add: tr)
+    show ?thesis using ne ex by (simp add: SHP_process_dproj proj_trace_def the sg)
+  qed
+qed
+
+subsection \<open> Projection of sequential composition \<close>
+
+text \<open> If the first run ends in k' with last index n, the composite agrees with it up to index
+  n + 1 and then continues with the second run, shifted by n + 1 segments and by the total
+  duration T of the first run. \<close>
+
+lemma seq_trace_fields:
+  assumes "wf_trace k \<tau>" "tr_fin \<tau> = Some k'" "tr_len \<tau> = enat n"
+  shows "tr_seg (seq_trace \<tau> R) j = (if j \<le> n then tr_seg \<tau> j else tr_seg (R k') (j - Suc n))"
+    "tr_dur (seq_trace \<tau> R) j = (if j \<le> n then tr_dur \<tau> j else tr_dur (R k') (j - Suc n))"
+    "tr_len (seq_trace \<tau> R) = enat (Suc n) + tr_len (R k')"
+    "tr_fin (seq_trace \<tau> R) = tr_fin (R k')"
+proof -
+  from seq_trace_Some[OF assms(1,2), of R] obtain n' where n': "tr_len \<tau> = enat n'"
+    and eq: "seq_trace \<tau> R = Trace (\<lambda>j. if j \<le> n' then tr_seg \<tau> j else tr_seg (R k') (j - Suc n'))
+          (\<lambda>j. if j \<le> n' then tr_dur \<tau> j else tr_dur (R k') (j - Suc n'))
+          (enat (Suc n') + tr_len (R k')) (tr_fin (R k'))" by blast
+  have "n' = n" using n' assms(3) by simp
+  then show "tr_seg (seq_trace \<tau> R) j = (if j \<le> n then tr_seg \<tau> j else tr_seg (R k') (j - Suc n))"
+    "tr_dur (seq_trace \<tau> R) j = (if j \<le> n then tr_dur \<tau> j else tr_dur (R k') (j - Suc n))"
+    "tr_len (seq_trace \<tau> R) = enat (Suc n) + tr_len (R k')"
+    "tr_fin (seq_trace \<tau> R) = tr_fin (R k')" using eq by simp_all
+qed
+
+lemma seq_start_le:
+  assumes "wf_trace k \<tau>" "tr_fin \<tau> = Some k'" "tr_len \<tau> = enat n" "j \<le> Suc n"
+  shows "tr_start (seq_trace \<tau> R) j = tr_start \<tau> j"
+  unfolding tr_start_def using seq_trace_fields(2)[OF assms(1-3)] assms(4)
+  by (intro sum.cong) auto
+
+lemma seq_start_shift:
+  assumes "wf_trace k \<tau>" "tr_fin \<tau> = Some k'" "tr_len \<tau> = enat n"
+  shows "tr_start (seq_trace \<tau> R) (Suc n + i) = tr_total \<tau> + tr_start (R k') i"
+proof (induction i)
+  case 0
+  have "tr_start (seq_trace \<tau> R) (Suc n) = tr_start \<tau> (Suc n)" by (rule seq_start_le[OF assms]) simp
+  then show ?case by (simp add: tr_total_fin[OF assms(1,3)] tr_start_Suc)
+next
+  case (Suc i)
+  have "tr_start (seq_trace \<tau> R) (Suc n + Suc i) = tr_start (seq_trace \<tau> R) (Suc n + i) + tr_dur (seq_trace \<tau> R) (Suc n + i)"
+    by (simp add: tr_start_Suc)
+  also have "\<dots> = tr_total \<tau> + tr_start (R k') i + tr_dur (R k') i"
+    using Suc seq_trace_fields(2)[OF assms] by simp
+  also have "\<dots> = tr_total \<tau> + tr_start (R k') (Suc i)" by (simp add: tr_start_Suc add.assoc)
+  finally show ?case .
+qed
+
+lemma seq_start_shift2:
+  assumes "wf_trace k \<tau>" "tr_fin \<tau> = Some k'" "tr_len \<tau> = enat n"
+  shows "tr_start (seq_trace \<tau> R) (Suc (n + i)) = tr_total \<tau> + tr_start (R k') i"
+  using seq_start_shift[OF assms, of R i] by simp
+
+lemma seq_total:
+  assumes wf: "wf_trace k \<tau>" and fin: "tr_fin \<tau> = Some k'" and n: "tr_len \<tau> = enat n"
+    and wR: "\<And>k'. wf_trace k' (R k')"
+  shows "tr_total (seq_trace \<tau> R) = tr_total \<tau> + tr_total (R k')"
+proof -
+  have wf': "wf_trace k (seq_trace \<tau> R)" by (rule wf_seq_trace[OF wf wR])
+  have T0: "0 \<le> tr_total \<tau>" by (rule tr_total_nonneg[OF wf])
+  have T1: "0 \<le> tr_total (R k')" by (rule tr_total_nonneg[OF wR])
+  have pos: "enat (Suc n + i) \<le> tr_len (seq_trace \<tau> R) \<longleftrightarrow> enat i \<le> tr_len (R k')" for i
+    unfolding seq_trace_fields(3)[OF wf fin n] by (cases "tr_len (R k')") auto
+  have trm: "tr_start (seq_trace \<tau> R) (Suc n + i) + tr_dur (seq_trace \<tau> R) (Suc n + i) =
+      tr_total \<tau> + (tr_start (R k') i + tr_dur (R k') i)" for i
+    by (subst seq_start_shift[OF wf fin n]) (simp add: seq_trace_fields(2)[OF wf fin n] add.assoc)
+  show ?thesis
+  proof (rule antisym)
+    show "tr_total (seq_trace \<tau> R) \<le> tr_total \<tau> + tr_total (R k')"
+      unfolding tr_total_def[of "seq_trace \<tau> R"]
+    proof (rule SUP_least)
+      fix j assume "j \<in> {j. enat j \<le> tr_len (seq_trace \<tau> R)}"
+      then have j: "enat j \<le> tr_len (seq_trace \<tau> R)" by simp
+      show "tr_start (seq_trace \<tau> R) j + tr_dur (seq_trace \<tau> R) j \<le> tr_total \<tau> + tr_total (R k')"
+      proof (cases "j \<le> n")
+        case True
+        have "tr_start (seq_trace \<tau> R) j + tr_dur (seq_trace \<tau> R) j = tr_start \<tau> j + tr_dur \<tau> j"
+          using True seq_start_le[OF wf fin n, of j R] seq_trace_fields(2)[OF wf fin n] by simp
+        also have "\<dots> \<le> tr_total \<tau>" by (rule tr_total_ge[OF wf]) (simp add: n True)
+        also have "\<dots> \<le> tr_total \<tau> + tr_total (R k')" using T1 by (simp add: add_increasing2)
+        finally show ?thesis .
+      next
+        case False
+        then obtain i where i: "j = Suc n + i" by (metis Suc_le_eq le_Suc_ex nat_le_linear not_less_eq_eq)
+        have "enat i \<le> tr_len (R k')" using j i pos by simp
+        then have "tr_start (R k') i + tr_dur (R k') i \<le> tr_total (R k')" by (rule tr_total_ge[OF wR])
+        then show ?thesis unfolding i trm by (rule add_left_mono)
+      qed
+    qed
+    have ne: "{i. enat i \<le> tr_len (R k')} \<noteq> {}" by (auto intro!: exI[of _ 0] simp: zero_enat_def[symmetric])
+    have "tr_total \<tau> + tr_total (R k') = (\<Squnion>i\<in>{i. enat i \<le> tr_len (R k')}. tr_total \<tau> + (tr_start (R k') i + tr_dur (R k') i))"
+      unfolding tr_total_def[of "R k'"] by (rule SUP_ereal_add_right[symmetric]) (use ne T0 in auto)
+    also have "\<dots> \<le> tr_total (seq_trace \<tau> R)"
+    proof (rule SUP_least)
+      fix i assume "i \<in> {i. enat i \<le> tr_len (R k')}"
+      then have "enat (Suc n + i) \<le> tr_len (seq_trace \<tau> R)" using pos by simp
+      from tr_total_ge[OF wf' this] show "tr_total \<tau> + (tr_start (R k') i + tr_dur (R k') i) \<le> tr_total (seq_trace \<tau> R)"
+        unfolding trm .
+    qed
+    finally show "tr_total \<tau> + tr_total (R k') \<le> tr_total (seq_trace \<tau> R)" .
+  qed
+qed
+
+lemma ereal_add_le_iff_real: "0 \<le> x \<Longrightarrow> ereal r + x \<le> ereal t \<longleftrightarrow> x \<le> ereal (t - r)"
+  by (cases x) auto
+
+text \<open> Before the end of the first run the composite has the same last segments. \<close>
+
+lemma seq_last_at_lt:
+  assumes wf: "wf_trace k \<tau>" and fin: "tr_fin \<tau> = Some k'" and n: "tr_len \<tau> = enat n"
+    and wR: "\<And>k'. wf_trace k' (R k')" and t: "ereal t < tr_total \<tau>"
+  shows "tr_last_at (seq_trace \<tau> R) t = tr_last_at \<tau> t"
+proof -
+  have wf': "wf_trace k (seq_trace \<tau> R)" by (rule wf_seq_trace[OF wf wR])
+  have d': "\<forall>j. 0 \<le> tr_dur (seq_trace \<tau> R) j" using wf' unfolding wf_trace_def by blast
+  have T: "tr_start (seq_trace \<tau> R) (Suc n) = tr_total \<tau>"
+    using seq_start_le[OF wf fin n, of "Suc n" R] by (simp add: tr_total_fin[OF wf n] tr_start_Suc)
+  have big: "i \<le> n" if "tr_start (seq_trace \<tau> R) i \<le> ereal t" for i
+  proof (rule ccontr)
+    assume "\<not> i \<le> n"
+    then have "tr_start (seq_trace \<tau> R) (Suc n) \<le> tr_start (seq_trace \<tau> R) i"
+      by (intro tr_start_mono[OF d']) simp
+    then have "tr_total \<tau> \<le> ereal t" using T that by (metis order_trans)
+    with t show False by (simp add: not_le[symmetric])
+  qed
+  have lenle: "i \<le> n \<Longrightarrow> enat i \<le> tr_len (seq_trace \<tau> R)" for i
+    unfolding seq_trace_fields(3)[OF wf fin n] by (cases "tr_len (R k')") auto
+  have ss: "i \<le> n \<Longrightarrow> tr_start (seq_trace \<tau> R) i = tr_start \<tau> i" for i
+    by (rule seq_start_le[OF wf fin n]) simp
+  show ?thesis
+  proof (intro ext iffI)
+    fix j assume L: "tr_last_at (seq_trace \<tau> R) t j"
+    then have sj: "tr_start (seq_trace \<tau> R) j \<le> ereal t" unfolding tr_last_at_def by blast
+    have jn: "j \<le> n" by (rule big[OF sj])
+    have mx: "\<And>i. enat i \<le> tr_len (seq_trace \<tau> R) \<Longrightarrow> tr_start (seq_trace \<tau> R) i \<le> ereal t \<Longrightarrow> i \<le> j"
+      using L unfolding tr_last_at_def by blast
+    have "\<And>i. enat i \<le> tr_len \<tau> \<Longrightarrow> tr_start \<tau> i \<le> ereal t \<Longrightarrow> i \<le> j"
+    proof -
+      fix i assume a: "enat i \<le> tr_len \<tau>" and b: "tr_start \<tau> i \<le> ereal t"
+      have in': "i \<le> n" using a n by simp
+      show "i \<le> j" by (rule mx[OF lenle[OF in']]) (use b ss[OF in'] in simp)
+    qed
+    then show "tr_last_at \<tau> t j"
+      using jn sj ss[OF jn] unfolding tr_last_at_def by (simp add: n)
+  next
+    fix j assume L: "tr_last_at \<tau> t j"
+    then have jn: "j \<le> n" and sj: "tr_start \<tau> j \<le> ereal t" unfolding tr_last_at_def by (simp_all add: n)
+    have mx: "\<And>i. enat i \<le> tr_len \<tau> \<Longrightarrow> tr_start \<tau> i \<le> ereal t \<Longrightarrow> i \<le> j"
+      using L unfolding tr_last_at_def by blast
+    have "\<And>i. enat i \<le> tr_len (seq_trace \<tau> R) \<Longrightarrow> tr_start (seq_trace \<tau> R) i \<le> ereal t \<Longrightarrow> i \<le> j"
+    proof -
+      fix i assume a: "enat i \<le> tr_len (seq_trace \<tau> R)" and b: "tr_start (seq_trace \<tau> R) i \<le> ereal t"
+      have in': "i \<le> n" by (rule big[OF b])
+      show "i \<le> j" by (rule mx) (use in' n b ss[OF in'] in simp_all)
+    qed
+    then show "tr_last_at (seq_trace \<tau> R) t j"
+      using jn sj ss[OF jn] lenle[OF jn] unfolding tr_last_at_def by simp
+  qed
+qed
+
+text \<open> From the end of the first run on, the last segments of the composite are those of the
+  second run, shifted. \<close>
+
+lemma seq_last_at_ge:
+  assumes wf: "wf_trace k \<tau>" and fin: "tr_fin \<tau> = Some k'" and n: "tr_len \<tau> = enat n"
+    and wR: "\<And>k'. wf_trace k' (R k')" and T: "tr_total \<tau> = ereal r" and rt: "r \<le> t"
+  shows "tr_last_at (seq_trace \<tau> R) t j \<longleftrightarrow> (\<exists>i. j = Suc n + i \<and> tr_last_at (R k') (t - r) i)"
+proof -
+  have wf': "wf_trace k (seq_trace \<tau> R)" by (rule wf_seq_trace[OF wf wR])
+  have dR: "\<forall>j. 0 \<le> tr_dur (R k') j" using wR[of k'] unfolding wf_trace_def by blast
+  have pos: "enat (Suc n + i) \<le> tr_len (seq_trace \<tau> R) \<longleftrightarrow> enat i \<le> tr_len (R k')" for i
+    unfolding seq_trace_fields(3)[OF wf fin n] by (cases "tr_len (R k')") auto
+  have st: "tr_start (seq_trace \<tau> R) (Suc n + i) \<le> ereal t \<longleftrightarrow> tr_start (R k') i \<le> ereal (t - r)" for i
+    by (subst seq_start_shift[OF wf fin n]) (simp add: T ereal_add_le_iff_real tr_start_nonneg[OF dR])
+  have sn: "enat (Suc n) \<le> tr_len (seq_trace \<tau> R)" using pos[of 0] by (simp add: zero_enat_def[symmetric])
+  have sns: "tr_start (seq_trace \<tau> R) (Suc n) \<le> ereal t"
+  proof -
+    have "tr_start (seq_trace \<tau> R) (Suc n) = tr_total \<tau>"
+      using seq_start_le[OF wf fin n, of "Suc n" R] by (simp add: tr_total_fin[OF wf n] tr_start_Suc)
+    then show ?thesis using T rt by simp
+  qed
+  show ?thesis
+  proof
+    assume L: "tr_last_at (seq_trace \<tau> R) t j"
+    have mx: "\<And>i. enat i \<le> tr_len (seq_trace \<tau> R) \<Longrightarrow> tr_start (seq_trace \<tau> R) i \<le> ereal t \<Longrightarrow> i \<le> j"
+      using L unfolding tr_last_at_def by blast
+    have "Suc n \<le> j" by (rule mx[OF sn sns])
+    then obtain i where i: "j = Suc n + i" by (auto dest: le_Suc_ex)
+    have "tr_last_at (R k') (t - r) i"
+      unfolding tr_last_at_def
+    proof (intro conjI allI impI)
+      show "enat i \<le> tr_len (R k')" using L i pos unfolding tr_last_at_def by blast
+      show "tr_start (R k') i \<le> ereal (t - r)" using L i st unfolding tr_last_at_def by blast
+      fix i' assume a: "enat i' \<le> tr_len (R k')" and b: "tr_start (R k') i' \<le> ereal (t - r)"
+      have "Suc n + i' \<le> j" by (rule mx) (use a b pos st in simp_all)
+      then show "i' \<le> i" using i by simp
+    qed
+    then show "\<exists>i. j = Suc n + i \<and> tr_last_at (R k') (t - r) i" using i by blast
+  next
+    assume "\<exists>i. j = Suc n + i \<and> tr_last_at (R k') (t - r) i"
+    then obtain i where i: "j = Suc n + i" and L: "tr_last_at (R k') (t - r) i" by blast
+    have mx: "\<And>i'. enat i' \<le> tr_len (R k') \<Longrightarrow> tr_start (R k') i' \<le> ereal (t - r) \<Longrightarrow> i' \<le> i"
+      using L unfolding tr_last_at_def by blast
+    show "tr_last_at (seq_trace \<tau> R) t j"
+      unfolding tr_last_at_def
+    proof (intro conjI allI impI)
+      show "enat j \<le> tr_len (seq_trace \<tau> R)" using L i pos unfolding tr_last_at_def by blast
+      show "tr_start (seq_trace \<tau> R) j \<le> ereal t" using L i st unfolding tr_last_at_def by blast
+      fix i' assume a: "enat i' \<le> tr_len (seq_trace \<tau> R)" and b: "tr_start (seq_trace \<tau> R) i' \<le> ereal t"
+      show "i' \<le> j"
+      proof (cases "i' \<le> n")
+        case True
+        then show ?thesis using i by simp
+      next
+        case False
+        then obtain i'' where i'': "i' = Suc n + i''" by (metis Suc_le_eq le_Suc_ex nat_le_linear not_less_eq_eq)
+        have "i'' \<le> i" by (rule mx) (use a b pos st i'' in simp_all)
+        then show ?thesis using i i'' by simp
+      qed
+    qed
+  qed
+qed
+
+lemma proj_none:
+  assumes "ereal t \<noteq> tr_total \<tau>" "\<not> Ex (tr_last_at \<tau> t)"
+  shows "fst (proj_trace \<tau>) t = None"
+  using assms unfolding proj_trace_def fst_conv
+  by (simp only: if_not_P[of "ereal t = tr_total \<tau>"] if_not_P[of "Ex (tr_last_at \<tau> t)"] if_False)
+
+lemma proj_seq_lt:
+  assumes wf: "wf_trace k \<tau>" and fin: "tr_fin \<tau> = Some k'" and n: "tr_len \<tau> = enat n"
+    and wR: "\<And>k'. wf_trace k' (R k')" and t: "0 \<le> t" "ereal t < tr_total \<tau>"
+  shows "fst (proj_trace (seq_trace \<tau> R)) t = fst (proj_trace \<tau>) t"
+proof -
+  have la: "tr_last_at (seq_trace \<tau> R) t = tr_last_at \<tau> t" by (rule seq_last_at_lt[OF assms(1-4) t(2)])
+  have tot: "tr_total \<tau> \<le> tr_total (seq_trace \<tau> R)"
+    by (simp add: seq_total[OF wf fin n wR] add_increasing2 tr_total_nonneg[OF wR])
+  have ne1: "ereal t \<noteq> tr_total \<tau>" using t(2) by simp
+  have ne2: "ereal t \<noteq> tr_total (seq_trace \<tau> R)" using t(2) tot by (metis leD)
+  show ?thesis
+  proof (cases "\<exists>j. tr_last_at \<tau> t j")
+    case True
+    then obtain j where L: "tr_last_at \<tau> t j" by blast
+    have jn: "j \<le> n" using L unfolding tr_last_at_def by (simp add: n)
+    have ss: "tr_start (seq_trace \<tau> R) j = tr_start \<tau> j" by (rule seq_start_le[OF wf fin n]) (rule le_SucI[OF jn])
+    have uniq: "tr_last_at \<tau> t i \<Longrightarrow> i = j" for i
+      using L unfolding tr_last_at_def by (meson antisym)
+    have the: "The (tr_last_at \<tau> t) = j" by (rule the_equality[of "tr_last_at \<tau> t" j, OF L uniq])
+    show ?thesis
+      using ne1 ne2 True L jn la ss seq_trace_fields(1)[OF wf fin n]
+      by (simp add: proj_trace_def the)
+  next
+    case False
+    then have nex: "\<not> Ex (tr_last_at \<tau> t)" by blast
+    have nex': "\<not> Ex (tr_last_at (seq_trace \<tau> R) t)" using nex la by simp
+    have "fst (proj_trace \<tau>) t = None" "fst (proj_trace (seq_trace \<tau> R)) t = None"
+      using ne1 ne2 nex nex' unfolding proj_trace_def fst_conv
+      by (simp_all only: if_not_P[of "ereal t = tr_total \<tau>"] if_not_P[of "Ex (tr_last_at \<tau> t)"]
+          if_not_P[of "ereal t = tr_total (seq_trace \<tau> R)"] if_not_P[of "Ex (tr_last_at (seq_trace \<tau> R) t)"] if_False)
+    then show ?thesis by simp
+  qed
+qed
+
+lemma proj_seq_ge:
+  assumes wf: "wf_trace k \<tau>" and fin: "tr_fin \<tau> = Some k'" and n: "tr_len \<tau> = enat n"
+    and wR: "\<And>k'. wf_trace k' (R k')" and T: "tr_total \<tau> = ereal r" and rt: "r \<le> t"
+  shows "fst (proj_trace (seq_trace \<tau> R)) t = fst (proj_trace (R k')) (t - r)"
+proof -
+  have dR: "\<forall>j. 0 \<le> tr_dur (R k') j" using wR[of k'] unfolding wf_trace_def by blast
+  have tt: "tr_total (seq_trace \<tau> R) = ereal r + tr_total (R k')"
+    by (simp add: seq_total[OF wf fin n wR] T)
+  have eqiff: "ereal t = tr_total (seq_trace \<tau> R) \<longleftrightarrow> ereal (t - r) = tr_total (R k')"
+  proof (cases "tr_total (R k')")
+    case (real a)
+    then show ?thesis using tt by auto
+  next
+    case PInf
+    then show ?thesis using tt by simp
+  next
+    case MInf
+    then show ?thesis using tr_total_nonneg[OF wR[of k']] by simp
+  qed
+  have la: "\<And>j. tr_last_at (seq_trace \<tau> R) t j \<longleftrightarrow> (\<exists>i. j = Suc n + i \<and> tr_last_at (R k') (t - r) i)"
+    by (rule seq_last_at_ge[OF assms])
+  show ?thesis
+  proof (cases "ereal (t - r) = tr_total (R k')")
+    case True
+    then show ?thesis using eqiff seq_trace_fields(4)[OF wf fin n] by (simp add: proj_trace_def)
+  next
+    case False note nf = this
+    then have ne: "ereal t \<noteq> tr_total (seq_trace \<tau> R)" using eqiff by simp
+    show ?thesis
+    proof (cases "\<exists>i. tr_last_at (R k') (t - r) i")
+      case True
+      then obtain i where L: "tr_last_at (R k') (t - r) i" by blast
+      have Lj: "tr_last_at (seq_trace \<tau> R) t (Suc n + i)" using la L by blast
+      have uniq: "tr_last_at (R k') (t - r) i' \<Longrightarrow> i' = i" for i'
+        using L unfolding tr_last_at_def by (meson antisym)
+      have uniq2: "tr_last_at (seq_trace \<tau> R) t j \<Longrightarrow> j = Suc n + i" for j
+        using la uniq by blast
+      have the1: "The (tr_last_at (seq_trace \<tau> R) t) = Suc n + i"
+        by (rule the_equality[of "tr_last_at (seq_trace \<tau> R) t" "Suc n + i", OF Lj uniq2])
+      have the2: "The (tr_last_at (R k') (t - r)) = i"
+        by (rule the_equality[of "tr_last_at (R k') (t - r)" i, OF L uniq])
+      have sti: "tr_start (R k') i \<le> ereal (t - r)" using L unfolding tr_last_at_def by blast
+      obtain a where a: "tr_start (R k') i = ereal a" using sti tr_start_nonneg[OF dR, of i]
+        by (cases "tr_start (R k') i") auto
+      have e1: "fst (proj_trace (seq_trace \<tau> R)) t =
+          tr_seg (seq_trace \<tau> R) (Suc n + i) (t - real_of_ereal (tr_start (seq_trace \<tau> R) (Suc n + i)))"
+      proof -
+        have exj: "Ex (tr_last_at (seq_trace \<tau> R) t)" using Lj by (rule exI)
+        have "\<not> (ereal t = tr_total (seq_trace \<tau> R))" using ne by simp
+        then show ?thesis unfolding proj_trace_def fst_conv
+          by (simp only: if_not_P if_P[OF exj] the1 if_False)
+      qed
+      have e2: "fst (proj_trace (R k')) (t - r) = tr_seg (R k') i (t - r - real_of_ereal (tr_start (R k') i))"
+      proof -
+        have exj: "Ex (tr_last_at (R k') (t - r))" using L by (rule exI)
+        have "\<not> (ereal (t - r) = tr_total (R k'))" using nf by simp
+        then show ?thesis unfolding proj_trace_def fst_conv
+          by (simp only: if_not_P if_P[OF exj] the2 if_False)
+      qed
+      have e3: "tr_start (seq_trace \<tau> R) (Suc n + i) = ereal (r + a)"
+        by (subst seq_start_shift[OF wf fin n]) (simp add: T a)
+      have e4: "\<And>s. tr_seg (seq_trace \<tau> R) (Suc n + i) s = tr_seg (R k') i s"
+        by (simp add: seq_trace_fields(1)[OF wf fin n] del: add_Suc)
+      show ?thesis unfolding e1 e2 e3 e4 by (simp add: a algebra_simps)
+    next
+      case False
+      then have "\<not> Ex (tr_last_at (seq_trace \<tau> R) t)" using la by blast
+      moreover have "\<not> Ex (tr_last_at (R k') (t - r))" using False by blast
+      ultimately show ?thesis using nf ne by (simp add: proj_none)
+    qed
+  qed
+qed
+
+lemma ereal_PInf_add_nonneg: "0 \<le> x \<Longrightarrow> (\<infinity> :: ereal) + x = \<infinity>"
+  by (cases x) auto
+
+text \<open> The projection of a composition, in the form of the definition of the composition of
+  the time-only semantics. \<close>
+
+lemma proj_seq_trace:
+  assumes wf: "wf_trace k \<tau>" and wR: "\<And>k'. wf_trace k' (R k')"
+  shows "tr_total (seq_trace \<tau> R) = tr_total \<tau> +
+      (case fst (proj_trace \<tau>) (real_of_ereal (tr_total \<tau>)) of None \<Rightarrow> 0 | Some k' \<Rightarrow> tr_total (R k'))"
+    "\<And>t. 0 \<le> t \<Longrightarrow> ereal t \<le> tr_total (seq_trace \<tau> R) \<Longrightarrow>
+      fst (proj_trace (seq_trace \<tau> R)) t =
+      (if ereal t < tr_total \<tau> then fst (proj_trace \<tau>) t
+       else case fst (proj_trace \<tau>) (real_of_ereal (tr_total \<tau>)) of None \<Rightarrow> None
+            | Some k' \<Rightarrow> fst (proj_trace (R k')) (t - real_of_ereal (tr_total \<tau>)))"
+proof -
+  have T0: "0 \<le> tr_total \<tau>" by (rule tr_total_nonneg[OF wf])
+  have x0: "0 \<le> (case fst (proj_trace \<tau>) s of None \<Rightarrow> (0 :: ereal) | Some k' \<Rightarrow> tr_total (R k'))" for s
+    by (cases "fst (proj_trace \<tau>) s") (auto simp: tr_total_nonneg[OF wR])
+  show "tr_total (seq_trace \<tau> R) = tr_total \<tau> +
+      (case fst (proj_trace \<tau>) (real_of_ereal (tr_total \<tau>)) of None \<Rightarrow> 0 | Some k' \<Rightarrow> tr_total (R k'))"
+  proof (cases "tr_fin \<tau>")
+    case None
+    then have s: "seq_trace \<tau> R = \<tau>" by (simp add: seq_trace_def)
+    show ?thesis
+    proof (cases "tr_total \<tau>")
+      case (real r)
+      then show ?thesis using None s by (simp add: proj_trace_def)
+    next
+      case PInf
+      then show ?thesis using s ereal_PInf_add_nonneg[OF x0] by simp
+    next
+      case MInf
+      then show ?thesis using T0 by simp
+    qed
+  next
+    case (Some k')
+    from wf have "\<exists>n. tr_len \<tau> = enat n" using Some unfolding wf_trace_def by blast
+    then obtain n where n: "tr_len \<tau> = enat n" by blast
+    show ?thesis
+    proof (cases "tr_total \<tau>")
+      case (real r)
+      then show ?thesis using seq_total[OF wf Some n wR] Some by (simp add: proj_trace_def)
+    next
+      case PInf
+      then show ?thesis using seq_total[OF wf Some n wR] ereal_PInf_add_nonneg[OF x0] by simp
+    next
+      case MInf
+      then show ?thesis using T0 by simp
+    qed
+  qed
+  fix t :: real
+  assume t: "0 \<le> t" "ereal t \<le> tr_total (seq_trace \<tau> R)"
+  show "fst (proj_trace (seq_trace \<tau> R)) t =
+      (if ereal t < tr_total \<tau> then fst (proj_trace \<tau>) t
+       else case fst (proj_trace \<tau>) (real_of_ereal (tr_total \<tau>)) of None \<Rightarrow> None
+            | Some k' \<Rightarrow> fst (proj_trace (R k')) (t - real_of_ereal (tr_total \<tau>)))"
+  proof (cases "tr_fin \<tau>")
+    case None
+    then have s: "seq_trace \<tau> R = \<tau>" by (simp add: seq_trace_def)
+    show ?thesis
+    proof (cases "ereal t < tr_total \<tau>")
+      case True
+      then show ?thesis using s by simp
+    next
+      case False
+      then have "ereal t = tr_total \<tau>" using t s by simp
+      then show ?thesis using False s None by (cases "tr_total \<tau>") (simp_all add: proj_trace_def)
+    qed
+  next
+    case (Some k')
+    from wf have "\<exists>n. tr_len \<tau> = enat n" using Some unfolding wf_trace_def by blast
+    then obtain n where n: "tr_len \<tau> = enat n" by blast
+    show ?thesis
+    proof (cases "ereal t < tr_total \<tau>")
+      case True
+      then show ?thesis using proj_seq_lt[OF wf Some n wR t(1)] by simp
+    next
+      case False
+      show ?thesis
+      proof (cases "tr_total \<tau>")
+        case (real r)
+        have rt: "r \<le> t" using False real by simp
+        have "fst (proj_trace \<tau>) r = Some k'" using Some real by (simp add: proj_trace_def)
+        then show ?thesis using False real proj_seq_ge[OF wf Some n wR real rt] by simp
+      next
+        case PInf
+        then show ?thesis using False by simp
+      next
+        case MInf
+        then show ?thesis using T0 by simp
+      qed
+    qed
+  qed
+qed
 
 lemma dproj_seq: "dagree (dproj (\<alpha> ;\<^sub>D \<beta>)) (dproj \<alpha> ; dproj \<beta>)"
-  sorry
+  unfolding dagree_def
+proof (intro allI conjI impI)
+  fix k \<omega>
+  have comp: "dtr (\<alpha> ;\<^sub>D \<beta>) k \<omega> = seq_trace (dtr \<alpha> k \<omega>) (\<lambda>k'. dtr \<beta> k' \<omega>)" by (simp add: dseq.rep_eq)
+  note P = proj_seq_trace[OF wf_dtr[of k \<alpha> \<omega>] wf_dtr[of _ \<beta> \<omega>]]
+  show "SHP_time (dproj (\<alpha> ;\<^sub>D \<beta>)) k \<omega> = SHP_time (dproj \<alpha> ; dproj \<beta>) k \<omega>"
+    by (simp add: SHP_time_seq SHP_time_dproj SHP_process_dproj comp P(1) cong: option.case_cong)
+  fix t :: real
+  assume t: "0 \<le> t" "ereal t \<le> SHP_time (dproj (\<alpha> ;\<^sub>D \<beta>)) k \<omega>"
+  then show "SHP_process (dproj (\<alpha> ;\<^sub>D \<beta>)) k t \<omega> = SHP_process (dproj \<alpha> ; dproj \<beta>) k t \<omega>"
+    by (simp add: SHP_process_seq SHP_time_dproj SHP_process_dproj comp P(2) cong: option.case_cong)
+qed
 
 lemma dproj_cond: "dproj (dcond b \<alpha> \<beta>) = SHP_cond b (dproj \<alpha>) (dproj \<beta>)"
-  sorry
+  by (rule dest_SHP_inject[THEN iffD1]) (auto simp: fun_eq_iff dproj_rep SHP_cond.rep_eq dcond.rep_eq)
+
+text \<open> Hand-over for the proof of the next lemma (not yet done). Proved building blocks:
+  @{thm [source] dproj_seq}, @{thm [source] proj_seq_trace}, @{thm [source] dfdia_star_SUP}
+  and the prefix facts @{thm [source] pow_prefix} and @{thm [source] states_pow_last}.
+  Plan: (1) the left-nested powers of dproj of the body agree with the right-nested
+  @{const SHP_pow} (needs SHP_agree_seq, SHP_seq_assoc and SHP_pow_snoc of SHP_Fresh_Star,
+  which this theory does not import); (2) if some power is last (dlast), the loop is that power
+  and later powers add no time and no state, so loop_last holds exactly at its end time;
+  (3) otherwise the loop is the limit trace and its projection at time t is that of the least
+  power whose total duration exceeds t, with value undefined at the limit time. \<close>
 
 lemma dproj_star:
   "(\<And>k \<omega>. tr_fin (dtr \<alpha> k \<omega>) = None \<Longrightarrow> tr_total (dtr \<alpha> k \<omega>) = 0 \<Longrightarrow> dblocks \<alpha> k \<omega>) \<Longrightarrow>
    dagree (dproj (dstar \<alpha>)) (SHP_star (dproj \<alpha>))"
   sorry
 
+text \<open> A state of the projection is a state of the trace. \<close>
+
+lemma proj_states:
+  assumes wf: "wf_trace k \<tau>" and t: "0 \<le> t" "ereal t \<le> tr_total \<tau>"
+    and v: "fst (proj_trace \<tau>) t = Some v"
+  shows "v \<in> tr_states \<tau>"
+proof (cases "ereal t = tr_total \<tau>")
+  case True
+  then show ?thesis using v wf_trace_fin[OF wf] by (simp add: proj_trace_def)
+next
+  case False
+  have d: "\<forall>j. 0 \<le> tr_dur \<tau> j" using wf unfolding wf_trace_def by blast
+  have ex: "\<exists>j. tr_last_at \<tau> t j" using v False by (auto simp: proj_trace_def)
+  then obtain j where L: "tr_last_at \<tau> t j" by blast
+  have uniq: "tr_last_at \<tau> t i \<Longrightarrow> i = j" for i
+    using L unfolding tr_last_at_def by (meson antisym)
+  have the: "The (tr_last_at \<tau> t) = j" by (rule the_equality[of "tr_last_at \<tau> t" j, OF L uniq])
+  have sg: "tr_seg \<tau> j (t - real_of_ereal (tr_start \<tau> j)) = Some v"
+    using v False the ex by (simp add: proj_trace_def)
+  have jl: "enat j \<le> tr_len \<tau>" and sj: "tr_start \<tau> j \<le> ereal t" using L unfolding tr_last_at_def by blast+
+  obtain a where a: "tr_start \<tau> j = ereal a"
+    using sj tr_start_nonneg[OF d, of j] by (cases "tr_start \<tau> j") auto
+  have a_le: "a \<le> t" using sj a by simp
+  have bound: "ereal t \<le> tr_start \<tau> j + tr_dur \<tau> j"
+  proof (cases "enat (Suc j) \<le> tr_len \<tau>")
+    case True
+    have "\<not> tr_start \<tau> (Suc j) \<le> ereal t"
+      using L True unfolding tr_last_at_def by (meson Suc_n_not_le_n)
+    then show ?thesis by (simp add: tr_start_Suc)
+  next
+    case False
+    obtain m where m: "tr_len \<tau> = enat m" using jl False by (cases "tr_len \<tau>") auto
+    then have "j = m" using jl False by (simp add: Suc_ile_eq)
+    then have "tr_total \<tau> = tr_start \<tau> j + tr_dur \<tau> j" using tr_total_fin[OF wf m] by simp
+    then show ?thesis using t(2) by simp
+  qed
+  have "ereal (t - a) \<le> tr_dur \<tau> j"
+  proof (cases "tr_dur \<tau> j")
+    case (real r)
+    then have "t \<le> a + r" using bound a by simp
+    then show ?thesis using real by simp
+  next
+    case PInf
+    then show ?thesis by simp
+  next
+    case MInf
+    then show ?thesis using d[rule_format, of j] by simp
+  qed
+  then have "tr_pos \<tau> j (t - a)" using jl a_le unfolding tr_pos_def by simp
+  moreover have "tr_seg \<tau> j (t - a) = Some v" using sg a by simp
+  ultimately show ?thesis unfolding tr_states_def by blast
+qed
+
 lemma dproj_le: "0 \<le> f \<Longrightarrow> SdL_fdia (dproj \<alpha>) f \<le> dfdia \<alpha> f"
-  sorry
+proof (rule SdL_leqI)
+  fix k \<omega>
+  assume f0: "0 \<le> f"
+  define A where "A = {(case fst (dest_SHP (dproj \<alpha>) k \<omega>) t of Some v \<Rightarrow> app_sdl f v \<omega> | None \<Rightarrow> 0)
+                 | t. 0 \<le> t \<and> ereal t \<le> snd (dest_SHP (dproj \<alpha>) k \<omega>)}"
+  have old: "app_sdl (SdL_fdia (dproj \<alpha>) f) k \<omega> = \<Squnion>A" unfolding A_def by (rule fdia_app)
+  have kin: "k \<in> tr_states (dtr \<alpha> k \<omega>)" by (rule wf_trace_start[OF wf_dtr])
+  have fk: "0 \<le> app_sdl f k \<omega>" using sdl_le_app[OF f0] by (simp add: zero_sdl.rep_eq)
+  show "app_sdl (SdL_fdia (dproj \<alpha>) f) k \<omega> \<le> app_sdl (dfdia \<alpha> f) k \<omega>"
+    unfolding old dfdia_app
+  proof (rule Sup_least)
+    fix x assume "x \<in> A"
+    then obtain t where t: "0 \<le> t" "ereal t \<le> tr_total (dtr \<alpha> k \<omega>)"
+      and x: "x = (case fst (proj_trace (dtr \<alpha> k \<omega>)) t of Some v \<Rightarrow> app_sdl f v \<omega> | None \<Rightarrow> 0)"
+      by (auto simp: A_def dproj_rep proj_trace_def)
+    show "x \<le> (\<Squnion>v \<in> tr_states (dtr \<alpha> k \<omega>). app_sdl f v \<omega>)"
+    proof (cases "fst (proj_trace (dtr \<alpha> k \<omega>)) t")
+      case None
+      then show ?thesis using x fk by (auto intro: SUP_upper2[OF kin])
+    next
+      case (Some v)
+      then show ?thesis using x proj_states[OF wf_dtr t Some] by (auto intro: SUP_upper)
+    qed
+  qed
+qed
 
 end
