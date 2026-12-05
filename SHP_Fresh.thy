@@ -1,5 +1,5 @@
 theory SHP_Fresh
-  imports SdL_SDE_sem
+  imports SdL_SDE_sem "Ito_Integral.Shift_Strong_Markov" "Ito_Integral.Ito_Param_Flow"
 begin
 
 section \<open> Fresh randomness: programs over state and remaining outcome (prototype) \<close>
@@ -425,13 +425,87 @@ text \<open> The trivial outcome space, for the measurability layer at the fresh
 lemma sdl_space_unit: "sdl_space (count_space (UNIV :: unit set))"
   unfolding sdl_space_def by (rule prob_spaceI) simp
 
+subsection \<open> Toward SDEs that are measurable in the start state \<close>
+
+text \<open> PLAN.md, steps 5b.3 and 6F.5. A parametric flow
+  (@{thm [source] relative_brownian_motion.ito_lsde_param_flow_exists_natural}) with the start
+  state as parameter needs the coefficients of the slices to be measurable in the state. These
+  are the extra hypotheses: the update is jointly measurable, the coefficients and the domain
+  are measurable, and the distance to the complement of a slice is jointly measurable (this
+  makes the compact exhaustion of the slices measurable in the state). \<close>
+
+definition sde_meas :: "'s measure \<Rightarrow> (real \<Longrightarrow> 's) \<Rightarrow> ('s \<Rightarrow> real) \<Rightarrow> ('s \<Rightarrow> real) \<Rightarrow> ('s \<Rightarrow> bool) \<Rightarrow> bool" where
+"sde_meas S x b \<sigma> H \<longleftrightarrow> (\<lambda>(k, v). put\<^bsub>x\<^esub> k v) \<in> S \<Otimes>\<^sub>M borel \<rightarrow>\<^sub>M S \<and>
+   b \<in> borel_measurable S \<and> \<sigma> \<in> borel_measurable S \<and> {k \<in> space S. H k} \<in> sets S \<and>
+   (\<lambda>(k, v). infdist v (- {u. H (put\<^bsub>x\<^esub> k u)})) \<in> borel_measurable (S \<Otimes>\<^sub>M borel)"
+
+lemma (in sdl_brownian) sde_param_coeffs:
+  assumes co: "sde_coeffs x b \<sigma> H" and op: "sde_open x H" and m: "sde_meas S x b \<sigma> H"
+  shows "ito_lsde_param_coeffs S (\<lambda>k. {v. H (put\<^bsub>x\<^esub> k v)}) (\<lambda>k v. b (put\<^bsub>x\<^esub> k v)) (\<lambda>k v. \<sigma> (put\<^bsub>x\<^esub> k v))"
+proof -
+  have putm: "(\<lambda>(k, v). put\<^bsub>x\<^esub> k v) \<in> S \<Otimes>\<^sub>M borel \<rightarrow>\<^sub>M S" and bm: "b \<in> borel_measurable S"
+    and sm: "\<sigma> \<in> borel_measurable S" and Hm: "{k \<in> space S. H k} \<in> sets S"
+    and dm: "(\<lambda>(k, v). infdist v (- {u. H (put\<^bsub>x\<^esub> k u)})) \<in> borel_measurable (S \<Otimes>\<^sub>M borel)"
+    using m unfolding sde_meas_def by blast+
+  have graph: "{(k, v). k \<in> space S \<and> v \<in> {u. H (put\<^bsub>x\<^esub> k u)}} \<in> sets (S \<Otimes>\<^sub>M borel)"
+  proof -
+    have "(\<lambda>(k, v). put\<^bsub>x\<^esub> k v) -` {k \<in> space S. H k} \<inter> space (S \<Otimes>\<^sub>M borel) \<in> sets (S \<Otimes>\<^sub>M borel)"
+      by (rule measurable_sets[OF putm Hm])
+    moreover have "(\<lambda>(k, v). put\<^bsub>x\<^esub> k v) -` {k \<in> space S. H k} \<inter> space (S \<Otimes>\<^sub>M borel) =
+        {(k, v). k \<in> space S \<and> v \<in> {u. H (put\<^bsub>x\<^esub> k u)}}"
+      using measurable_space[OF putm] by (auto simp: space_pair_measure)
+    ultimately show ?thesis by simp
+  qed
+  have bm': "(\<lambda>(k, v). b (put\<^bsub>x\<^esub> k v)) \<in> borel_measurable (S \<Otimes>\<^sub>M borel)"
+    using measurable_compose[OF putm bm] by (simp add: case_prod_beta')
+  have sm': "(\<lambda>(k, v). \<sigma> (put\<^bsub>x\<^esub> k v)) \<in> borel_measurable (S \<Otimes>\<^sub>M borel)"
+    using measurable_compose[OF putm sm] by (simp add: case_prod_beta')
+  show ?thesis
+    unfolding ito_lsde_param_coeffs_def
+  proof (intro conjI ballI)
+    fix k assume "k \<in> space S"
+    show "open {v. H (put\<^bsub>x\<^esub> k v)}" using op unfolding sde_open_def by blast
+    show "ito_lsde_coeffs {v. H (put\<^bsub>x\<^esub> k v)} (\<lambda>v. b (put\<^bsub>x\<^esub> k v)) (\<lambda>v. \<sigma> (put\<^bsub>x\<^esub> k v))"
+      by (rule sde_coeffs_ito_lsde[OF co])
+  next
+    show "{(k, v). k \<in> space S \<and> v \<in> {u. H (put\<^bsub>x\<^esub> k u)}} \<in> sets (S \<Otimes>\<^sub>M borel)" by (rule graph)
+    show "(\<lambda>(k, v). infdist v (- {u. H (put\<^bsub>x\<^esub> k u)})) \<in> borel_measurable (S \<Otimes>\<^sub>M borel)" by (rule dm)
+    show "(\<lambda>(k, v). b (put\<^bsub>x\<^esub> k v)) \<in> borel_measurable
+        (restrict_space (S \<Otimes>\<^sub>M borel) {(k, v). k \<in> space S \<and> v \<in> {u. H (put\<^bsub>x\<^esub> k u)}})"
+      by (rule measurable_restrict_space1[OF bm'])
+    show "(\<lambda>(k, v). \<sigma> (put\<^bsub>x\<^esub> k v)) \<in> borel_measurable
+        (restrict_space (S \<Otimes>\<^sub>M borel) {(k, v). k \<in> space S \<and> v \<in> {u. H (put\<^bsub>x\<^esub> k u)}})"
+      by (rule measurable_restrict_space1[OF sm'])
+  qed
+qed
+
+
+text \<open> Hence the slices of an admissible SDE have a parametric flow driven by the natural
+  filtration of @{term W}, jointly measurable in the start state. Each member is only
+  indistinguishable from a flow, so it cannot replace @{text sde_slice_flow} in the pointwise
+  semantics without a regularisation (PLAN.md, 6F.3). \<close>
+
+lemma (in sdl_brownian) sde_param_flow_exists:
+  assumes "sde_coeffs x b \<sigma> H" "sde_open x H" "sde_meas S x b \<sigma> H"
+  obtains \<Phi> \<zeta> where "ito_lsde_param_flow S (\<lambda>k. {v. H (put\<^bsub>x\<^esub> k v)}) (\<lambda>k v. b (put\<^bsub>x\<^esub> k v))
+      (\<lambda>k v. \<sigma> (put\<^bsub>x\<^esub> k v)) \<Phi> \<zeta>"
+    and "\<And>k v t. k \<in> space S \<Longrightarrow> H (put\<^bsub>x\<^esub> k v) \<Longrightarrow>
+      (\<lambda>w. \<Phi> k v t w) \<in> borel_measurable (ito_augment M (real_natural_filtration M (process W)) (max 0 t))"
+    and "\<And>k v. k \<in> space S \<Longrightarrow> H (put\<^bsub>x\<^esub> k v) \<Longrightarrow>
+      ito_stopping_time M (ito_augment M (real_natural_filtration M (process W))) (\<zeta> k v)"
+  using ito_lsde_param_flow_exists_natural[OF sde_param_coeffs[OF assms]] by auto
+
 subsection \<open> The probabilistic setting \<close>
 
 text \<open> The Brownian setting extended by the outcome shifts. The assumptions are the
   simple Markov property of the shift: @{term W} seen through @{term "\<theta> s"} is the
   increment process after @{term s}; @{term "\<theta> s"} preserves @{term M} and is independent
   of @{term "F s"}; the current draw is uniform, unaffected by time shifts and
-  independent of the rest of the stream. They hold in the canonical model (Wiener
+  independent of the rest of the stream. The last assumption is a right-continuity of the
+  shift: the events are generated by real functions that are right-continuous along every
+  orbit of the shift (on Wiener space, the path evaluations and the draws). With it, the
+  simple Markov property of the shift gives the strong one
+  (@{thm [source] ito_strong_markov.shift_strong_markov}). They hold in the canonical model (Wiener
   measure times the uniform stream, with the natural filtration of the path). \<close>
 
 locale sdl_fresh = sdl_brownian W F S + fresh_outcome \<theta> \<delta> U
@@ -452,6 +526,9 @@ locale sdl_fresh = sdl_brownian W F S + fresh_outcome \<theta> \<delta> U
     and U_\<theta>: "U (\<theta> t \<omega>) = U \<omega>"
     and U_indep: "prob_space.indep_set M (sets (vimage_algebra (space M) U borel))
         (sets (vimage_algebra (space M) \<delta> M))"
+    and \<theta>_generated: "\<exists>\<F> :: ('a \<Rightarrow> real) set. (\<forall>f\<in>\<F>. f \<in> borel_measurable M) \<and>
+        sets M \<subseteq> sigma_sets (space M) {f -` V \<inter> space M | f V. f \<in> \<F> \<and> V \<in> sets borel} \<and>
+        (\<forall>f\<in>\<F>. \<forall>\<omega>\<in>space M. \<forall>t\<ge>0. continuous (at_right t) (\<lambda>s. f (\<theta> s \<omega>)))"
 begin
 
 text \<open> The fresh SDE: the SDE of @{text SdL_SDE_sem}, run under the remaining outcome,
@@ -1576,24 +1653,277 @@ text \<open> Iteration. With the previous end point of @{const SHP_star} (the le
   where its body blocks (entry 21), @{text fresh_end_star} in @{text SHP_Fresh_Star} proves the
   fresh end of a loop whose body is fresh, jointly measurable, and blocks by state. \<close>
 
+text \<open> The shift is independent of the augmented past as well: null sets are independent
+  of everything. \<close>
+
+lemma \<theta>_indep_augment:
+  assumes s: "0 \<le> s"
+  shows "prob_space.indep_set M (sets (ito_augment M F s)) (sets (vimage_algebra (space M) (\<theta> s) M))"
+proof -
+  have FM: "sets (F s) \<subseteq> sets M" using subalgebra_F[of s] by (simp add: subalgebra_def)
+  have st: "Int_stable (sets (F s))" by (rule sets.Int_stable)
+  have V: "sigma_algebra (space M) (sets (vimage_algebra (space M) (\<theta> s) M))"
+    using sets.sigma_algebra_axioms[of "vimage_algebra (space M) (\<theta> s) M"] by simp
+  show ?thesis
+    using prob_space.indep_set_null_augment[OF sdl_prob_space \<theta>_indep_past[OF s] FM st V] by (simp add: sets_ito_augment)
+qed
+
+subsubsection \<open> The exit time of the SDE as a fresh end \<close>
+
 text \<open> The strong Markov property of the shift, at the exit time of the SDE from
-  @{term k}. This is where @{text Ito_Strong_Markov} enters. \<close>
+  @{term k}. The past is the sigma-algebra of the exit time in the augmented filtration.
+  The update @{term "put\<^bsub>x\<^esub> k"} must be measurable into the state space, so that the
+  trajectory is measurable at all (SOUNDNESS.md, entry 23). \<close>
 
 lemma fresh_end_SDE:
-  assumes "sde_ok x b \<sigma> H k"
+  assumes ok: "sde_ok x b \<sigma> H k" and put: "put\<^bsub>x\<^esub> k \<in> borel \<rightarrow>\<^sub>M S"
   shows "\<exists>P. fresh_end P (SDE_fresh x b \<sigma> H) k"
-  sorry \<comment> \<open> Sketch. The end outcome is measurable by @{thm \<theta>_measurable}. P is the stopping sigma-algebra @{term "ito_pre_sigma M F' \<tau>"} of the
-  exit time @{term "\<tau> = sde_exit x b \<sigma> H k"} in the augmented filtration F' (an
-  @{const ito_stopping_time}, Ito_Exit_Time). Path and exit are adapted, so the trajectory
-  up to the exit is P-measurable. The end outcome is @{term "\<theta> (\<tau> \<omega>) \<omega>"}. Its independence
-  of P with law M on the event that the run ends follows from the simple Markov property
-  (@{thm \<theta>_indep_past}, @{thm \<theta>_preserving}) by approximating @{term \<tau>} from above by dyadic
-  stopping times, exactly as in @{text strong_markov_indep}; or from
-  @{text restart_indep_stopping_past} once M is generated by W and the draw stream
-  (canonical model), since then the remaining outcome is a measurable function of the
-  restarted increments and the draws. To run the SDE after a prefix
-  (@{thm [source] fresh_end_seq}), it must also be jointly measurable:
-  @{thm [source] fresh_meas_clocked} reduces this to @{const shp_measurable} of the SDE. \<close>
+proof -
+  let ?\<alpha> = "SDE_fresh x b \<sigma> H"
+  let ?F = "ito_augment M F"
+  define Y where "Y = sde_path x b \<sigma> H k"
+  define \<tau> where "\<tau> = sde_exit x b \<sigma> H k"
+  have vwb: "vwb_lens x" using ok by (simp add: sde_ok_def)
+  have props: "sde_sol_props {v. H (put\<^bsub>x\<^esub> k v)} (\<lambda>v. b (put\<^bsub>x\<^esub> k v)) (\<lambda>v. \<sigma> (put\<^bsub>x\<^esub> k v))
+           (get\<^bsub>x\<^esub> k) Y \<tau>" unfolding Y_def \<tau>_def by (rule sde_ok_props[OF ok])
+  have st: "ito_stopping_time M ?F \<tau>" and pr: "progressive_process M ?F 0 Y"
+    and pos: "\<And>w. 0 < \<tau> w" and cont: "\<And>w. continuous_on {t. 0 \<le> t \<and> ennreal t < \<tau> w} (\<lambda>t. Y t w)"
+    using props unfolding sde_sol_props_def by blast+
+  interpret A: relative_brownian_motion W ?F by (rule relative_brownian_motion_ito_augment)
+  interpret SM: ito_strong_markov W ?F \<tau>
+    by (intro ito_strong_markov.intro A.relative_brownian_motion_axioms ito_strong_markov_axioms.intro
+        A.ito_stopping_time_optional[OF st])
+  obtain \<F> :: "('a \<Rightarrow> real) set" where FF: "(\<forall>f\<in>\<F>. f \<in> borel_measurable M) \<and>
+        sets M \<subseteq> sigma_sets (space M) {f -` V \<inter> space M | f V. f \<in> \<F> \<and> V \<in> sets borel} \<and>
+        (\<forall>f\<in>\<F>. \<forall>\<omega>\<in>space M. \<forall>t\<ge>0. continuous (at_right t) (\<lambda>s. f (\<theta> s \<omega>)))"
+    using \<theta>_generated by (elim exE)
+  have Fm: "\<And>f. f \<in> \<F> \<Longrightarrow> f \<in> borel_measurable M"
+    and gen: "sets M \<subseteq> sigma_sets (space M) {f -` V \<inter> space M | f V. f \<in> \<F> \<and> V \<in> sets borel}"
+    and rc: "\<And>f w t. f \<in> \<F> \<Longrightarrow> w \<in> space M \<Longrightarrow> 0 \<le> t \<Longrightarrow> continuous (at_right t) (\<lambda>s. f (\<theta> s w))"
+    using FF by simp_all
+  define P where "P = ito_pre_sigma M ?F \<tau>"
+  text \<open> The run, pathwise. \<close>
+  have time: "SHP_time ?\<alpha> (k, \<omega>) () = enn2ereal (\<tau> \<omega>)" for \<omega>
+    using ok by (simp add: SDE_fresh_def SHP_time_SDE \<tau>_def)
+  have proc: "SHP_process ?\<alpha> (k, \<omega>) t () =
+      (if sde_reach Y \<tau> t \<omega> then Some (put\<^bsub>x\<^esub> k (Y t \<omega>), \<theta> t \<omega>) else None)" for \<omega> t
+    using ok by (simp add: SDE_fresh_def SHP_process_clocked SHP_process_SDE Y_def \<tau>_def)
+  have r2e: "real_of_ereal (enn2ereal z) = enn2real z" for z by (rule real_of_ereal_enn2ereal)
+  have ends_eq: "ends ?\<alpha> k \<omega> \<longleftrightarrow> \<tau> \<omega> \<noteq> top \<and> sde_reach Y \<tau> (enn2real (\<tau> \<omega>)) \<omega>" for \<omega>
+    by (simp add: ends_def time proc r2e)
+  have end_state_eq: "end_state ?\<alpha> k \<omega> = put\<^bsub>x\<^esub> k (Y (enn2real (\<tau> \<omega>)) \<omega>)"
+    and end_outcome_eq: "end_outcome ?\<alpha> k \<omega> = \<theta> (enn2real (\<tau> \<omega>)) \<omega>"
+    if "ends ?\<alpha> k \<omega>" for \<omega>
+    using that by (simp_all add: ends_eq end_state_def end_outcome_def time proc r2e)
+  text \<open> Reaching the exit time, read off the path stopped at time t. \<close>
+  define Z where "Z s \<omega> = Y (ito_stop \<tau> s \<omega>) \<omega>" for s \<omega>
+  define LL where "LL t \<omega> \<longleftrightarrow> (\<forall>n. \<exists>m. \<forall>q\<in>\<rat>. ito_stop \<tau> t \<omega> - 1 / real (Suc m) < q \<and>
+      q < ito_stop \<tau> t \<omega> \<and> 0 \<le> q \<longrightarrow> \<bar>Z (max 0 (min q t)) \<omega> - Z t \<omega>\<bar> \<le> 1 / real (Suc n))" for t \<omega>
+  have stop_eq: "ito_stop \<tau> t \<omega> = enn2real (\<tau> \<omega>)" if "0 \<le> t" "\<tau> \<omega> \<le> ennreal t" for t \<omega>
+    using that by (simp add: ito_stop_def min_absorb2)
+  have stop_le: "ito_stop \<tau> s \<omega> = s" if "0 \<le> s" "ennreal s \<le> \<tau> \<omega>" for s \<omega>
+    using that by (simp add: ito_stop_def min_absorb1)
+  have fin: "\<tau> \<omega> = ennreal (enn2real (\<tau> \<omega>))" if "\<tau> \<omega> \<le> ennreal t" for t \<omega>
+    using that by (metis ennreal_enn2real ennreal_less_top le_less_trans not_le top.not_eq_extremum)
+  have reach_exit: "sde_reach Y \<tau> (enn2real (\<tau> \<omega>)) \<omega> \<longleftrightarrow>
+      ((\<lambda>s. Y s \<omega>) \<longlongrightarrow> Y (enn2real (\<tau> \<omega>)) \<omega>) (at_left (enn2real (\<tau> \<omega>)))"
+    if "\<tau> \<omega> \<noteq> top" for \<omega>
+    using that by (auto simp: sde_reach_def less_le)
+  have LL_eq: "((\<lambda>s. Y s \<omega>) \<longlongrightarrow> Y (enn2real (\<tau> \<omega>)) \<omega>) (at_left (enn2real (\<tau> \<omega>))) \<longleftrightarrow> LL t \<omega>"
+    if t: "0 \<le> t" and le: "\<tau> \<omega> \<le> ennreal t" for t \<omega>
+  proof -
+    define T where "T = enn2real (\<tau> \<omega>)"
+    have \<tau>T: "\<tau> \<omega> = ennreal T" unfolding T_def by (rule fin[OF le])
+    have T0: "0 \<le> T" unfolding T_def by simp
+    have zp: "0 < T" using pos[of \<omega>] \<tau>T by (simp add: ennreal_less_zero_iff)
+    have Tt: "T \<le> t" using le \<tau>T t by (simp add: ennreal_le_iff)
+    define Yw where "Yw r = Z (max 0 (min r t)) \<omega>" for r
+    have Yw_eq: "Yw r = Y r \<omega>" if "0 \<le> r" "r \<le> T" for r
+      using that Tt \<tau>T by (simp add: Yw_def Z_def stop_le ennreal_leI)
+    have c: "continuous_on {0..<T} Yw"
+    proof -
+      have "{s. 0 \<le> s \<and> ennreal s < \<tau> \<omega>} = {0..<T}" using \<tau>T T0 by (auto simp: ennreal_less_iff)
+      then have "continuous_on {0..<T} (\<lambda>s. Y s \<omega>)" using cont[of \<omega>] by simp
+      then show ?thesis by (rule continuous_on_cong[THEN iffD1, rotated 2]) (auto simp: Yw_eq)
+    qed
+    note lr = left_limit_rat[OF zp c, of Yw]
+    have YwT: "Yw T = Y T \<omega>" using Yw_eq[OF T0 order_refl] .
+    have Zt: "Z t \<omega> = Y T \<omega>" unfolding Z_def using stop_eq[OF t le] T_def by simp
+    have st_t: "ito_stop \<tau> t \<omega> = T" using stop_eq[OF t le] T_def by simp
+    have ev: "eventually (\<lambda>s. Yw s = Y s \<omega>) (at_left T)"
+      unfolding eventually_at_left_field using zp by (intro exI[of _ 0]) (auto simp: Yw_eq)
+    have cong: "(Yw \<longlongrightarrow> Yw T) (at_left T) \<longleftrightarrow> ((\<lambda>s. Y s \<omega>) \<longlongrightarrow> Y T \<omega>) (at_left T)"
+      unfolding YwT by (rule tendsto_cong[OF ev])
+    have ZT: "Z (max 0 (min T t)) \<omega> = Y T \<omega>" using YwT by (simp add: Yw_def)
+    then show ?thesis
+      using lr cong by (simp add: LL_def st_t Zt YwT ZT T_def[symmetric] Yw_def)
+  qed
+  text \<open> Measurability at time t. \<close>
+  have adZ: "adapted ?F Z borel"
+    unfolding Z_def by (rule A.progressive_ito_stop_adapted[OF st pr])
+  have Z_meas: "(\<lambda>\<omega>. Z s \<omega>) \<in> borel_measurable (?F t)" if "0 \<le> s" "s \<le> t" for s t
+  proof -
+    have "(\<lambda>\<omega>. Z s \<omega>) \<in> borel_measurable (?F s)" by (rule adaptedD[OF adZ that(1)])
+    moreover have "subalgebra (?F t) (?F s)"
+      using A.sets_F_mono[OF that(2)] by (simp add: subalgebra_def)
+    ultimately show ?thesis by (rule measurable_from_subalg[rotated])
+  qed
+  have LL_meas: "Measurable.pred (?F t) (LL t)" if t: "0 \<le> t" for t
+  proof -
+    have [measurable]: "(\<lambda>\<omega>. ito_stop \<tau> t \<omega>) \<in> borel_measurable (?F t)"
+      by (rule A.ito_stop_measurable[OF st t])
+    have [measurable]: "(\<lambda>\<omega>. Z (max 0 (min q t)) \<omega>) \<in> borel_measurable (?F t)" for q
+      by (rule Z_meas) (use t in auto)
+    have [measurable]: "(\<lambda>\<omega>. Z t \<omega>) \<in> borel_measurable (?F t)" by (rule Z_meas[OF t order_refl])
+    have Pq: "Measurable.pred (?F t) (\<lambda>\<omega>. \<forall>q\<in>\<rat>. ito_stop \<tau> t \<omega> - 1 / real (Suc m) < q \<and>
+      q < ito_stop \<tau> t \<omega> \<and> 0 \<le> q \<longrightarrow> \<bar>Z (max 0 (min q t)) \<omega> - Z t \<omega>\<bar> \<le> 1 / real (Suc n))" for n m
+      by (rule measurable_pred_countable(1)[OF countable_rat]) measurable
+    show ?thesis unfolding LL_def by (intro pred_intros_countable Pq)
+  qed
+  text \<open> Measurability on the whole space. \<close>
+  have \<tau>m [measurable]: "\<tau> \<in> borel_measurable M"
+    using sde_exit_measurable[OF ok] by (simp add: \<tau>_def)
+  have pathm: "(\<lambda>(t, \<omega>). Y (max 0 t) \<omega>) \<in> borel_measurable ((borel :: real measure) \<Otimes>\<^sub>M M)"
+    using sde_path_measurable[OF ok] by (simp add: Y_def)
+  have Yexit [measurable]: "(\<lambda>\<omega>. Y (enn2real (\<tau> \<omega>)) \<omega>) \<in> borel_measurable M"
+  proof -
+    have "(\<lambda>\<omega>. (enn2real (\<tau> \<omega>), \<omega>)) \<in> M \<rightarrow>\<^sub>M (borel :: real measure) \<Otimes>\<^sub>M M" by measurable
+    from measurable_compose[OF this pathm] show ?thesis by simp
+  qed
+  have reach_pred: "Measurable.pred ((borel :: real measure) \<Otimes>\<^sub>M M) (\<lambda>p. sde_reach Y \<tau> (fst p) (snd p))"
+    using sde_reach_measurable[OF ok] unfolding pred_def Y_def \<tau>_def by simp
+  have ends_M [measurable]: "Measurable.pred M (\<lambda>\<omega>. ends ?\<alpha> k \<omega>)"
+  proof -
+    have "(\<lambda>\<omega>. (enn2real (\<tau> \<omega>), \<omega>)) \<in> M \<rightarrow>\<^sub>M (borel :: real measure) \<Otimes>\<^sub>M M" by measurable
+    from measurable_compose[OF this reach_pred]
+    have "Measurable.pred M (\<lambda>\<omega>. sde_reach Y \<tau> (enn2real (\<tau> \<omega>)) \<omega>)" by simp
+    then show ?thesis unfolding ends_eq by measurable
+  qed
+  have putm [measurable]: "put\<^bsub>x\<^esub> k \<in> borel \<rightarrow>\<^sub>M S" by (rule put)
+  text \<open> The clauses of @{const fresh_end}. \<close>
+  have subP: "subalgebra M P" unfolding P_def by (rule A.subalgebra_ito_pre_sigma[OF st])
+  have endsP: "Measurable.pred P (\<lambda>\<omega>. ends ?\<alpha> k \<omega>)"
+    unfolding P_def
+  proof (rule A.ito_pre_sigma_measurableI[OF st ends_M])
+    fix t :: real assume t: "0 \<le> t"
+    show "\<exists>g \<in> ?F t \<rightarrow>\<^sub>M count_space UNIV. \<forall>\<omega>\<in>space M. \<tau> \<omega> \<le> ennreal t \<longrightarrow> ends ?\<alpha> k \<omega> = g \<omega>"
+    proof (intro bexI[of _ "LL t"] ballI impI)
+      fix \<omega> assume "\<omega> \<in> space M" "\<tau> \<omega> \<le> ennreal t"
+      moreover have "\<tau> \<omega> \<noteq> top" using calculation(2) by (metis ennreal_less_top le_less_trans less_irrefl)
+      ultimately show "ends ?\<alpha> k \<omega> = LL t \<omega>"
+        using LL_eq[OF t] reach_exit by (simp add: ends_eq)
+    qed (rule LL_meas[OF t])
+  qed
+  have endsP_set: "{\<omega> \<in> space M. ends ?\<alpha> k \<omega>} \<in> sets P"
+    using endsP subP unfolding pred_def by (simp add: subalgebra_def P_def)
+  have timeP: "(\<lambda>\<omega>. SHP_time ?\<alpha> (k, \<omega>) ()) \<in> borel_measurable P"
+  proof -
+    have "\<tau> \<in> borel_measurable P" unfolding P_def by (rule A.measurable_ito_pre_sigma[OF st])
+    then show ?thesis unfolding time by measurable
+  qed
+  have endP: "(\<lambda>\<omega>. if ends ?\<alpha> k \<omega> then Some (end_state ?\<alpha> k \<omega>) else None) \<in> P \<rightarrow>\<^sub>M option_measure S"
+  proof -
+    have eq: "(\<lambda>\<omega>. if ends ?\<alpha> k \<omega> then Some (end_state ?\<alpha> k \<omega>) else None) =
+        (\<lambda>\<omega>. if ends ?\<alpha> k \<omega> then Some (put\<^bsub>x\<^esub> k (Y (enn2real (\<tau> \<omega>)) \<omega>)) else None)"
+      by (auto simp: end_state_eq)
+    show ?thesis unfolding eq P_def
+    proof (rule A.ito_pre_sigma_measurableI[OF st])
+      show "(\<lambda>\<omega>. if ends ?\<alpha> k \<omega> then Some (put\<^bsub>x\<^esub> k (Y (enn2real (\<tau> \<omega>)) \<omega>)) else None) \<in> M \<rightarrow>\<^sub>M option_measure S"
+        by measurable
+      fix t :: real assume t: "0 \<le> t"
+      have [measurable]: "Measurable.pred (?F t) (LL t)" by (rule LL_meas[OF t])
+      have [measurable]: "(\<lambda>\<omega>. Z t \<omega>) \<in> borel_measurable (?F t)" by (rule Z_meas[OF t order_refl])
+      show "\<exists>g \<in> ?F t \<rightarrow>\<^sub>M option_measure S. \<forall>\<omega>\<in>space M. \<tau> \<omega> \<le> ennreal t \<longrightarrow>
+          (if ends ?\<alpha> k \<omega> then Some (put\<^bsub>x\<^esub> k (Y (enn2real (\<tau> \<omega>)) \<omega>)) else None) = g \<omega>"
+      proof (intro bexI[of _ "\<lambda>\<omega>. if LL t \<omega> then Some (put\<^bsub>x\<^esub> k (Z t \<omega>)) else None"] ballI impI)
+        fix \<omega> assume "\<omega> \<in> space M" "\<tau> \<omega> \<le> ennreal t"
+        moreover have "\<tau> \<omega> \<noteq> top" using calculation(2) by (metis ennreal_less_top le_less_trans less_irrefl)
+        ultimately show "(if ends ?\<alpha> k \<omega> then Some (put\<^bsub>x\<^esub> k (Y (enn2real (\<tau> \<omega>)) \<omega>)) else None) =
+            (if LL t \<omega> then Some (put\<^bsub>x\<^esub> k (Z t \<omega>)) else None)"
+          using LL_eq[OF t] reach_exit stop_eq[OF t] by (simp add: ends_eq Z_def)
+      qed measurable
+    qed
+  qed
+  have trajP: "(\<lambda>\<omega>. if ereal t0 \<le> SHP_time ?\<alpha> (k, \<omega>) () then map_option fst (SHP_process ?\<alpha> (k, \<omega>) t0 ())
+             else None) \<in> P \<rightarrow>\<^sub>M option_measure S" for t0
+  proof -
+    have reach_le: "ereal t0 \<le> enn2ereal (\<tau> \<omega>)" if "sde_reach Y \<tau> t0 \<omega>" for \<omega>
+      using that by (auto simp: sde_reach_def ereal_le_enn2ereal less_imp_le)
+    have eq: "(\<lambda>\<omega>. if ereal t0 \<le> SHP_time ?\<alpha> (k, \<omega>) () then map_option fst (SHP_process ?\<alpha> (k, \<omega>) t0 ())
+             else None) = (\<lambda>\<omega>. SHP_process (SDE x b \<sigma> H) k t0 \<omega>)"
+      using reach_le ok by (auto simp: time proc fun_eq_iff SHP_process_SDE Y_def \<tau>_def)
+    show ?thesis unfolding eq P_def
+    proof (rule A.ito_pre_sigma_measurableI[OF st])
+      show "(\<lambda>\<omega>. SHP_process (SDE x b \<sigma> H) k t0 \<omega>) \<in> M \<rightarrow>\<^sub>M option_measure S"
+        using measurable_compose[OF _ SDE_process_measurable[OF vwb put], of "\<lambda>\<omega>. (t0, \<omega>)" M] by simp
+      fix t :: real assume t: "0 \<le> t"
+      have [measurable]: "Measurable.pred (?F t) (LL t)" by (rule LL_meas[OF t])
+      have [measurable]: "(\<lambda>\<omega>. Z (max 0 (min t0 t)) \<omega>) \<in> borel_measurable (?F t)" by (rule Z_meas) (use t in auto)
+      have [measurable]: "(\<lambda>\<omega>. ito_stop \<tau> t \<omega>) \<in> borel_measurable (?F t)" by (rule A.ito_stop_measurable[OF st t])
+      define g where "g \<omega> = (if 0 \<le> t0 \<and> t0 \<le> t \<and> (t0 < ito_stop \<tau> t \<omega> \<or> (t0 = ito_stop \<tau> t \<omega> \<and> LL t \<omega>))
+          then Some (put\<^bsub>x\<^esub> k (Z (max 0 (min t0 t)) \<omega>)) else None)" for \<omega>
+      show "\<exists>g \<in> ?F t \<rightarrow>\<^sub>M option_measure S. \<forall>\<omega>\<in>space M. \<tau> \<omega> \<le> ennreal t \<longrightarrow> SHP_process (SDE x b \<sigma> H) k t0 \<omega> = g \<omega>"
+      proof (intro bexI[of _ g] ballI impI)
+        fix \<omega> assume w: "\<omega> \<in> space M" and le: "\<tau> \<omega> \<le> ennreal t"
+        define T where "T = enn2real (\<tau> \<omega>)"
+        have \<tau>T: "\<tau> \<omega> = ennreal T" unfolding T_def by (rule fin[OF le])
+        have T0: "0 \<le> T" unfolding T_def by simp
+        have Tt: "T \<le> t" using le \<tau>T t by (simp add: ennreal_le_iff)
+        have st_t: "ito_stop \<tau> t \<omega> = T" using stop_eq[OF t le] T_def by simp
+        have ntop: "\<tau> \<omega> \<noteq> top" using \<tau>T by simp
+        have reach: "sde_reach Y \<tau> t0 \<omega> \<longleftrightarrow> 0 \<le> t0 \<and> (t0 < T \<or> (t0 = T \<and> LL t \<omega>))"
+        proof (cases "0 \<le> t0 \<and> t0 = T")
+          case True
+          then show ?thesis using LL_eq[OF t le] reach_exit[OF ntop] T_def by simp
+        next
+          case False
+          then show ?thesis using \<tau>T T0 by (auto simp: sde_reach_def ennreal_less_iff)
+        qed
+        have val: "Z (max 0 (min t0 t)) \<omega> = Y t0 \<omega>" if "0 \<le> t0" "t0 \<le> T"
+          using that Tt \<tau>T by (simp add: Z_def stop_le ennreal_leI min_absorb1 max_absorb2)
+        show "SHP_process (SDE x b \<sigma> H) k t0 \<omega> = g \<omega>"
+          using ok reach val Tt by (auto simp: SHP_process_SDE g_def st_t Y_def[symmetric] \<tau>_def[symmetric])
+      qed (unfold g_def, measurable)
+    qed
+  qed
+  have outcome_sp: "end_outcome ?\<alpha> k \<omega> \<in> space M" if "\<omega> \<in> space M" "ends ?\<alpha> k \<omega>" for \<omega>
+    using measurable_space[OF \<theta>_measurable, of "(enn2real (\<tau> \<omega>), \<omega>)"] that
+    by (simp add: end_outcome_eq space_pair_measure)
+  have th_meas [measurable]: "(\<lambda>\<omega>. \<theta> (enn2real (\<tau> \<omega>)) \<omega>) \<in> M \<rightarrow>\<^sub>M M"
+  proof -
+    have "(\<lambda>\<omega>. (enn2real (\<tau> \<omega>), \<omega>)) \<in> M \<rightarrow>\<^sub>M (borel :: real measure) \<Otimes>\<^sub>M M" by measurable
+    from measurable_compose[OF this \<theta>_measurable] show ?thesis by simp
+  qed
+  have outcome_eq: "{\<omega> \<in> space M. ends ?\<alpha> k \<omega> \<and> end_outcome ?\<alpha> k \<omega> \<in> B} =
+      {\<omega> \<in> space M. ends ?\<alpha> k \<omega>} \<inter> {\<omega> \<in> space M. \<theta> (enn2real (\<tau> \<omega>)) \<omega> \<in> B}" for B
+    by (auto simp: end_outcome_eq)
+  have outcome_sets: "{\<omega> \<in> space M. ends ?\<alpha> k \<omega> \<and> end_outcome ?\<alpha> k \<omega> \<in> B} \<in> sets M" if B: "B \<in> sets M" for B
+  proof -
+    have "{\<omega> \<in> space M. \<theta> (enn2real (\<tau> \<omega>)) \<omega> \<in> B} \<in> sets M"
+      using measurable_sets[OF th_meas B] by (simp add: vimage_def Int_def conj_commute)
+    then show ?thesis unfolding outcome_eq using ends_M by (intro sets.Int) (auto simp: pred_def)
+  qed
+  have indep: "measure M (A \<inter> {\<omega> \<in> space M. ends ?\<alpha> k \<omega> \<and> end_outcome ?\<alpha> k \<omega> \<in> B})
+      = measure M (A \<inter> {\<omega> \<in> space M. ends ?\<alpha> k \<omega>}) * measure M B"
+    if A: "A \<in> sets P" and B: "B \<in> sets M" for A B
+  proof -
+    let ?A' = "A \<inter> {\<omega> \<in> space M. ends ?\<alpha> k \<omega>}"
+    have A'P: "?A' \<in> sets P" using A endsP_set by blast
+    have A'plus: "?A' \<in> sets (ito_pre_sigma_plus M ?F \<tau>)"
+      using A'P A.sets_ito_pre_sigma_subset_plus[OF st] unfolding P_def by blast
+    have A'fin: "?A' \<subseteq> SM.fin"
+      by (auto simp: ends_eq top.not_eq_extremum)
+    have "measure M (?A' \<inter> {w \<in> space M. \<theta> (enn2real (\<tau> w)) w \<in> B}) = measure M ?A' * measure M B"
+      by (rule SM.shift_strong_markov[OF \<theta>_measurable \<theta>_preserving \<theta>_indep_augment Fm gen rc A'plus A'fin B])
+    moreover have "A \<inter> {\<omega> \<in> space M. ends ?\<alpha> k \<omega> \<and> end_outcome ?\<alpha> k \<omega> \<in> B} =
+        ?A' \<inter> {w \<in> space M. \<theta> (enn2real (\<tau> w)) w \<in> B}"
+      by (auto simp: end_outcome_eq)
+    ultimately show ?thesis by simp
+  qed
+  show ?thesis
+    unfolding fresh_end_def
+    using subP endsP_set timeP endP trajP outcome_sp outcome_sets indep by (intro exI[of _ P]) blast
+qed
 
 text \<open> Consequence (target): @{text diff} after an arbitrary fresh prefix, with random
   end state. By @{thm fresh_end_restart} with

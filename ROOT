@@ -18,3 +18,6 @@ session SdL = SdL_Base +
     SdL_Platzer_Equiv
     SdL_example
     SdL_thermostat
+    SHP_Fresh
+    SHP_Fresh_Star
+    SHP_Fresh_Model
