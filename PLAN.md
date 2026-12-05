@@ -494,6 +494,82 @@ Migration steps:
   `SHP_det_end` restatements.
 - [ ] 6F.7 Thermostat loop bound (`P(⟨system⟩ temp ≥ c) ≤ p`) and `⊕` rules.
 
+### Star and fresh randomness: options (2026-12-05; prototype `SHP_Fresh_Star.thy`, not in ROOT)
+
+Problem (SOUNDNESS.md #20): at a final stop time reached by zero-time iterations,
+`SHP_star` takes the *least* power that attains it. Whether that power is the last
+one depends on later iterations, which read the outcome the loop then passes on. So
+the iteration count at the end is not a stopping rule. The same rule has a
+deterministic defect: a zero-time while loop `(?x<3 ; x:=x+1)* ; ?x≥3` ends in its
+*initial* state, so the trailing test fails. This contradicts `;`, which shows the
+last zero-time state.
+
+Context: the thermostat loop (6F.7) never blocks and every iteration takes positive
+time, so it never ends under any option, and `fresh_end` of the star holds vacuously
+there. What 6F.7 needs is the reduction to powers, `⟨α*⟩ f ≤ ⨆n ⟨αⁿ⟩ f` for `f ≥ 0`
+(proved for both loops: `fdia_star_le_SUP_pow`, `fdia_loop_le_SUP_pow`), together with
+`fresh_end_pow` and `fresh_end_restart`. Caution: Off phases start at exactly 25 and
+are i.i.d. under fresh semantics, each overshooting `c` with a positive probability.
+So an infinite-horizon bound `P(⟨system⟩ temp ≥ c) ≤ p < 1` is false for every `c`,
+and the target needs a time or iteration horizon. A clock guard makes the loop a
+while loop that ends, and then a fresh loop end matters.
+
+Options:
+1. **End where the body blocks (recommended; `SHP_loop`).** Change only the state at
+   the final time. Follow the power `n` that reaches it with a state while power `n+1`
+   reaches it without one (`loop_last`). With infinitely many non-blocking zero-time
+   iterations at the final time, the loop is undefined there, like a Zeno limit.
+   Statement: `fresh_end_loop` needs α fresh from every state, `fresh_meas α`, and
+   `blocks_by_state α` (blocking at time 0 reads only the state). The proof uses the
+   stopping rule `N` = first power whose end state blocks, increasing pasts from
+   `fresh_end_seq`, and the stopped sigma-algebra. Without `blocks_by_state` it is
+   false: `?(U ≤ 1/2) ; draw` ends with `U > 1/2`. Covers while loops with any body,
+   including zero-time draws and choices.
+   Effects:
+   - Unchanged: `SHP_time_star`, `shp_rcont_star`, and the behaviour before the final
+     time (`SHP_process_loop_below`).
+   - Same statement: `SHP_process_star_cases` (`SHP_process_loop_cases`), so `ind`
+     (`loop_ind`), `fresh_ind`, `consumes_star` and `fdia_pow` are unaffected.
+   - `shp_measurable_star`: one more countable branch (`shp_measurable_loop`, proved).
+   - `P_star`/`φ_star`: `P_star` gets the same branch, and exactness stays (the
+     bijection is polymorphic).
+   - `freeze_star`: the same proof.
+   - Decision 4 holds: the semantics stays pointwise.
+   - Semantic change: loops that "end" by idling (`skip*`) now diverge, so
+     `⟨skip*⟩ f = 0`. No current theorem depends on this.
+   - When every zero-time run of the body blocks, `SHP_loop = SHP_star`
+     (`SHP_loop_eq_star`, proved). The thermostat and positive-duration while loops
+     are unchanged.
+2. *Keep `SHP_star`, restrict the rule* (`fresh_end_star`). As for option 1, plus:
+   every zero-time run of α blocks. No semantic change, and it is a corollary of
+   option 1. It excludes zero-time iterations (discrete loops, an iteration that is
+   only a draw or choice), and it keeps the while-loop defect.
+3. *Freshness on an event / separate while construct.* Restricting `fresh_end` to
+   `{N < ∞}` with `N` the least attaining power does not help, because `N` looks
+   ahead. A separate `SHP_while b α` (stopped power) is option 1 for
+   `(?b ; α)* ; ?¬b` with the guard built in. It is less general, and it leaves the
+   star defective.
+4. *Superdense time* (trajectories indexed by `(t, j)`): records every zero-time
+   state and would make the diamond see them. Rejected: it changes the `shp` type and
+   every theory.
+   Variant 1′ (also end on an eventually idle tail) would need a measurable diagonal
+   of `S ⊗ M` for `shp_measurable` and an "idle reads only the state" hypothesis.
+   Deferred.
+
+Prototype (IC2 `ok`):
+- Proved: `SHP_loop` and its rep lemmas, `SHP_process_loop_cases`, `loop_ind`,
+  `fdia_*_le_SUP_pow`, `SHP_seq_assoc`, `SHP_agree` with `SHP_pow_snoc` (powers built
+  from either end agree up to the stop time), `SHP_time_pow_mono`, `SHP_loop_eq_star`,
+  `shp_measurable_loop`, `fresh_meas_loop`, `consumes_loop`, `blocks_by_state_test`,
+  and `fresh_end_star` from `fresh_end_loop`.
+- Sorry: `ends_loop`/`end_loop` (pathwise, as in `SHP_loop_eq_star`) and
+  `fresh_end_loop` (sketch in the theory).
+
+Migration (with 6F.7): replace `SHP_star` by the `SHP_loop` definition in `SHP.thy`
+and add the branch to `P_star`. Record the change, and the zero-time while-loop
+defect, in SOUNDNESS.md, closing #20. Then prove `fresh_end_loop`. A further
+generalisation: blocking that reads only the state almost surely.
+
 ## Decisions
 
 1. Decided 2026-12-02: the diamond's supremum is taken in `ereal`.
