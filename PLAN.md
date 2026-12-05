@@ -302,15 +302,16 @@ suffices for `SdL_example` apart from computing `L`.
 - [x] 5b.2c **[Ito_Integral]** `ville_lsde_event` in `Ito_Dynkin` (Ville on an
   initial event). **[SdL]** `SDE_ville_random_aux`, `diff_random`: the prefix ends,
   on an event `A ∈ F₀`, at `put x Z' (X ω)` with `X` `F₀`-measurable.
-- [ ] 5b.3 Random end states that also change other coordinates. The slice
+- [x] 5b.3 Random end states that also change other coordinates. The slice
   coefficients then depend on those coordinates, so this needs a flow that is
   measurable in a parameter (the other coordinates) as well as the start.
   **[Ito_Integral]** Done (`c2e3576`, in ROOT): `Indep_Freeze` (`indep_freeze`:
   a random F₀ parameter reduces to fixed parameters by independence),
   `Param_Limit` (`param_limit_version`), `Ito_Param_Integral`
-  (`ito_integral_param`, Stricker–Yor). Open in `Ito_Param_Flow.thy` (untracked):
-  `ito_lipschitz_solution_param` (Picard), `ito_lsde_param_flow_exists`,
-  `ito_lsde_param_flow_exists_natural`. The flow is required only to be
+  (`ito_integral_param`, Stricker–Yor). In `Ito_Param_Flow.thy` (`7091641`, in ROOT, no
+  sorry, 2026-12-05): `ito_lipschitz_solution_param` (Picard),
+  `ito_lsde_param_flow_stopping` (joint stopping-time lifetime, see Decision 12),
+  `ito_lsde_param_flow_exists`, `ito_lsde_param_flow_exists_natural`. The flow is required only to be
   indistinguishable, per parameter, from an `ito_lsde_flow`: everywhere-continuity
   together with joint measurability over the augmented algebra is not attainable
   in general. This
@@ -613,8 +614,10 @@ generalisation: blocking that reads only the state almost surely.
     infinite-horizon form is false under fresh semantics.
 12. Decided 2026-12-05 (user): the parametric local flow (5b.3) uses the
     optional-time form of the lifetime, {ζ < t} ∈ (P ⊗ borel)|G ⊗ ito_augment M F t,
-    with the flow jointly progressive. Open question, not pursued: the stopping-time
-    form {ζ ≤ t} in the same product algebra. No published proof is known.
+    with the flow jointly progressive. The stopping-time form {ζ ≤ t} in the same
+    product algebra was later obtained for the constructed flow
+    (`ito_lsde_param_flow_stopping`, via regular hitting times); the remarks below
+    explain why it does not follow from the optional-time form in general.
     Blumenthal's 0–1 law gives it for each fixed parameter, but jointly it needs
     ⋂ε (P ⊗ A(t+ε)) = P ⊗ A(t) for these sets, with ito_augment not right-continuous
     and the product algebra not completed.
