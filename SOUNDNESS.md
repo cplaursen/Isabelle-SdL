@@ -48,8 +48,10 @@ exists, and the fix.
   continuously, this restarts the SDE from uncountably many intermediate states
   of `α`, and no Ville argument covers the supremum over all of them.
 - Fix: stated for `⟨α ; SDE⟩ f` (Platzer's `diff'`). It is currently proved only
-  for `α` with a deterministic end state (`SHP_det_end`). Random end states need
-  the flow theorem (Phase 5b).
+  for `α` with a deterministic end state (`SHP_det_end`), and (`diff_random`)
+  for `α` ending, on an `F₀` event, at a random `F₀`-measurable value of the
+  moving coordinate. Random changes to other coordinates need the parametric
+  flow (Phase 5b.3).
 
 ### 6. `diff`'s premises only bound `f` inside `H`
 - Original: `H →S f ≥ 0` and `⟨α⟩ (H →S f) ≤ k p`. The SDE runs up to and

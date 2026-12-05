@@ -21,14 +21,18 @@ axiomatic development (commit `d38c2e7`) and in later designs.
 
 ## Resources
 
-- The machine has 30 GB. IC2 servers on Ito heaps grow to 10–15 GB each. Run
-  at most one subagent and one IC2 server at a time, with `threads=2`. Run
-  builds with `-j 1 -o threads=2`, and stop idle servers before a full build.
+- The machine has 31.5 GB (Windows host). IC2 servers on Ito heaps grow to
+  10–15 GB each. Subagents may run in parallel, each with its own server name,
+  but check free memory on the Windows host, not in WSL, before starting each
+  server, and watch it while they run:
+  `powershell.exe -NoProfile -Command '(Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory/1MB'`
+  (GB free). Two concurrent agents are fine; be careful from the third on, and
+  stop the newest server if free memory drops below about 3 GB. Use `threads=2`; run builds with `-j 1 -o threads=2` and
+  stop idle servers before a full build.
 - Commit only named files; never `git commit -a` while agents are editing.
   SdL work is on branch `ai-rewrite`, which is not pushed. Ito_Integral and
   Brownian_Motion work is committed on `master`.
-- Opus designs (definitions, exact statements, sketches); Sonnet fills long
-  proofs. Never use Haiku.
+- Run every subagent on Opus, for design and proof filling alike.
 
 ## Commands
 

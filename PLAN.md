@@ -299,12 +299,16 @@ suffices for `SdL_example` apart from computing `L`.
   (random start with values in a compact subset of G).
 - [x] 5b.2b **[SdL]** SDE paths come from one flow per slice (`sde_slice_flow`,
   `sde_path_put`), commit `cc3db42`.
-- [ ] 5b.2c **[Ito_Integral]** `ville_lsde_event` in `Ito_Dynkin` (Ville on an
+- [x] 5b.2c **[Ito_Integral]** `ville_lsde_event` in `Ito_Dynkin` (Ville on an
   initial event). **[SdL]** `SDE_ville_random_aux`, `diff_random`: the prefix ends,
   on an event `A ∈ F₀`, at `put x Z' (X ω)` with `X` `F₀`-measurable.
 - [ ] 5b.3 Random end states that also change other coordinates. The slice
   coefficients then depend on those coordinates, so this needs a flow that is
-  measurable in a parameter (the other coordinates) as well as the start. This
+  measurable in a parameter (the other coordinates) as well as the start.
+  **[Ito_Integral]** `Ito_Param_Flow.thy` (in progress): parametric Itô integral,
+  parametric Picard solutions, parametric local flow in the natural filtration of
+  W, and the freezing lemma `indep_freeze`, which reduces a random F₀ parameter
+  to fixed parameters by independence. This
   also gives `shp_measurable` for SDEs (joint in the initial state).
 - [ ] 5b.4 A time-consuming random prefix needs restarted noise (SOUNDNESS.md #17,
   Phase 6).
