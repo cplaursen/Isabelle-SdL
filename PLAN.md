@@ -305,10 +305,15 @@ suffices for `SdL_example` apart from computing `L`.
 - [ ] 5b.3 Random end states that also change other coordinates. The slice
   coefficients then depend on those coordinates, so this needs a flow that is
   measurable in a parameter (the other coordinates) as well as the start.
-  **[Ito_Integral]** `Ito_Param_Flow.thy` (in progress): parametric Itô integral,
-  parametric Picard solutions, parametric local flow in the natural filtration of
-  W, and the freezing lemma `indep_freeze`, which reduces a random F₀ parameter
-  to fixed parameters by independence. This
+  **[Ito_Integral]** Done (`c2e3576`, in ROOT): `Indep_Freeze` (`indep_freeze`:
+  a random F₀ parameter reduces to fixed parameters by independence),
+  `Param_Limit` (`param_limit_version`), `Ito_Param_Integral`
+  (`ito_integral_param`, Stricker–Yor). Open in `Ito_Param_Flow.thy` (untracked):
+  `ito_lipschitz_solution_param` (Picard), `ito_lsde_param_flow_exists`,
+  `ito_lsde_param_flow_exists_natural`. The flow is required only to be
+  indistinguishable, per parameter, from an `ito_lsde_flow`: everywhere-continuity
+  together with joint measurability over the augmented algebra is not attainable
+  in general. This
   also gives `shp_measurable` for SDEs (joint in the initial state).
 - [ ] 5b.4 A time-consuming random prefix needs restarted noise (SOUNDNESS.md #17,
   Phase 6).
