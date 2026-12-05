@@ -621,6 +621,179 @@ and add the branch to `P_star`. Record the change, and the zero-time while-loop
 defect, in SOUNDNESS.md, closing #20. Then prove `fresh_end_loop`. A further
 generalisation: blocking that reads only the state almost surely.
 
+## Phase 7: superdense time (Decision 13; prototype `SHP_Dense.thy`, not in ROOT)
+
+Goal: zero-time steps become separate states that the diamond sees; `;` is trace
+concatenation; loops end at their last micro-step; `⟨α⟩f` is the quantitative,
+stochastic analogue of dTL's `⟨α⟩◇` (Platzer, differential temporal dynamic logic).
+
+### Representation
+
+Options compared (all are pointwise, so Decision 4 and the skew product of Decision 9
+are kept, since every option is polymorphic in the state type):
+1. *Superdense process* `real × nat ⇒ 's option` (micro-step index restarting at
+   every time, lexicographic order) with a stop point `ereal × enat`. Rejected. `;`
+   must shift time and, only at the junction time, the micro-step. The micro-steps
+   occur at countably many *random* times, so countable reductions (SdL_measurable)
+   need the "time of the j-th jump" anyway, which is option 3's index.
+2. *Hybrid time domain with absolute time* (Goebel–Sanfelice–Teel): `real × nat ⇒
+   's option`, j = global jump count, stop point `(T, J)`. Exact unit laws, but
+   `;` evaluates β at `(t − T_α, j − J_α)`: a random time shift, which is what made
+   `shp_measurable_seq` and `fresh_end_seq` need joint measurability in time
+   (SOUNDNESS.md #19, problem 1).
+3. **dTL trace of segments (recommended, prototyped).** A trace is a sequence of
+   segments: segment j has a duration `tr_dur j :: ereal` and a trajectory
+   `tr_seg j :: real ⇒ 's option` over relative time `[0, tr_dur j]`; plus the last
+   index `tr_len :: enat` (∞ for infinitely many segments) and the end state
+   `tr_fin :: 's option` (None: blocked, the dTL error state, or diverged). Position
+   `(j, s)` has superdense time `(t_j + s, j)` with `t_j = Σ_{i<j} tr_dur i`
+   (`tr_start`), so the user's `(t, j)` indexing is a derived view. `;` shifts only
+   indices (by a random but countable amount), never times. This is the most general
+   option (it is dTL's trace model exactly, and options 1–2 are projections of it),
+   and the cheapest for the two expensive layers: measurability (no random-time
+   evaluation in `;`) and fresh ends (`fresh_end_seq`'s composite at position
+   `(j, s)` is β's at `(j − n − 1, s)`). Cost: `;` is associative but unital only up
+   to a repeated point (`skip ; α` repeats the initial state), as in dTL.
+
+Sub-decision 13a (adopted 2026-12-05; the user delegated the design choice):
+**the initial state is the first position of every trace** (dTL: the trace of
+`x := θ` is `(v̂, ŵ)`, of `?χ` is `(v̂)` or `(v̂, Λ)`). This is what makes `seq_cont`
+true (goal (c)) and makes the diamond see the whole run (goal (a)). The alternative
+(a discrete step's trace starts with its new state, as in Platzer's SdL) keeps
+`assign`, `test` and `SdL_example` verbatim but keeps `seq_cont` false (#9) and
+`seq'`/`seq_starts` conditional. Consequence of 13a: a failed test no longer hides the
+states before it, so tests are guards for continuations, not preconditions (see `test`
+and `example` below); the old content of `test`/`assign` moves to the end modality.
+
+Type (`SHP_Dense.thy`): `datatype 's trace = Trace tr_seg tr_dur tr_len tr_fin`;
+`typedef ('a,'s) dshp = {α :: 's ⇒ 'a ⇒ 's trace. ∀k ω. wf_trace k (α k ω)}` with
+`wf_trace k τ`: `tr_seg τ 0 0 = Some k`, all durations `≥ 0`, and
+`tr_fin τ = Some k'` implies a finite last index n with `tr_dur τ n = ereal d` and
+`tr_seg τ n d = Some k'`. Minimal on purpose: positions are restricted in the
+diamond (`tr_pos`: `j ≤ tr_len`, `0 ≤ s ≤ tr_dur j`), undefined points are allowed
+(an exploding SDE's open end). "Only the last segment is infinite" is a derived
+invariant of the constructors, needed only for the projection.
+
+### Constructors (all defined in the prototype)
+
+- `dtest H`: the point `[k]`, ends in k iff `H k`. `dskip = dtest True`.
+- `ddiscrete P`: `[k]`, then the point `[k']` if `P k ω = Some k'`; otherwise blocks
+  at its first point. `dassign`, `drand_assign` are instances.
+- `α ;D β` (`seq_trace`): if α ends in k' with last index n, segments `0..n` of α then
+  those of β from k' at indices `n+1, …`; `tr_len = n + 1 + tr_len β`, `tr_fin` of β.
+  Otherwise α's trace.
+- `dcond b α β`: pointwise choice, no step. `doplus` (global `U`) kept until 6F.6.
+- `dpow`: `dpow 0 = dskip`, `dpow (n+1) = dpow n ;D α` (built from the left, so each
+  power is a prefix of the next).
+- `dstar` (Decision 10 at the last micro-step): `dblocks α k ω` = the body's trace is
+  its initial point and does not end. If some power ends in a state from which the
+  body blocks (`dlast`), the loop is that power. Otherwise it is the limit of the
+  powers (segment j from the least power reaching j, `tr_len = ⨆ tr_len (dpow m)`,
+  no end): a body stuck after progress (`x := 1 ; ?false`), divergence, or infinitely
+  many iterations. Each iteration adds ≥ 1 segment, so `skip*` has infinitely many
+  points at time 0 and does not end (#22 stays), but `⟨skip*⟩f = f` instead of 0.
+- `dflow α` embeds an old (time-only) program that starts as one segment (else it
+  blocks at once). `dSDE x b σ H = dflow (SDE x b σ H)` (in `sdl_brownian`): the whole
+  SDE solution theory, `sde_reach`, `SDE_ville` are reused unchanged.
+- Fresh (skew product, `fdshp = (unit, 's × 'a) dshp`): `ddraw δ` is a discrete step
+  `(k, ω) ↦ (k, δ ω)`, so each draw occupies its own position (goal (e));
+  `dfoplus V δ p α β = dcond (V ≤ p) (ddraw ; α) (ddraw ; β)`; `dfrand_assign`;
+  `dclocked θ α` = `dflow (clocked θ α)` (the fresh SDE is `dclocked θ (SDE …)`).
+
+### Diamond and end modality
+
+`⟨α⟩f k ω = ⨆ v ∈ tr_states (α k ω). f v ω` (`dfdia`): the set always contains k, so
+no value 0 for undefined times is needed. New: `dfend α f` = f at the end state, ⊥
+if the run does not end (dTL's non-temporal `⟨α⟩`).
+
+### Rule-by-rule impact (P = proved in the prototype, S = sorry with sketch)
+
+| Rule | Status |
+|---|---|
+| `mon`, `pos`, `scale` (0 ≤ s) | same statement (P: `dmon`, `dpos`, `dscale`) |
+| `seq` | same statement (P: `dseq`); new exact form `⟨α;β⟩f = ⟨α⟩f ⊔ dfend α (⟨β⟩f)` (P: `dseq_eq`, dTL's `[;]□`); replaces `fdia_seq_ends` |
+| `seq_cont` (#9) | **newly true, unconditional** (P: `dseq_cont`) |
+| `starts_fdia_ge`, `seq'`, `seq_starts` | true without premises: `f ≤ ⟨α⟩f` (P: `dfdia_ge`); `SHP_starts` becomes trivial and is deleted |
+| `fdia_pow` | same (P: `dfdia_pow`) |
+| `ind` | same statement, and the premise `0 ≤ g` (#11) can be dropped (P: `dind`) |
+| `fdia_star_le_SUP_pow` | becomes an equality without `0 ≤ f` (S: `dfdia_star_SUP`) |
+| `test` `⟨?H⟩f = H →S f` | **false**. Witness: `H = False`, `f = 1`: the new diamond is 1. Restated `⟨?H⟩f = f` (P: `dtest`), `dfend (?H) f = (H ? f : ⊥)` (P: `dfend_test`), `⟨?H;α⟩f = (H ? ⟨α⟩f : f)` (P: `dtest_seq`) |
+| `assign` `⟨σ⟩f k = f (σ k)` | **false**. Witness: `x := 0` from `x = 1`, `f = x`: new value 1. Restated `⟨σ⟩f k = f k ⊔ f (σ k)` (P: `dassign`), `dfend (σ) f k = f (σ k)` (P: `dfend_assign`) |
+| `fdia_discrete`, `fdia_seq_discrete` (example, SHP_Fresh) | **false** (witness `P = None`, `f = 1`: 1, not 0). Restated `dfdia_discrete` (P) |
+| `mon'` (`SDE_mon`, `SDE_fresh_mon`) | true, and `0 ≤ l` can be dropped (S: `dSDE_mon`) |
+| `distr` | same statement (both sides change alike; proof unchanged via `dfdia_discrete`) |
+| `diff`, `diff_random` | same text (S: `ddiff`); the prefix premise now also bounds φ at Z and at zero-time states. `SHP_det_end` restated on `tr_fin` |
+| `SdL_example.example`, `example_step` | **false**. Witness: Z with x = y = 1: `⟨system⟩(x²+y²) Z ≥ 2` surely, so P = 1 > 1/3. Restated with the precondition `x²+y² ≤ 1/3` at Z |
+| `On_SDE_temp_bound` | same (via `mon'`); thermostat target (Decision 11) needs a precondition on the initial temperature |
+| `fdia_foplus`, `fdia_frand_assign` | **false** (witness: `f` = x lifted, `x := 0` from `x = 1`). Restated with the extra term `f (k, ω)` (P: `dfdia_foplus`, `dfdia_frand_assign`) |
+| `fdia_SDE_fresh`, `fdia_freeze`, `fdia_clocked` | same, for `f ≥ 0` (via `dfdia_dflow`, P) |
+| fresh_* instantiation lemmas | same (by instantiation) |
+| `consumes` | restated per position: at `(j, s)` the outcome is `consume (t_j + s) n ω` |
+| `fresh_end`, `fresh_end_restart`, `_seq`, `_draw`, `_test`, `_cond`, `_pow`, `_foplus`, `_SDE` | same shape; `ends`/`end_state`/`end_outcome` read `tr_fin`; trajectory measurability is per position `(j, s)`, not per absolute time |
+| `fresh_end_star`, `blocks_by_state` | same hypotheses with `dblocks`; #20/#21 hold by construction |
+| `SHP_star_eq_orig`, `SHP_star_orig`, `loop_last` | retired |
+| φ-lemmas of `SdL_Platzer_Equiv` | unchanged for the old type; new projection below |
+
+### Platzer: a projection
+
+`dproj α` (prototype) keeps, at each time t, the state at the last micro-step
+(`tr_last_at`), and at the total duration the end state; this is the old `shp`.
+Exact relationship (S, `dagree` = `SHP_agree`): `dproj (ddiscrete P) ≈ discrete_SHP P`,
+`dproj (dtest H) ≈ SHP_test H`, `dproj (dflow α) ≈ α` for starting α,
+`dproj (α ;D β) ≈ dproj α ; dproj β`, `dproj (dcond …) = SHP_cond …`, and
+`dproj (dstar α) ≈ SHP_star (dproj α)` when every zero-time blocking run of α blocks at
+once (otherwise the old loop ends where the new one is stuck: body `x := 1 ; ?false`).
+Diamonds: `0 ≤ f ⟹ ⟨dproj α⟩_old f ≤ ⟨α⟩f` (`dproj_le`); not an equality (witness
+`x := 30 ; x := 20`, f = x: old 20, new ≥ 30). Platzer's form is then
+`φ (dest_SHP (dproj α))`, and `ξ_fdia` gives `P_fdia (φ (dproj α)) (ξ f) ≤ ξ (⟨α⟩f)`.
+
+### Measurability
+
+`dshp_measurable` (prototype, in `sdl_space`): `tr_len` into `count_space UNIV`, each
+`tr_dur j`, each `tr_seg j` jointly in `(s, k, ω)`, and `tr_fin`. `dshp_rcont`: per
+segment, right-continuity on `[0, tr_dur j)` (value ⊥ where undefined). The diamond is
+`⨆_{j ≤ len} max (value at the end of segment j, ⨆_{q ∈ ℚ, q < dur j} value at q)`
+(`dfdia_borel_measurable`, S). Closure: `;` by a countable split on α's last index
+(no time shift), star by a countable split on the power, `dflow` from the old
+`shp_measurable` (S). SDEs: `shp_measurable (SDE …)` is still 6F.3 part 1.
+
+### Migration (ROOT stays sorry-free at each landing point)
+
+- [x] 7.0 Prototype `SHP_Dense.thy` (IC2 `ok`, server `sdl_dense`). Proved: wf, all
+  constructors, `states_dseq`, `dseq_eq`, `dseq`, `dseq_cont`, `dfdia_ge`, `dmon`,
+  `dpos`, `dscale`, `dfend_le`, `dtest`, `dtest_seq`, `dassign`, `dfend_*`,
+  `dfdia_discrete`, `dcond`, `dfdia_pow`, `states_dstar`, `dind`, `dfdia_dflow`,
+  `dfdia_dSDE`, `dfdia_foplus`, `dfdia_frand_assign`. Sorry (14): `dfdia_star_SUP`,
+  `dSDE_mon`, `ddiff`, measurability (4), projection (7).
+- [ ] 7.1 Prove the remaining pathwise sorries
+  (`dfdia_star_SUP`, `dSDE_mon`) and the projection lemmas in `SHP_Dense`, plus
+  `dseq_assoc` (exact).
+- [ ] 7.2 `SdL_Dense_measurable.thy` (outside ROOT): `dfdia_borel_measurable` (reuse
+  `fdia_measurable` per segment), closure for test, discrete, cond, `;`, pow, star,
+  `dflow`.
+- [ ] 7.3 `SdL_Dense_SDE.thy` (outside ROOT): `ddiff`, `ddiff_random` from `dseq_eq`,
+  `dfdia_dSDE`, `SDE_ville`, `SDE_ville_random_aux`; `dSDE_mon`.
+- [ ] 7.4 `SHP_Dense_Fresh.thy` (outside ROOT): `fdshp`, `consumes`, `fresh_end` on
+  `tr_fin`, port `restart_event`/`fresh_end_restart` (unchanged), `fresh_end_seq`
+  (simpler: index shift), `_draw`, `_test`, `_cond`, `_pow`, `_foplus`, `_SDE` (via
+  `dclocked`, reusing the old proof of `fresh_end_SDE` on the single segment), and
+  `fresh_end_star` with `dblocks`.
+- [ ] 7.5 Port the examples in new theories (`SdL_example`: precondition at Z;
+  thermostat bound via `mon'`) and the projection theory `SdL_Dense_Platzer.thy`.
+- [ ] 7.6 Switch: move the new core into `SHP.thy`/`SdL.thy` names (`shp` becomes the
+  trace type; the old type survives as `shp_time` for the SDE solution layer,
+  `SdL_SDE_sem` keeps defining the old `SDE`, and `dflow` lifts it), add the new
+  theories to ROOT, delete `SHP_star_orig`/`loop_last`/`SHP_starts`; full IC2 check of
+  ROOT and `ic2 query sorry` (none); then the release build.
+- [ ] 7.7 SOUNDNESS.md, in the switching change: one entry for the semantic change
+  (superdense traces, initial state visible), entries for each rule that became false
+  (`test`, `assign`, `fdia_discrete`/`fdia_seq_discrete`, `fdia_foplus`,
+  `fdia_frand_assign`, `example`/`example_step`) with the witnesses above and the
+  restatements; notes for strengthened rules (`seq_cont` restored, closing #9;
+  `ind` without `0 ≤ g`, #11; `mon'` without `0 ≤ l`, #10; `starts`/`seq'` premises
+  vacuous) and for #20/#21 holding by construction; #22 updated (`⟨skip*⟩f = f`).
+- Then resume 6F.3 part 1 (SDE regularisation) and 6F.5–6F.7 on the new core.
+
 ## Decisions
 
 1. Decided 2026-12-02: the diamond's supremum is taken in `ereal`.
@@ -679,3 +852,9 @@ generalisation: blocking that reads only the state almost surely.
     the superdense core is in place. Known limits that remain: idle loops
     (`skip*`) still diverge (#22), and the fresh-end rule for loops still needs
     blocking to depend only on the state.
+14. Decided 2026-12-05 (sub-decision 13a, user delegated): the initial state is
+    the first position of every trace, as in dTL. `seq_cont` holds and the diamond
+    sees the whole run; `test`, `assign`, `fdia_discrete`, `fdia_foplus`,
+    `fdia_frand_assign` and `SdL_example` are restated (witnesses in Phase 7), with
+    their old content moved to the end modality `dfend`. Representation: dTL trace of
+    segments (`'s trace`, `dshp`).
