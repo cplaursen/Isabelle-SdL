@@ -299,7 +299,7 @@ suffices for `SdL_example` apart from computing `L`.
   (random start with values in a compact subset of G).
 - [x] 5b.2b **[SdL]** SDE paths come from one flow per slice (`sde_slice_flow`,
   `sde_path_put`), commit `cc3db42`.
-- [ ] 5b.2c **[Ito_Integral]** `Ito_Ville_Event.thy`: `ville_lsde_event` (Ville on an
+- [ ] 5b.2c **[Ito_Integral]** `ville_lsde_event` in `Ito_Dynkin` (Ville on an
   initial event). **[SdL]** `SDE_ville_random_aux`, `diff_random`: the prefix ends,
   on an event `A ∈ F₀`, at `put x Z' (X ω)` with `X` `F₀`-measurable.
 - [ ] 5b.3 Random end states that also change other coordinates. The slice

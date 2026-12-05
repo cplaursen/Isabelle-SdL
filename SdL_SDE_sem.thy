@@ -1103,6 +1103,52 @@ proof -
   qed
 qed
 
+subsection \<open> The differential rule for a random end state on the slice \<close>
+
+text \<open> Ville's bound for the SDE started at a random point of one slice, on an initial
+  event @{term A} where that point is in the domain. \<close>
+
+lemma SDE_ville_random_aux:
+  assumes x: "vwb_lens x" and co: "sde_coeffs x b \<sigma> H" and op: "sde_open x H"
+    and c2: "sde_c2 x H \<phi>" and c: "0 < c" and nn: "\<And>k. 0 \<le> \<phi> k"
+    and gen: "\<And>v \<omega>. H (put\<^bsub>x\<^esub> Z v) \<Longrightarrow> app_sdl (L x b \<sigma> (SdL_fun \<phi>)) (put\<^bsub>x\<^esub> Z v) \<omega> \<le> 0"
+    and R: "R \<in> borel_measurable (ito_augment M F 0)"
+    and A: "A \<in> sets (ito_augment M F 0)" and AH: "\<And>\<omega>. \<omega> \<in> A \<Longrightarrow> H (put\<^bsub>x\<^esub> Z (R \<omega>))"
+    and bnd: "\<And>\<omega>. \<omega> \<in> A \<Longrightarrow> \<phi> (put\<^bsub>x\<^esub> Z (R \<omega>)) \<le> B"
+  shows "\<exists>E\<in>sets M. {\<omega>\<in>space M. \<omega> \<in> A \<and> ereal c \<le> (\<langle>SDE x b \<sigma> H\<rangle> (SdL_fun \<phi>)) (put\<^bsub>x\<^esub> Z (R \<omega>)) \<omega>} \<subseteq> E
+    \<and> c * measure M E \<le> (\<integral>\<omega>. indicator A \<omega> * \<phi> (put\<^bsub>x\<^esub> Z (R \<omega>)) \<partial>M)"
+  \<comment> \<open>Sketch. Slice G through Z, flow (\<Phi>, \<zeta>) = sde_slice_flow (sde_slice_flow_ok); by
+    sde_path_put / sde_exit_put, the SDE from put x Z v runs along \<Phi> v, \<zeta> v. Exhaust G by
+    compact K_m = closure (ito_lsde_exhaust G m) (A_m = A \<inter> R^-1 K_m \<in> ito_augment M F 0,
+    increasing, union A). Fix v0 \<in> G; for m large v0 \<in> K_m; \<xi>_m = R on A_m, v0 off A_m:
+    ito_lsde_flow_substitution gives ito_lsde_props for \<xi>_m with paths \<Phi> (\<xi>_m w), hence
+    ito_lsde_process (ito_lsde_props_process). ville_lsde_event (Ito_Dynkin) with
+    weight A_m (\<phi>(\<xi>_m) bounded by max B (\<phi> v0), so integrable) bounds
+    c P(A_m \<inter> approx event) \<le> \<integral>_(A_m) \<phi>(put x Z R) \<le> \<integral>_A \<dots> (non-negativity). As in
+    SDE_ville_aux the target event on A_m is inside A_m \<inter> approx event (left limit at the
+    exit time + continuity of \<phi> on the closure of the slice). E = \<Union>m (A_m \<inter> approx_m);
+    continuity from below.\<close>
+  sorry
+
+text \<open> The differential rule when the prefix ends, on an initial event @{term A}, at a
+  random point @{term "put\<^bsub>x\<^esub> Z' (R \<omega>)"} of one slice, and does not end otherwise. This
+  covers random assignments to the moving coordinate followed by tests. \<close>
+
+theorem diff_random:
+  assumes "vwb_lens x" "sde_coeffs x b \<sigma> H" "sde_open x H" "sde_c2 x H \<phi>"
+    and "0 < k" "\<And>\<omega>. (\<langle>\<alpha>\<rangle> (SdL_fun \<phi>)) Z \<omega> \<le> ereal (k * p)" "0 \<le> SdL_fun \<phi>"
+    and "H \<longrightarrow>\<^sub>S L x b \<sigma> (SdL_fun \<phi>) \<le> 0"
+    and R: "R \<in> borel_measurable (ito_augment M F 0)" and A: "A \<in> sets (ito_augment M F 0)"
+    and ends: "\<And>\<omega> Z''. SHP_ends_in \<alpha> Z \<omega> Z'' \<longleftrightarrow> \<omega> \<in> A \<and> Z'' = put\<^bsub>x\<^esub> Z' (R \<omega>)"
+  shows "\<P>(\<omega> in M. ereal k \<le> (\<langle>\<alpha> ; SDE x b \<sigma> H\<rangle> (SdL_fun \<phi>)) Z \<omega>) \<le> p"
+  \<comment> \<open>Sketch. As diff: if 1 \<le> p trivial; else k p < k and, by fdia_seq_ends, the event is
+    inside {\<omega> \<in> A. k \<le> \<langle>SDE\<rangle> \<phi> (put x Z' (R \<omega>)) \<omega>}. On A, \<phi> (put x Z' (R \<omega>)) \<le> k p
+    (fdia_ends_in). Split A by A_H = A \<inter> {H (put x Z' (R \<omega>))} (in ito_augment M F 0:
+    the slice is open, R measurable): off A_H the SDE is not ok and the diamond is
+    \<phi> \<le> k p < k (SDE_not_ok_fdia). On A_H apply SDE_ville_random_aux with B = k p:
+    k \<cdot> measure \<le> \<integral> indicator A_H \<cdot> \<phi> \<le> k p.\<close>
+  sorry
+
 end
 
 end
