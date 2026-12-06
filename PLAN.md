@@ -785,6 +785,12 @@ segment, right-continuity on `[0, tr_dur j)` (value ⊥ where undefined). The di
   `SdL_SDE_sem` keeps defining the old `SDE`, and `dflow` lifts it), add the new
   theories to ROOT, delete `SHP_star_orig`/`loop_last`/`SHP_starts`; full IC2 check of
   ROOT and `ic2 query sorry` (none); then the release build.
+- [ ] 7.6b Boxes by duality (decided 2026-12-06, user): `dfbox α f = −⟨α⟩(−f)` (inf over
+  visited states; exact because every trace contains the initial state) and the
+  final-state box `dfend_box α f = −dfend α (−f)` (f at the end, ⊤ if no end: partial
+  correctness beside `dfend`'s total correctness). No new semantic primitive; derive
+  `mon`, `seq` (from `dseq_eq`), `ind` as an invariant rule and the box form of `diff`
+  (lower bound) from the diamond rules. Express safety specs as `P([α]safe) ≥ 1 − p`.
 - [ ] 7.7 SOUNDNESS.md, in the switching change: one entry for the semantic change
   (superdense traces, initial state visible), entries for each rule that became false
   (`test`, `assign`, `fdia_discrete`/`fdia_seq_discrete`, `fdia_foplus`,
