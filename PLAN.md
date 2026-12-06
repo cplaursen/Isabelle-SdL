@@ -344,8 +344,10 @@ Per the user (2026-12-03), every item here is part of the target, not optional.
   new branch of `Ito_Integral`, done there and then used here.
   - Design (2026-12-06): PLAN.md, "Appendix: Multidimensional Itô
     calculus" (representation, generalisation table with sizes, steps MD.0–MD.9).
-    MD.0/MD.0b and MD.3 done and in the Ito_Integral ROOT (`Ito_Multi_Brownian`,
-    `Ito_Vector_Integral`, `Ito_Multi_Formula`). Next: MD.4 (local formula).
+    MD.0/MD.0b, MD.3 and MD.4 done and in the Ito_Integral ROOT (`Ito_Multi_Brownian`,
+    `Ito_Vector_Integral`, `Ito_Multi_Formula`, `Ito_Multi_Formula_Local`: local
+    formula, `ito_generator_md`, Brownian `md_dynkin_formula_local`). Next: MD.5
+    (vector S²/Picard).
   - Both payoffs need only Milestone A: vector state with **one** driver. The
     original `SdL_example` SDE has one `W`, and the thermostat clock has no
     noise. So the 1-D fresh model (`SHP_Fresh_Model`) is unchanged for A.
@@ -1184,22 +1186,60 @@ Total: about 15–22k lines; the scalar library is 43k.
   identifies each limit; one common subsequence for the finite family by
   `finite_subseq_refine`; Riemann sums by `integral_riemann_exists`; the
   stochastic term is `ito_horizon.ito_integral_at_sum`.
-- [ ] MD.4 (A) Local formula (stages), then Dynkin/Ville generalised.
-  Hand-over (2026-12-06): not started. Plan: copy `scalar_ito_formula_local`
-  (Ito_Formula.thy, end). The ingredients to generalise are
-  `scalar_ito_formula_predictable_weight` (weight `Df(Y)` per basis vector:
-  `P b s w = Df s (Y s w) b`), `scalar_ito_formula_common_stages` (needs one
-  stage sequence `τ` common to the finite family `H • b`, `b ∈ Basis`, and the
-  products `P b * H • b`; generalise its two-integrand construction to a finite
-  family, bounding `norm (J s)` and `norm (V s - V 0)`), `scalar_ito_formula_local_stage`
-  (clip coordinatewise or by a radial retraction onto `cball 0 r`; then apply
-  `md_ito_formula_finite` on `ito_horizon M F (U i) (B i) T`; the bounded-weight
-  premise holds after clipping because `Df` is continuous on `{0..T} × cball 0 r`)
-  and `scalar_ito_formula_from_bounded_stages` (pasting over integer horizons;
-  the drift term needs `signed_stieltjes_integral_restrict_prefix` per coordinate).
-  Then the vector generator
-  (`ito_generator_md b σ Df D2f x = Df x (b x) + ½ D2f x (σ x) (σ x)`;
-  `ito_c2_on` for `'v`). The scalar `ito_generator` stays as an instance.
+- [x] MD.4 (A) Local formula, dt-form drift, vector generator, Brownian Dynkin
+  formula (`thys/Ito_Multi_Formula_Local.thy`, in ROOT after
+  `Ito_Multi_Formula`, 2026-12-06, 0 sorry). All in `ito_bracket` (one scalar
+  driver `X` with bracket `A`), `'v::euclidean_space`, integrand given by
+  coordinates: `H • b` predictable with finite energy on integer horizons and
+  `λt w. J t w • b` a `local_ito_integral_rep` of `H • b` for `b ∈ Basis`
+  (`ito_vec_integral_rep_single_coordinates` turns a `unit`-indexed
+  `ito_vec_integral_rep` into this form).
+  - **`md_ito_formula_local`** (raw localising data of `X` as in
+    `scalar_ito_formula_local`; `md_ito_formula_local_driver` takes
+    `ito_local_driver M F X A` instead): `y` `F 0`-measurable, `V` adapted,
+    continuous with coordinates BV on `[0, k+1]`; `f, ft :: real ⇒ 'v ⇒ real`,
+    `Df`, `D2f` Fréchet derivatives for `s ≥ 0`, `ft/Df/D2f` continuous on
+    `{0..T} × K` (`K` compact). Obtains `Q` predictable, `Q s w = Df s (Y s w)
+    (H s w)` AE for `s ≥ 0`, finite energy for every `T ≥ 0`, and `I` with
+    `local_ito_integral_rep M F X A Q I` such that AE, for all `T ≥ 0` and `t ∈
+    [0,T]`: `f t (Y t) - f 0 (Y 0) = ∫_{(0,t]} ft(Y) ds + Σ_b
+    signed_stieltjes_integral T (λs. Df s (Y s) b) (λs. V s • b) t + I t +
+    ½ ∫_{(0,t]} D2f(Y)(H, H) d(bracket_kernel M A T)`. No bounded-weight
+    premise.
+  - Route (reusable lemmas): `md_ito_formula_predictable_weight` (Q = P • H
+    with P a predictable version of the gradient), `md_ito_formula_common_stages`
+    (scalar construction with energy monitor `norm H`, path monitor
+    `norm J + norm (V - V 0)`; stages common to all `H • b` and `Q`),
+    `md_clip` (coordinatewise clip; `md_clip_id`, `md_clip_norm`),
+    `md_ito_formula_local_stage` (applies `md_ito_formula_finite` to the
+    clipped state), `md_ito_formula_from_bounded_stages` (pasting). Helpers:
+    `predictable_norm_Basis`, `ito_path_energy_norm_Basis` (energy of `norm H`
+    is the sum of coordinate energies), `ito_path_energy_dominated`,
+    `ito_path_energy_clamped`, `local_ito_integral_rep_coordinates`,
+    `continuous_on_nonneg_integer_horizons`, `ito_local_driver_witnesses`.
+  - **`md_ito_formula_local_dt`**: drift `V s w = Σ_c (∫_{(0,s]} β u w • c du)
+    *R c` with `β • c` predictable and `β` AE continuous on `[0,∞)`
+    (adaptedness of `V` and the path premises are derived). AE for all `t ≥ 0`:
+    `f t (Y t) - f 0 (Y 0) = ∫_{(0,t]} (ft s (Y s) + Df s (Y s) (β s)) ds + I t +
+    ½ ∫_{(0,t]} D2f(Y)(H,H) d(bracket_kernel M A t)`.
+  - Generator: `ito_c2_on_md S f Df D2f` (Fréchet C² on `S`; `ito_c2_on_mdD`,
+    `ito_c2_on_md_continuous_on`), `ito_generator_md b σ Df D2f x = Df x (b x)
+    + (Σ_i D2f x (σ i x) (σ i x)) / 2` with `σ :: 'i::finite ⇒ 'v ⇒ 'v`
+    (columns; Milestone B ready), `ito_generator_md_single` (`'i = unit`),
+    `continuous_on_ito_generator_md`; scalar instances
+    `ito_c2_on_md_real` (`ito_c2_on S f f' f''` gives `ito_c2_on_md` with
+    `blinfun_mult_left (f' x)` and `blinfun_scaleR_left (blinfun_mult_left (f'' x))`)
+    and `ito_generator_md_real` (equals `ito_generator b σ f' f''`).
+  - **`relative_brownian_motion.md_dynkin_formula_local`**: `Y = y + Σ_c
+    (∫β•c) c + J` as above with `A t = t`, `ito_c2_on_md UNIV f Df D2f`,
+    `b`, `σ` continuous, `β s = b (Y s)` and `H s = σ (Y s)` AE for `s > 0`.
+    Obtains predictable `Q = Df(Y)(H)` and its local integral `I` with AE for
+    all `t ≥ 0`: `f (Y t) - f (Y 0) - ∫_{(0,t]} ito_generator_md b (λ_::unit. σ)
+    Df D2f (Y s) ds = I t`.
+  - Not done here (next, with MD.5/MD.6): Dynkin super/martingale and
+    `ville_lsde` for vector SDEs (need `ito_lsde_*` over `'v`, i.e. MD.6, and a
+    C² cut-off in `'v`, e.g. `ito_c2_step ∘ norm²`); the martingale property of
+    `I` up to exit times is the scalar `Ito_Dynkin` argument applied to `Q`.
 - [ ] MD.5 (A) Vector S²/Picard (generalise `Ito_S2` to `'v`, then
   `brownian_picard` with vector coefficients) → `ito_strong_solution_md`;
   pathwise uniqueness.
