@@ -547,10 +547,37 @@ Migration steps:
   trailing instantaneous iterations. This is deferred to 6F.7.
 - [x] Loop migration 2026-12-05 (Decision 10, SOUNDNESS.md 20-22): `SHP_star` now ends where the
   body blocks (SHP.thy); `fresh_end_star` proved (`SHP_Fresh_Star.thy`, no sorry).
-- [ ] 6F.5 Prove `diff` after any `fresh_end` prefix, then do 5b.3 for joint
+- [x] 6F.5 Prove `diff` after any `fresh_end` prefix, then do 5b.3 for joint
   measurability in the start state.
   `fresh_end_SDE` is proved (6F.3). The SDE is jointly measurable in the start state for
   data measurable in the state (`SDE_measurable`, 6F.3 part 1).
+  **Done 2026-12-06** on the superdense core: `SdL_Dense_Fresh_SDE.thy` (in ROOT, last; no sorry;
+  no library change). In `sdl_fresh`, for a prefix `α` with `dfresh_end P α Z` (random end state,
+  not assumed determined) followed by `dSDE_fresh x b σ H`, formula `lift_sdl (SdL_fun φ)`:
+  - `dfresh_end_pair_sets`, `dfresh_end_restart_event` (restart for events of end state and
+    remaining outcome), `dfresh_end_state_space`, `dfresh_end_fun_measurable`.
+  - `dSDE_ville_all`: `c · P(c ≤ ⟨dSDE⟩φ (k,·)) ≤ φ k` from every state (not-ok states stop at once).
+  - `dfresh_diff_split` (general form): `{c ≤ ⟨α;SDE⟩φ} ⊆ {c ≤ ⟨α⟩φ} ∪ B`, `B` an event with
+    `c · μ(B) ≤ ∫⁺ 1[α ends] · φ(end state of α)`. The strong Markov step is the fresh-end restart
+    (`dfresh_end_restart` / `restart_event`, itself the freezing argument), applied to the jointly
+    measurable diamond of the SDE (`dfdia_sdl_measurable`, `dshp_measurable_dSDE_meas`); no
+    separate use of `indep_freeze` was needed.
+  - `dfresh_diff_split_q`, `dfresh_diff_prob`: `P(c ≤ ⟨α;SDE⟩φ) ≤ P(c ≤ ⟨α⟩φ) + q` when the expected
+    certificate at α's end is `≤ c·q` (the "E[V(end of α)]/c + P(prefix exceeds)" form; V = φ).
+  - `dfresh_diff`: the `ddiff` form (`⟨α⟩φ ≤ k·p` on `space M` ⟹ `P(k ≤ ⟨α;SDE⟩φ) ≤ p`), via
+    `dfresh_prefix_bound` (`dfresh_prefix_p0`, `dfresh_prefix_exp`, `dfresh_prefix_empty`).
+  - Boxes: `dfresh_box_diff` (`1 − p ≤ P(−k < [α;SDE](−φ))`, event premise as `dbox_diff`),
+    `dfresh_box_diff_safe` (`1 − p ≤ P(every visited state safe)`; only the safe event must be
+    measurable, unlike `dbox_diff_safe`), general `dfresh_box_diff_safe_prob`
+    (`1 − (P(prefix ≥ c) + q) ≤ P(always safe)`), pathwise `dfresh_unsafe_reaches`.
+  - Measurability: `dfresh_dfdia_sets`, `dshp_rcont_dSDE_fresh`, `dfresh_diff_events` (both diamond
+    events are events for `dfresh_meas α`, `dshp_rcont α (lift φ)`, `Z ∈ space S`).
+  - Premises vs `ddiff` (SOUNDNESS.md #29): `SHP_det_end` replaced by `dfresh_end`; `sde_coeffs`,
+    `sde_open` dropped; added `sde_meas S x b σ H` and `φ ∈ borel_measurable S`; prefix bound only
+    on `space M`.
+  - Open: the safe event of `dfresh_box_diff_safe(_prob)` stays a premise (no right-continuity
+    lemma for indicator formulas). Prefixes that themselves end with an SDE are covered through
+    `dfresh_end_seq`/`dfresh_end_dSDE`.
 - [ ] 6F.6 Port `SdL_example` and `SdL_thermostat` to fresh programs. Delete
   `consts U`/`SHP_oplus`/`P_oplus`. Add `freeze` lemmas to `SdL_Platzer_Equiv`.
   Add SOUNDNESS.md entries closing #14 and #17 and recording the `mon'`, `distr` and

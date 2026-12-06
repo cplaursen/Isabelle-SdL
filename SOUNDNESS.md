@@ -400,3 +400,19 @@ semantics stays as the layer that `dflow` lifts (and as the projection `dproj`).
   `sde_meas` before (it only fed `sde_param_flow_exists`).
 - `SdL_SDE_sem`'s `left_limit_rat` is replaced by the library copy `left_limit_rat_iff`
   (`Ito_Param_Flow_Regular`); same statement.
+
+### 29. Fresh `diff` needs measurability in the state (PLAN.md 6F.5, `SdL_Dense_Fresh_SDE.thy`)
+- Planned (PLAN.md, Fresh randomness design): after a prefix, `diff`/`diff_random` are re-proved
+  from `fresh_end_restart` and `SDE_ville`, with `SHP_det_end α Z Z'` replaced by
+  `fresh_end P α Z`, and otherwise the premises of `diff`.
+- Change: `dfresh_diff` (and `dfresh_diff_split`, `dfresh_diff_prob`, the box forms) also assume
+  `sde_meas S x b σ H` and `φ ∈ borel_measurable S`. The restart averages over the law of α's end
+  state, so it needs the event `{(k', ω'). c ≤ ⟨SDE⟩φ (k', ω')}` to be measurable for `S ⊗ M`; this is
+  `dfdia_sdl_measurable` for the SDE, which needs both. With a deterministic end state (`ddiff`) no
+  joint measurability was needed. No witness that the premises are necessary is known (if the
+  certificate is not measurable the composite event may fail to be an event, and then its
+  probability is 0 in Isabelle); they are the hypotheses under which the restart applies.
+- Weakened: `sde_coeffs`, `sde_open` are dropped (without them the SDE stops at once and
+  `dSDE_ville_all` still holds), and the prefix bound is only needed on `space M`.
+- No proved statement changed.
+
