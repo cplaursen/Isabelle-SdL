@@ -768,9 +768,10 @@ segment, right-continuity on `[0, tr_dur j)` (value ⊥ where undefined). The di
 - [x] 7.1 (2026-12-06) Prove the remaining pathwise sorries
   (`dfdia_star_SUP`, `dSDE_mon`) and the projection lemmas in `SHP_Dense`, plus
   `dseq_assoc` (exact).
-- [ ] 7.2 `SdL_Dense_measurable.thy` (outside ROOT): `dfdia_borel_measurable` (reuse
-  `fdia_measurable` per segment), closure for test, discrete, cond, `;`, pow, star,
-  `dflow`.
+- [x] 7.2 (2026-12-06) `SdL_Dense_measurable.thy` (outside ROOT, sorry-free): diamond jointly
+  measurable (`dfdia_sdl_measurable`, via `fdia_measurable`); `dshp_measurable`/`dshp_rcont` closed
+  under test, discrete, cond, oplus, `;`, pow, star (no extra premise), `dflow` (rcont needs the
+  trajectory defined before the stop time); definitions unchanged.
 - [ ] 7.3 `SdL_Dense_SDE.thy` (outside ROOT): `ddiff`, `ddiff_random` from `dseq_eq`,
   `dfdia_dSDE`, `SDE_ville`, `SDE_ville_random_aux`; `dSDE_mon`.
 - [ ] 7.4 `SHP_Dense_Fresh.thy` (outside ROOT): `fdshp`, `consumes`, `fresh_end` on

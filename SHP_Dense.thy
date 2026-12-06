@@ -958,64 +958,6 @@ lemma dfdia_frand_assign:
    sup (app_sdl f (k, \<omega>) u) (app_sdl f (put\<^bsub>l\<^esub> k (X (V \<omega>)), \<delta> \<omega>) u)"
   by (simp add: dfrand_assign_def dfdia_discrete)
 
-subsection \<open> Measurability \<close>
-
-text \<open> The value of a formula at a position of segment j; bottom where the trajectory is
-  undefined. \<close>
-
-definition dval :: "('a, 's) dshp \<Rightarrow> ('a, 's) sdl \<Rightarrow> 's \<Rightarrow> 'a \<Rightarrow> nat \<Rightarrow> real \<Rightarrow> ereal" where
-"dval \<alpha> f k \<omega> j s = (case tr_seg (dtr \<alpha> k \<omega>) j s of Some v \<Rightarrow> app_sdl f v \<omega> | None \<Rightarrow> \<bottom>)"
-
-context sdl_space
-begin
-
-text \<open> Measurability is per segment: the number of segments, each duration, each segment's
-  trajectory (jointly in relative time, state and outcome) and the end state. Since
-  sequential composition shifts only indices, its closure needs no measurability at random
-  times. \<close>
-
-definition dshp_measurable :: "('a, 's) dshp \<Rightarrow> bool" where
-"dshp_measurable \<alpha> \<longleftrightarrow>
-   (\<lambda>(k, \<omega>). tr_len (dtr \<alpha> k \<omega>)) \<in> S \<Otimes>\<^sub>M M \<rightarrow>\<^sub>M count_space UNIV \<and>
-   (\<forall>j. (\<lambda>(k, \<omega>). tr_dur (dtr \<alpha> k \<omega>) j) \<in> borel_measurable (S \<Otimes>\<^sub>M M)) \<and>
-   (\<forall>j. (\<lambda>(s, (k, \<omega>)). tr_seg (dtr \<alpha> k \<omega>) j s) \<in> (borel :: real measure) \<Otimes>\<^sub>M (S \<Otimes>\<^sub>M M) \<rightarrow>\<^sub>M option_measure S) \<and>
-   (\<lambda>(k, \<omega>). tr_fin (dtr \<alpha> k \<omega>)) \<in> S \<Otimes>\<^sub>M M \<rightarrow>\<^sub>M option_measure S"
-
-end
-
-definition dshp_rcont :: "('a, 's) dshp \<Rightarrow> ('a, 's) sdl \<Rightarrow> bool" where
-"dshp_rcont \<alpha> f \<longleftrightarrow> (\<forall>k \<omega> j s. enat j \<le> tr_len (dtr \<alpha> k \<omega>) \<longrightarrow> 0 \<le> s \<longrightarrow>
-   ereal s < tr_dur (dtr \<alpha> k \<omega>) j \<longrightarrow> continuous (at_right s) (dval \<alpha> f k \<omega> j))"
-
-context sdl_space
-begin
-
-text \<open> Sketch: the diamond is the supremum over the countably many segments j up to the
-  last one of the maximum of the value at the end of segment j and the supremum over
-  rational times below its duration (@{thm [source] fdia_measurable}, per segment). \<close>
-
-lemma dfdia_borel_measurable:
-  assumes "dshp_measurable \<alpha>" "sdl_measurable f" "dshp_rcont \<alpha> f" "k \<in> space S"
-  shows "(\<lambda>\<omega>. app_sdl (dfdia \<alpha> f) k \<omega>) \<in> borel_measurable M"
-  sorry
-
-text \<open> Sketch: for segment j, split on the countably many values n of the first run's last
-  index: if j is at most n, the first run's segment; otherwise the second run's segment
-  j - n - 1 at the same relative time, composed with the measurable end state
-  (@{thm [source] measurable_case_option_measure}). \<close>
-
-lemma dshp_measurable_seq:
-  "dshp_measurable \<alpha> \<Longrightarrow> dshp_measurable \<beta> \<Longrightarrow> dshp_measurable (\<alpha> ;\<^sub>D \<beta>)"
-  sorry
-
-lemma dshp_measurable_star: "dshp_measurable \<alpha> \<Longrightarrow> dshp_measurable (dstar \<alpha>)"
-  sorry
-
-lemma dshp_measurable_dflow: "SHP_starts \<alpha> \<Longrightarrow> shp_measurable \<alpha> \<Longrightarrow> dshp_measurable (dflow \<alpha>)"
-  sorry
-
-end
-
 subsection \<open> Projection to the time-only semantics \<close>
 
 text \<open> Start time of segment j, and the total duration. \<close>
