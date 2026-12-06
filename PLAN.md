@@ -775,11 +775,18 @@ segment, right-continuity on `[0, tr_dur j)` (value ⊥ where undefined). The di
 - [x] 7.3 (2026-12-06) `SdL_Dense_SDE.thy` (outside ROOT, sorry-free; `SHP_Dense` now sorry-free): `ddiff`,
   `ddiff_random` (from `dseq_eq`, same premises, now stated on `tr_fin`), `dSDE_ville(_aux)`, `dSDE_ville_random_aux`
   (via `dfdia_dSDE`), `dshp_rcont_dSDE` (stop-time premise proved), `dshp_measurable_dSDE` (needs `shp_measurable (SDE ..)`, 6F.3).
-- [ ] 7.4 `SHP_Dense_Fresh.thy` (outside ROOT): `fdshp`, `consumes`, `fresh_end` on
-  `tr_fin`, port `restart_event`/`fresh_end_restart` (unchanged), `fresh_end_seq`
-  (simpler: index shift), `_draw`, `_test`, `_cond`, `_pow`, `_foplus`, `_SDE` (via
-  `dclocked`, reusing the old proof of `fresh_end_SDE` on the single segment), and
-  `fresh_end_star` with `dblocks`.
+- [x] 7.4 (2026-12-06) `SHP_Dense_Fresh.thy` (outside ROOT, sorry-free, IC2 `ok`): `dconsumes`
+  (per position) and its closure; `dfresh_end` on `tr_fin` with per-position trajectory clauses
+  (`dpstate`), `dfresh_end_restart` via `restart_event`; `dfresh_end_seq` (index shift: β only
+  needs `dfresh_meas_pos`, joint measurability at fixed positions, instead of `fresh_meas`;
+  #19 problem 1 gone, 2 and 3 handled as before; witness that fixed-position measurability is
+  needed in the theory text), `_Ustep` (`_draw`, new `_frand_assign`), `_test`, `_cond`, `_pow`
+  and `_foplus` (also only `dfresh_meas_pos`), `_dSDE` (old `fresh_end_SDE` transferred by
+  `dfresh_end_dflow`, premises unchanged), `_star` (same premises with `dblocks_by_state`;
+  stopped past on `dlast`). New consequence: `dfresh_end` implies `k ∈ space S`. Diamonds:
+  `dfend_foplus`/`dfend_frand_assign` (old content on the end modality), `dfdia_dclocked`,
+  `dfdia_dSDE_fresh` (need `0 ≤ f` and a starting program), `dSDE_fresh_mon` (no `0 ≤ l`).
+  No fresh `diff` existed to port (6F.5).
 - [ ] 7.5 Port the examples in new theories (`SdL_example`: precondition at Z;
   thermostat bound via `mon'`) and the projection theory `SdL_Dense_Platzer.thy`.
 - [ ] 7.6 Switch: move the new core into `SHP.thy`/`SdL.thy` names (`shp` becomes the
