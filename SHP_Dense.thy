@@ -893,21 +893,8 @@ proof (rule SUP_least, safe)
   qed
 qed
 
-text \<open> The differential rule after a prefix with a deterministic end state. The statement is
-  that of @{thm [source] diff}; the premise on the prefix now also bounds the initial state
-  and the intermediate zero-time states. Sketch: by @{thm [source] dseq_eq} the event is
-  inside the event that the prefix ends in Z' and the SDE from Z' exceeds k, since the prefix
-  contributes at most k p, which is less than k when p is less than 1. On that event the
-  diamond of the SDE is the old one (@{thm [source] dfdia_dSDE}), bounded by
-  @{thm [source] SDE_ville} as in the proof of @{thm [source] diff}. \<close>
-
-theorem ddiff:
-  assumes "vwb_lens x" "sde_coeffs x b \<sigma> H" "sde_open x H" "sde_c2 x H \<phi>"
-    and "0 < k" "\<And>\<omega>. app_sdl (dfdia \<alpha> (SdL_fun \<phi>)) Z \<omega> \<le> ereal (k * p)" "0 \<le> SdL_fun \<phi>"
-    and "H \<longrightarrow>\<^sub>S L x b \<sigma> (SdL_fun \<phi>) \<le> 0"
-    and "\<And>\<omega> Z''. tr_fin (dtr \<alpha> Z \<omega>) = Some Z'' \<Longrightarrow> Z'' = Z'"
-  shows "\<P>(\<omega> in M. ereal k \<le> app_sdl (dfdia (\<alpha> ;\<^sub>D dSDE x b \<sigma> H) (SdL_fun \<phi>)) Z \<omega>) \<le> p"
-  sorry
+text \<open> The differential rule @{text ddiff} and its random-end version are in
+  @{text SdL_Dense_SDE}. \<close>
 
 end
 

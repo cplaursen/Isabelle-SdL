@@ -772,8 +772,9 @@ segment, right-continuity on `[0, tr_dur j)` (value ⊥ where undefined). The di
   measurable (`dfdia_sdl_measurable`, via `fdia_measurable`); `dshp_measurable`/`dshp_rcont` closed
   under test, discrete, cond, oplus, `;`, pow, star (no extra premise), `dflow` (rcont needs the
   trajectory defined before the stop time); definitions unchanged.
-- [ ] 7.3 `SdL_Dense_SDE.thy` (outside ROOT): `ddiff`, `ddiff_random` from `dseq_eq`,
-  `dfdia_dSDE`, `SDE_ville`, `SDE_ville_random_aux`; `dSDE_mon`.
+- [x] 7.3 (2026-12-06) `SdL_Dense_SDE.thy` (outside ROOT, sorry-free; `SHP_Dense` now sorry-free): `ddiff`,
+  `ddiff_random` (from `dseq_eq`, same premises, now stated on `tr_fin`), `dSDE_ville(_aux)`, `dSDE_ville_random_aux`
+  (via `dfdia_dSDE`), `dshp_rcont_dSDE` (stop-time premise proved), `dshp_measurable_dSDE` (needs `shp_measurable (SDE ..)`, 6F.3).
 - [ ] 7.4 `SHP_Dense_Fresh.thy` (outside ROOT): `fdshp`, `consumes`, `fresh_end` on
   `tr_fin`, port `restart_event`/`fresh_end_restart` (unchanged), `fresh_end_seq`
   (simpler: index shift), `_draw`, `_test`, `_cond`, `_pow`, `_foplus`, `_SDE` (via
