@@ -1,13 +1,20 @@
 theory SdL_SDE_sem
-  imports SdL_SDE "Ito_Integral.Ito_Local_Lipschitz_SDE"
+  imports SdL_SDE "Ito_Integral.Ito_Local_Lipschitz_SDE" "Ito_Integral.Ito_Param_Flow_Regular"
 begin
 
 section \<open> Semantics of scalar SDE programs \<close>
 
 text \<open> From a fixed initial state @{term k}, @{term "SDE x b \<sigma> H"} solves the scalar SDE on
-  the slice @{term "{v. H (put\<^bsub>x\<^esub> k v)}"} with the locally Lipschitz solver of
-  @{theory Ito_Integral.Ito_Local_Lipschitz_SDE}, started at @{term "get\<^bsub>x\<^esub> k"}, and
-  stops at the exit time from the slice (or at explosion). This discharges the locale
+  the slice @{term "{v. H (put\<^bsub>x\<^esub> k v)}"}, started at @{term "get\<^bsub>x\<^esub> k"}, and stops at the
+  exit time from the slice (or at explosion). There are two versions. The reference program
+  @{text SDE_ref} takes, for each slice, one flow of the locally Lipschitz solver of
+  @{theory Ito_Integral.Ito_Local_Lipschitz_SDE}. The program @{term "SDE x b \<sigma> H"} takes,
+  when the data are measurable in the state (@{text sde_meas}), the pathwise regular version
+  of one parametric flow for all slices (@{theory Ito_Integral.Ito_Param_Flow_Regular}), and
+  stops at once on the null set where that version is not regular; it is then jointly
+  measurable in time, state and outcome (@{text SDE_measurable}).
+  Otherwise it is the reference program. For each initial state the two agree almost surely
+  (@{text SDE_ae_ref}). @{term SDE} discharges the locale
   @{locale sdl_sde}. \<close>
 
 subsection \<open> Coefficients on a slice \<close>
@@ -126,7 +133,7 @@ proof -
     unfolding sde_sol_props_iff sde_path_def sde_exit_def ito_lsde_flow_def by blast
 qed
 
-subsection \<open> The SDE program \<close>
+subsection \<open> The reference program \<close>
 
 text \<open> The trajectory reaches the exit time @{term \<zeta>} only when the path has a left limit
   there (which is then its frozen value, on the frontier of the slice). At an explosion,
@@ -142,35 +149,33 @@ text \<open> With admissible data, the trajectory is the solution before the exi
   (@{term \<infinity>} if the solution neither leaves nor explodes). Otherwise the program stops
   immediately in @{term k}. \<close>
 
-text_raw \<open>\DefineSnippet{SDE_def}{\<close>
-definition SDE :: "(real \<Longrightarrow> 's) \<Rightarrow> ('s \<Rightarrow> real) \<Rightarrow> ('s \<Rightarrow> real) \<Rightarrow> ('s \<Rightarrow> bool) \<Rightarrow> ('a, 's) shp" where
-"SDE x b \<sigma> H = mk_SHP (\<lambda>k \<omega>.
+definition SDE_ref :: "(real \<Longrightarrow> 's) \<Rightarrow> ('s \<Rightarrow> real) \<Rightarrow> ('s \<Rightarrow> real) \<Rightarrow> ('s \<Rightarrow> bool) \<Rightarrow> ('a, 's) shp" where
+"SDE_ref x b \<sigma> H = mk_SHP (\<lambda>k \<omega>.
    if sde_ok x b \<sigma> H k
    then ((\<lambda>t. if sde_reach (sde_path x b \<sigma> H k) (sde_exit x b \<sigma> H k) t \<omega>
               then Some (put\<^bsub>x\<^esub> k (sde_path x b \<sigma> H k t \<omega>)) else None),
          enn2ereal (sde_exit x b \<sigma> H k \<omega>))
    else ((\<lambda>t. if t = 0 then Some k else None), 0))"
-text_raw \<open>}%EndSnippet\<close>
 
-lemma SDE_rep: "dest_SHP (SDE x b \<sigma> H) = (\<lambda>k \<omega>.
+lemma SDE_ref_rep: "dest_SHP (SDE_ref x b \<sigma> H) = (\<lambda>k \<omega>.
    if sde_ok x b \<sigma> H k
    then ((\<lambda>t. if sde_reach (sde_path x b \<sigma> H k) (sde_exit x b \<sigma> H k) t \<omega>
               then Some (put\<^bsub>x\<^esub> k (sde_path x b \<sigma> H k t \<omega>)) else None),
          enn2ereal (sde_exit x b \<sigma> H k \<omega>))
    else ((\<lambda>t. if t = 0 then Some k else None), 0))"
-  unfolding SDE_def by (rule mk_SHP_inverse) (auto simp: wb_SHP_def)
+  unfolding SDE_ref_def by (rule mk_SHP_inverse) (auto simp: wb_SHP_def)
 
-lemma SHP_process_SDE:
-  "SHP_process (SDE x b \<sigma> H) k t \<omega> =
+lemma SHP_process_SDE_ref:
+  "SHP_process (SDE_ref x b \<sigma> H) k t \<omega> =
    (if sde_ok x b \<sigma> H k
     then (if sde_reach (sde_path x b \<sigma> H k) (sde_exit x b \<sigma> H k) t \<omega>
           then Some (put\<^bsub>x\<^esub> k (sde_path x b \<sigma> H k t \<omega>)) else None)
     else (if t = 0 then Some k else None))"
-  by (simp add: SHP_process.rep_eq SDE_rep)
+  by (simp add: SHP_process.rep_eq SDE_ref_rep)
 
-lemma SHP_time_SDE:
-  "SHP_time (SDE x b \<sigma> H) k \<omega> = (if sde_ok x b \<sigma> H k then enn2ereal (sde_exit x b \<sigma> H k \<omega>) else 0)"
-  by (simp add: SHP_time.rep_eq SDE_rep)
+lemma SHP_time_SDE_ref:
+  "SHP_time (SDE_ref x b \<sigma> H) k \<omega> = (if sde_ok x b \<sigma> H k then enn2ereal (sde_exit x b \<sigma> H k \<omega>) else 0)"
+  by (simp add: SHP_time.rep_eq SDE_ref_rep)
 
 text \<open> Comparing real times with the exit time. \<close>
 
@@ -179,8 +184,386 @@ lemma ereal_le_enn2ereal: "0 \<le> t \<Longrightarrow> ereal t \<le> enn2ereal z
 
 lemma ereal_less_enn2ereal: "0 \<le> t \<Longrightarrow> ereal t < enn2ereal z \<longleftrightarrow> ennreal t < z"
   by (simp add: less_ennreal.rep_eq)
+end
 
-subsection \<open> The pathwise facts of @{locale sdl_sde} \<close>
+subsection \<open> Data measurable in the state \<close>
+
+text \<open> PLAN.md, steps 5b.3 and 6F.5. A parametric flow
+  (@{thm [source] relative_brownian_motion.ito_lsde_param_flow_exists_natural}) with the start
+  state as parameter needs the coefficients of the slices to be measurable in the state. These
+  are the extra hypotheses: the update is jointly measurable, the coefficients and the domain
+  are measurable, and the distance to the complement of a slice is jointly measurable (this
+  makes the compact exhaustion of the slices measurable in the state). The program also reads
+  the moving coordinate, so its getter is measurable too. \<close>
+
+definition sde_meas :: "'s measure \<Rightarrow> (real \<Longrightarrow> 's) \<Rightarrow> ('s \<Rightarrow> real) \<Rightarrow> ('s \<Rightarrow> real) \<Rightarrow> ('s \<Rightarrow> bool) \<Rightarrow> bool" where
+"sde_meas S x b \<sigma> H \<longleftrightarrow> (\<lambda>(k, v). put\<^bsub>x\<^esub> k v) \<in> S \<Otimes>\<^sub>M borel \<rightarrow>\<^sub>M S \<and>
+   b \<in> borel_measurable S \<and> \<sigma> \<in> borel_measurable S \<and> {k \<in> space S. H k} \<in> sets S \<and>
+   (\<lambda>(k, v). infdist v (- {u. H (put\<^bsub>x\<^esub> k u)})) \<in> borel_measurable (S \<Otimes>\<^sub>M borel) \<and>
+   get\<^bsub>x\<^esub> \<in> borel_measurable S"
+
+lemma (in sdl_brownian) sde_param_coeffs:
+  assumes co: "sde_coeffs x b \<sigma> H" and op: "sde_open x H" and m: "sde_meas S x b \<sigma> H"
+  shows "ito_lsde_param_coeffs S (\<lambda>k. {v. H (put\<^bsub>x\<^esub> k v)}) (\<lambda>k v. b (put\<^bsub>x\<^esub> k v)) (\<lambda>k v. \<sigma> (put\<^bsub>x\<^esub> k v))"
+proof -
+  have putm: "(\<lambda>(k, v). put\<^bsub>x\<^esub> k v) \<in> S \<Otimes>\<^sub>M borel \<rightarrow>\<^sub>M S" and bm: "b \<in> borel_measurable S"
+    and sm: "\<sigma> \<in> borel_measurable S" and Hm: "{k \<in> space S. H k} \<in> sets S"
+    and dm: "(\<lambda>(k, v). infdist v (- {u. H (put\<^bsub>x\<^esub> k u)})) \<in> borel_measurable (S \<Otimes>\<^sub>M borel)"
+    using m unfolding sde_meas_def by blast+
+  have graph: "{(k, v). k \<in> space S \<and> v \<in> {u. H (put\<^bsub>x\<^esub> k u)}} \<in> sets (S \<Otimes>\<^sub>M borel)"
+  proof -
+    have "(\<lambda>(k, v). put\<^bsub>x\<^esub> k v) -` {k \<in> space S. H k} \<inter> space (S \<Otimes>\<^sub>M borel) \<in> sets (S \<Otimes>\<^sub>M borel)"
+      by (rule measurable_sets[OF putm Hm])
+    moreover have "(\<lambda>(k, v). put\<^bsub>x\<^esub> k v) -` {k \<in> space S. H k} \<inter> space (S \<Otimes>\<^sub>M borel) =
+        {(k, v). k \<in> space S \<and> v \<in> {u. H (put\<^bsub>x\<^esub> k u)}}"
+      using measurable_space[OF putm] by (auto simp: space_pair_measure)
+    ultimately show ?thesis by simp
+  qed
+  have bm': "(\<lambda>(k, v). b (put\<^bsub>x\<^esub> k v)) \<in> borel_measurable (S \<Otimes>\<^sub>M borel)"
+    using measurable_compose[OF putm bm] by (simp add: case_prod_beta')
+  have sm': "(\<lambda>(k, v). \<sigma> (put\<^bsub>x\<^esub> k v)) \<in> borel_measurable (S \<Otimes>\<^sub>M borel)"
+    using measurable_compose[OF putm sm] by (simp add: case_prod_beta')
+  show ?thesis
+    unfolding ito_lsde_param_coeffs_def
+  proof (intro conjI ballI)
+    fix k assume "k \<in> space S"
+    show "open {v. H (put\<^bsub>x\<^esub> k v)}" using op unfolding sde_open_def by blast
+    show "ito_lsde_coeffs {v. H (put\<^bsub>x\<^esub> k v)} (\<lambda>v. b (put\<^bsub>x\<^esub> k v)) (\<lambda>v. \<sigma> (put\<^bsub>x\<^esub> k v))"
+      by (rule sde_coeffs_ito_lsde[OF co])
+  next
+    show "{(k, v). k \<in> space S \<and> v \<in> {u. H (put\<^bsub>x\<^esub> k u)}} \<in> sets (S \<Otimes>\<^sub>M borel)" by (rule graph)
+    show "(\<lambda>(k, v). infdist v (- {u. H (put\<^bsub>x\<^esub> k u)})) \<in> borel_measurable (S \<Otimes>\<^sub>M borel)" by (rule dm)
+    show "(\<lambda>(k, v). b (put\<^bsub>x\<^esub> k v)) \<in> borel_measurable
+        (restrict_space (S \<Otimes>\<^sub>M borel) {(k, v). k \<in> space S \<and> v \<in> {u. H (put\<^bsub>x\<^esub> k u)}})"
+      by (rule measurable_restrict_space1[OF bm'])
+    show "(\<lambda>(k, v). \<sigma> (put\<^bsub>x\<^esub> k v)) \<in> borel_measurable
+        (restrict_space (S \<Otimes>\<^sub>M borel) {(k, v). k \<in> space S \<and> v \<in> {u. H (put\<^bsub>x\<^esub> k u)}})"
+      by (rule measurable_restrict_space1[OF sm'])
+  qed
+qed
+
+
+text \<open> Hence the slices of an admissible SDE have a parametric flow driven by the natural
+  filtration of @{term W}, jointly measurable in the start state. Each member is only
+  indistinguishable from a flow, so it cannot replace @{text sde_slice_flow} in the pointwise
+  semantics without a regularisation, which follows. \<close>
+
+lemma (in sdl_brownian) sde_param_flow_exists:
+  assumes "sde_coeffs x b \<sigma> H" "sde_open x H" "sde_meas S x b \<sigma> H"
+  obtains \<Phi> \<zeta> where "ito_lsde_param_flow S (\<lambda>k. {v. H (put\<^bsub>x\<^esub> k v)}) (\<lambda>k v. b (put\<^bsub>x\<^esub> k v))
+      (\<lambda>k v. \<sigma> (put\<^bsub>x\<^esub> k v)) \<Phi> \<zeta>"
+    and "\<And>k v t. k \<in> space S \<Longrightarrow> H (put\<^bsub>x\<^esub> k v) \<Longrightarrow>
+      (\<lambda>w. \<Phi> k v t w) \<in> borel_measurable (ito_augment M (real_natural_filtration M (process W)) (max 0 t))"
+    and "\<And>k v. k \<in> space S \<Longrightarrow> H (put\<^bsub>x\<^esub> k v) \<Longrightarrow>
+      ito_stopping_time M (ito_augment M (real_natural_filtration M (process W))) (\<zeta> k v)"
+  using ito_lsde_param_flow_exists_natural[OF sde_param_coeffs[OF assms]] by auto
+
+context sdl_brownian
+begin
+
+subsection \<open> The chosen parametric flow \<close>
+
+text \<open> The slices of the domain, and the coefficients on them, as functions of the state. A
+  state @{term k} is on the slice of the parameter @{term "put\<^bsub>x\<^esub> k 0"}, which is the same
+  for every state of the slice. \<close>
+
+definition sde_pflow :: "(real \<Longrightarrow> 's) \<Rightarrow> ('s \<Rightarrow> real) \<Rightarrow> ('s \<Rightarrow> real) \<Rightarrow> ('s \<Rightarrow> bool) \<Rightarrow>
+    ('s \<Rightarrow> real \<Rightarrow> real \<Rightarrow> 'a \<Rightarrow> real) \<times> ('s \<Rightarrow> real \<Rightarrow> 'a \<Rightarrow> ennreal)" where
+"sde_pflow x b \<sigma> H = (SOME p.
+   ito_lsde_param_flow S (\<lambda>k. {v. H (put\<^bsub>x\<^esub> k v)}) (\<lambda>k v. b (put\<^bsub>x\<^esub> k v)) (\<lambda>k v. \<sigma> (put\<^bsub>x\<^esub> k v)) (fst p) (snd p) \<and>
+   (\<forall>t\<ge>0. (\<lambda>((k, v), s, w). fst p k v s w) \<in>
+      borel_measurable ((S \<Otimes>\<^sub>M borel) \<Otimes>\<^sub>M restrict_space borel {0..t} \<Otimes>\<^sub>M M)) \<and>
+   (\<lambda>((k, v), w). snd p k v w) \<in> borel_measurable ((S \<Otimes>\<^sub>M borel) \<Otimes>\<^sub>M M))"
+
+lemma sde_pflow:
+  assumes co: "sde_coeffs x b \<sigma> H" and op: "sde_open x H" and m: "sde_meas S x b \<sigma> H"
+  shows "ito_lsde_param_flow S (\<lambda>k. {v. H (put\<^bsub>x\<^esub> k v)}) (\<lambda>k v. b (put\<^bsub>x\<^esub> k v)) (\<lambda>k v. \<sigma> (put\<^bsub>x\<^esub> k v))
+      (fst (sde_pflow x b \<sigma> H)) (snd (sde_pflow x b \<sigma> H))"
+    and "\<And>t. 0 \<le> t \<Longrightarrow> (\<lambda>((k, v), s, w). fst (sde_pflow x b \<sigma> H) k v s w) \<in>
+      borel_measurable ((S \<Otimes>\<^sub>M borel) \<Otimes>\<^sub>M restrict_space borel {0..t} \<Otimes>\<^sub>M M)"
+    and "(\<lambda>((k, v), w). snd (sde_pflow x b \<sigma> H) k v w) \<in> borel_measurable ((S \<Otimes>\<^sub>M borel) \<Otimes>\<^sub>M M)"
+proof -
+  obtain \<Phi> \<zeta> where "ito_lsde_param_flow S (\<lambda>k. {v. H (put\<^bsub>x\<^esub> k v)}) (\<lambda>k v. b (put\<^bsub>x\<^esub> k v)) (\<lambda>k v. \<sigma> (put\<^bsub>x\<^esub> k v)) \<Phi> \<zeta>"
+    "\<And>t. 0 \<le> t \<Longrightarrow> (\<lambda>((k, v), s, w). \<Phi> k v s w) \<in>
+      borel_measurable ((S \<Otimes>\<^sub>M borel) \<Otimes>\<^sub>M restrict_space borel {0..t} \<Otimes>\<^sub>M M)"
+    "(\<lambda>((k, v), w). \<zeta> k v w) \<in> borel_measurable ((S \<Otimes>\<^sub>M borel) \<Otimes>\<^sub>M M)"
+    by (rule ito_lsde_param_flow_total[OF sde_param_coeffs[OF co op m]]) blast
+  then have ex: "\<exists>p. ito_lsde_param_flow S (\<lambda>k. {v. H (put\<^bsub>x\<^esub> k v)}) (\<lambda>k v. b (put\<^bsub>x\<^esub> k v)) (\<lambda>k v. \<sigma> (put\<^bsub>x\<^esub> k v)) (fst p) (snd p) \<and>
+   (\<forall>t\<ge>0. (\<lambda>((k, v), s, w). fst p k v s w) \<in>
+      borel_measurable ((S \<Otimes>\<^sub>M borel) \<Otimes>\<^sub>M restrict_space borel {0..t} \<Otimes>\<^sub>M M)) \<and>
+   (\<lambda>((k, v), w). snd p k v w) \<in> borel_measurable ((S \<Otimes>\<^sub>M borel) \<Otimes>\<^sub>M M)"
+    by (intro exI[of _ "(\<Phi>, \<zeta>)"]) simp
+  note s = someI_ex[OF ex, folded sde_pflow_def]
+  show "ito_lsde_param_flow S (\<lambda>k. {v. H (put\<^bsub>x\<^esub> k v)}) (\<lambda>k v. b (put\<^bsub>x\<^esub> k v)) (\<lambda>k v. \<sigma> (put\<^bsub>x\<^esub> k v))
+      (fst (sde_pflow x b \<sigma> H)) (snd (sde_pflow x b \<sigma> H))"
+    "\<And>t. 0 \<le> t \<Longrightarrow> (\<lambda>((k, v), s, w). fst (sde_pflow x b \<sigma> H) k v s w) \<in>
+      borel_measurable ((S \<Otimes>\<^sub>M borel) \<Otimes>\<^sub>M restrict_space borel {0..t} \<Otimes>\<^sub>M M)"
+    "(\<lambda>((k, v), w). snd (sde_pflow x b \<sigma> H) k v w) \<in> borel_measurable ((S \<Otimes>\<^sub>M borel) \<Otimes>\<^sub>M M)"
+    using s by blast+
+qed
+
+text \<open> The regularised run is used when the data are measurable and the slice's parameter is a
+  state of the space; otherwise the run of @{const sde_slice_flow}. \<close>
+
+definition sde_regb :: "(real \<Longrightarrow> 's) \<Rightarrow> ('s \<Rightarrow> real) \<Rightarrow> ('s \<Rightarrow> real) \<Rightarrow> ('s \<Rightarrow> bool) \<Rightarrow> 's \<Rightarrow> bool" where
+"sde_regb x b \<sigma> H k \<longleftrightarrow> sde_meas S x b \<sigma> H \<and> put\<^bsub>x\<^esub> k 0 \<in> space S"
+
+definition sde_good :: "(real \<Longrightarrow> 's) \<Rightarrow> ('s \<Rightarrow> real) \<Rightarrow> ('s \<Rightarrow> real) \<Rightarrow> ('s \<Rightarrow> bool) \<Rightarrow> 's \<Rightarrow> 'a \<Rightarrow> bool" where
+"sde_good x b \<sigma> H k \<omega> \<longleftrightarrow> pflow_good (\<lambda>k. {v. H (put\<^bsub>x\<^esub> k v)}) (fst (sde_pflow x b \<sigma> H)) (snd (sde_pflow x b \<sigma> H))
+   (put\<^bsub>x\<^esub> k 0) (get\<^bsub>x\<^esub> k) \<omega>"
+
+text \<open> The path and the exit time actually used. On the good set the path is the regularised
+  one before the exit time and its value from the left at and after it; off the good set the
+  run stops at once. \<close>
+
+definition sde_Y :: "(real \<Longrightarrow> 's) \<Rightarrow> ('s \<Rightarrow> real) \<Rightarrow> ('s \<Rightarrow> real) \<Rightarrow> ('s \<Rightarrow> bool) \<Rightarrow> 's \<Rightarrow> real \<Rightarrow> 'a \<Rightarrow> real" where
+"sde_Y x b \<sigma> H k t \<omega> =
+   (if sde_regb x b \<sigma> H k then
+      (if sde_good x b \<sigma> H k \<omega> then
+         (if ennreal t < snd (sde_pflow x b \<sigma> H) (put\<^bsub>x\<^esub> k 0) (get\<^bsub>x\<^esub> k) \<omega>
+          then pflow_reg (fst (sde_pflow x b \<sigma> H)) (put\<^bsub>x\<^esub> k 0) (get\<^bsub>x\<^esub> k) t \<omega>
+          else pflow_left (fst (sde_pflow x b \<sigma> H)) (snd (sde_pflow x b \<sigma> H)) (put\<^bsub>x\<^esub> k 0) (get\<^bsub>x\<^esub> k) \<omega>)
+       else get\<^bsub>x\<^esub> k)
+    else sde_path x b \<sigma> H k t \<omega>)"
+
+definition sde_T :: "(real \<Longrightarrow> 's) \<Rightarrow> ('s \<Rightarrow> real) \<Rightarrow> ('s \<Rightarrow> real) \<Rightarrow> ('s \<Rightarrow> bool) \<Rightarrow> 's \<Rightarrow> 'a \<Rightarrow> ennreal" where
+"sde_T x b \<sigma> H k \<omega> =
+   (if sde_regb x b \<sigma> H k then
+      (if sde_good x b \<sigma> H k \<omega> then snd (sde_pflow x b \<sigma> H) (put\<^bsub>x\<^esub> k 0) (get\<^bsub>x\<^esub> k) \<omega> else 0)
+    else sde_exit x b \<sigma> H k \<omega>)"
+
+lemma sde_regb_put: "vwb_lens x \<Longrightarrow> sde_regb x b \<sigma> H (put\<^bsub>x\<^esub> k v) \<longleftrightarrow> sde_regb x b \<sigma> H k"
+  by (simp add: sde_regb_def)
+
+lemma sde_good_put: "vwb_lens x \<Longrightarrow> sde_good x b \<sigma> H (put\<^bsub>x\<^esub> k v) \<omega> =
+    pflow_good (\<lambda>k. {v. H (put\<^bsub>x\<^esub> k v)}) (fst (sde_pflow x b \<sigma> H)) (snd (sde_pflow x b \<sigma> H)) (put\<^bsub>x\<^esub> k 0) v \<omega>"
+  by (simp add: sde_good_def)
+
+subsection \<open> Pathwise properties \<close>
+
+text \<open> The properties of a run used by the pathwise rules, for every outcome. \<close>
+
+definition sde_run :: "real set \<Rightarrow> real \<Rightarrow> (real \<Rightarrow> 'a \<Rightarrow> real) \<Rightarrow> ('a \<Rightarrow> ennreal) \<Rightarrow> bool" where
+"sde_run G x0 Y T \<longleftrightarrow> (\<forall>\<omega>. Y 0 \<omega> = x0 \<and> sde_reach Y T 0 \<omega> \<and>
+   continuous_on {t. 0 \<le> t \<and> ennreal t < T \<omega>} (\<lambda>t. Y t \<omega>) \<and>
+   (\<forall>t. 0 \<le> t \<longrightarrow> ennreal t < T \<omega> \<longrightarrow> Y t \<omega> \<in> G) \<and>
+   (\<forall>t. sde_reach Y T t \<omega> \<longrightarrow> Y t \<omega> \<in> closure G))"
+
+lemma sde_run_ok:
+  assumes ok: "sde_ok x b \<sigma> H k"
+  shows "sde_run {v. H (put\<^bsub>x\<^esub> k v)} (get\<^bsub>x\<^esub> k) (sde_Y x b \<sigma> H k) (sde_T x b \<sigma> H k)"
+  unfolding sde_run_def
+proof (rule allI)
+  fix \<omega>
+  let ?G = "{v. H (put\<^bsub>x\<^esub> k v)}" and ?Y = "sde_Y x b \<sigma> H k" and ?T = "sde_T x b \<sigma> H k"
+  have vwb: "vwb_lens x" and Hk: "H k" and op: "open ?G" using ok by (simp_all add: sde_ok_def sde_open_def)
+  have x0G: "get\<^bsub>x\<^esub> k \<in> ?G" using vwb Hk by simp
+  have Gp: "{v. H (put\<^bsub>x\<^esub> (put\<^bsub>x\<^esub> k 0) v)} = ?G" using vwb by simp
+  have "?Y 0 \<omega> = get\<^bsub>x\<^esub> k \<and> sde_reach ?Y ?T 0 \<omega> \<and> continuous_on {t. 0 \<le> t \<and> ennreal t < ?T \<omega>} (\<lambda>t. ?Y t \<omega>) \<and>
+     (\<forall>t. 0 \<le> t \<longrightarrow> ennreal t < ?T \<omega> \<longrightarrow> ?Y t \<omega> \<in> ?G) \<and> (\<forall>t. sde_reach ?Y ?T t \<omega> \<longrightarrow> ?Y t \<omega> \<in> closure ?G)"
+  proof (cases "sde_regb x b \<sigma> H k")
+    case False
+    have props: "sde_sol_props ?G (\<lambda>v. b (put\<^bsub>x\<^esub> k v)) (\<lambda>v. \<sigma> (put\<^bsub>x\<^esub> k v)) (get\<^bsub>x\<^esub> k)
+        (sde_path x b \<sigma> H k) (sde_exit x b \<sigma> H k)" by (rule sde_ok_props[OF ok])
+    have Y: "?Y = sde_path x b \<sigma> H k" and T: "?T = sde_exit x b \<sigma> H k"
+      using False by (simp_all add: sde_Y_def[abs_def] sde_T_def[abs_def])
+    have "\<forall>w. sde_path x b \<sigma> H k 0 w = get\<^bsub>x\<^esub> k" "\<forall>w. 0 < sde_exit x b \<sigma> H k w"
+      "\<forall>w. continuous_on {t. 0 \<le> t \<and> ennreal t < sde_exit x b \<sigma> H k w} (\<lambda>t. sde_path x b \<sigma> H k t w)"
+      "\<forall>w t. 0 \<le> t \<longrightarrow> ennreal t < sde_exit x b \<sigma> H k w \<longrightarrow> sde_path x b \<sigma> H k t w \<in> ?G"
+      "\<forall>w t. 0 \<le> t \<longrightarrow> sde_path x b \<sigma> H k t w \<in> closure ?G"
+      using props unfolding sde_sol_props_def by blast+
+    moreover have "sde_reach (sde_path x b \<sigma> H k) (sde_exit x b \<sigma> H k) t \<omega> \<Longrightarrow> 0 \<le> t" for t
+      by (simp add: sde_reach_def)
+    ultimately show ?thesis unfolding Y T by (simp add: sde_reach_def)
+  next
+    case True
+    let ?\<Phi> = "fst (sde_pflow x b \<sigma> H)" and ?\<zeta> = "snd (sde_pflow x b \<sigma> H)" and ?p = "put\<^bsub>x\<^esub> k 0"
+      and ?Gf = "\<lambda>k. {v. H (put\<^bsub>x\<^esub> k v)}"
+    show ?thesis
+    proof (cases "sde_good x b \<sigma> H k \<omega>")
+      case False
+      have Y: "\<And>t. ?Y t \<omega> = get\<^bsub>x\<^esub> k" and T: "?T \<omega> = 0"
+        using True False by (simp_all add: sde_Y_def sde_T_def)
+      have r: "sde_reach ?Y ?T t \<omega> \<longleftrightarrow> t = 0" for t
+        by (auto simp: sde_reach_def Y T)
+      have "get\<^bsub>x\<^esub> k \<in> closure ?G" by (rule closure_subset[THEN subsetD, OF x0G])
+      then show ?thesis by (auto simp: Y T r simp del: mem_Collect_eq)
+    next
+      case good: True
+      have g: "pflow_good ?Gf ?\<Phi> ?\<zeta> ?p (get\<^bsub>x\<^esub> k) \<omega>" using good by (simp add: sde_good_def)
+      have opp: "open (?Gf ?p)" using op Gp by simp
+      have T: "?T \<omega> = ?\<zeta> ?p (get\<^bsub>x\<^esub> k) \<omega>" using True good by (simp add: sde_T_def)
+      have Yl: "?Y t \<omega> = pflow_reg ?\<Phi> ?p (get\<^bsub>x\<^esub> k) t \<omega>" if "ennreal t < ?\<zeta> ?p (get\<^bsub>x\<^esub> k) \<omega>" for t
+        using True good that by (simp add: sde_Y_def)
+      have pos: "0 < ?\<zeta> ?p (get\<^bsub>x\<^esub> k) \<omega>" using g unfolding pflow_good_def by blast
+      have Y0: "?Y 0 \<omega> = get\<^bsub>x\<^esub> k" using Yl[of 0] pos pflow_good_zero[OF g] by simp
+      have cont: "continuous_on {t. 0 \<le> t \<and> ennreal t < ?T \<omega>} (\<lambda>t. ?Y t \<omega>)"
+        unfolding T by (rule continuous_on_cong[THEN iffD1, OF refl _ pflow_good_continuous[OF g]]) (simp add: Yl)
+      have inG: "?Y t \<omega> \<in> ?G" if "0 \<le> t" "ennreal t < ?T \<omega>" for t
+        using pflow_good_in_domain[OF opp g, of t] that Gp Yl by (simp add: T)
+      have cl: "?Y t \<omega> \<in> closure ?G" if r: "sde_reach ?Y ?T t \<omega>" for t
+      proof -
+        from r have t0: "0 \<le> t" and r': "ennreal t < ?T \<omega> \<or> (ennreal t = ?T \<omega> \<and> ((\<lambda>s. ?Y s \<omega>) \<longlongrightarrow> ?Y t \<omega>) (at_left t))"
+          unfolding sde_reach_def by blast+
+        show ?thesis
+        proof (cases "ennreal t < ?T \<omega>")
+          case True show ?thesis by (rule closure_subset[THEN subsetD, OF inG[OF t0 True]])
+        next
+          case False
+          with r' have et: "ennreal t = ?T \<omega>" and lim: "((\<lambda>s. ?Y s \<omega>) \<longlongrightarrow> ?Y t \<omega>) (at_left t)" by blast+
+          have tp: "0 < t" using et pos T t0 by (cases "t = 0") auto
+          have ev: "eventually (\<lambda>s. ?Y s \<omega> \<in> closure ?G) (at_left t)"
+          proof -
+            have "eventually (\<lambda>s. 0 < s \<and> s < t) (at_left t)"
+              using tp by (auto simp: eventually_at_left intro!: exI[of _ 0])
+            then show ?thesis
+            proof (rule eventually_mono)
+              fix s assume "0 < s \<and> s < t"
+              then have "ennreal s < ?T \<omega>" using et[symmetric] by (simp add: ennreal_lessI)
+              then show "?Y s \<omega> \<in> closure ?G"
+                using \<open>0 < s \<and> s < t\<close> by (intro closure_subset[THEN subsetD] inG) auto
+            qed
+          qed
+          show ?thesis by (rule Lim_in_closed_set[OF closed_closure ev _ lim]) simp
+        qed
+      qed
+      have r0: "sde_reach ?Y ?T 0 \<omega>" using pos T by (simp add: sde_reach_def)
+      show ?thesis using Y0 r0 cont inG cl by blast
+    qed
+  qed
+  then show "?Y 0 \<omega> = get\<^bsub>x\<^esub> k \<and> sde_reach ?Y ?T 0 \<omega> \<and> continuous_on {t. 0 \<le> t \<and> ennreal t < ?T \<omega>} (\<lambda>t. ?Y t \<omega>) \<and>
+     (\<forall>t. 0 \<le> t \<longrightarrow> ennreal t < ?T \<omega> \<longrightarrow> ?Y t \<omega> \<in> ?G) \<and> (\<forall>t. sde_reach ?Y ?T t \<omega> \<longrightarrow> ?Y t \<omega> \<in> closure ?G)" .
+qed
+
+
+subsection \<open> The run is almost surely a flow \<close>
+
+text \<open> For an admissible state, the runs from all states of its slice follow, for almost every
+  outcome, one flow of the sliced equation. \<close>
+
+lemma sde_run_flow:
+  assumes vwb: "vwb_lens x" and co: "sde_coeffs x b \<sigma> H" and op: "sde_open x H"
+  obtains \<Phi>' \<zeta>' where "ito_lsde_flow {v. H (put\<^bsub>x\<^esub> k v)} (\<lambda>v. b (put\<^bsub>x\<^esub> k v)) (\<lambda>v. \<sigma> (put\<^bsub>x\<^esub> k v)) \<Phi>' \<zeta>'"
+    and "AE \<omega> in M. \<forall>v. H (put\<^bsub>x\<^esub> k v) \<longrightarrow> 0 < sde_T x b \<sigma> H (put\<^bsub>x\<^esub> k v) \<omega> \<and>
+      sde_T x b \<sigma> H (put\<^bsub>x\<^esub> k v) \<omega> = \<zeta>' v \<omega> \<and>
+      (\<forall>t\<ge>0. ennreal t < \<zeta>' v \<omega> \<longrightarrow> sde_Y x b \<sigma> H (put\<^bsub>x\<^esub> k v) t \<omega> = \<Phi>' v t \<omega>)"
+proof -
+  show thesis
+  proof (cases "sde_regb x b \<sigma> H k")
+    case False
+    let ?\<Phi> = "fst (sde_slice_flow x b \<sigma> H k)" and ?\<zeta> = "snd (sde_slice_flow x b \<sigma> H k)"
+    have flow: "ito_lsde_flow {v. H (put\<^bsub>x\<^esub> k v)} (\<lambda>v. b (put\<^bsub>x\<^esub> k v)) (\<lambda>v. \<sigma> (put\<^bsub>x\<^esub> k v)) ?\<Phi> ?\<zeta>"
+      by (rule sde_slice_flow_ok[OF vwb co op])
+    have pos: "0 < ?\<zeta> v \<omega>" if "H (put\<^bsub>x\<^esub> k v)" for v \<omega>
+    proof -
+      have "ito_lsde_props {v. H (put\<^bsub>x\<^esub> k v)} (\<lambda>v. b (put\<^bsub>x\<^esub> k v)) (\<lambda>v. \<sigma> (put\<^bsub>x\<^esub> k v)) (\<lambda>_. v) (?\<Phi> v) (?\<zeta> v)"
+        using flow that unfolding ito_lsde_flow_def by blast
+      then show ?thesis unfolding ito_lsde_props_def by blast
+    qed
+    show thesis
+    proof (rule that[OF flow], rule AE_I2, intro allI impI conjI)
+      fix \<omega> v assume Hv: "H (put\<^bsub>x\<^esub> k v)"
+      have nr: "\<not> sde_regb x b \<sigma> H (put\<^bsub>x\<^esub> k v)" using False sde_regb_put[OF vwb] by simp
+      have T: "sde_T x b \<sigma> H (put\<^bsub>x\<^esub> k v) \<omega> = ?\<zeta> v \<omega>"
+        using nr by (simp add: sde_T_def sde_exit_put[OF vwb])
+      show "0 < sde_T x b \<sigma> H (put\<^bsub>x\<^esub> k v) \<omega>" using pos[OF Hv] T by simp
+      show "sde_T x b \<sigma> H (put\<^bsub>x\<^esub> k v) \<omega> = ?\<zeta> v \<omega>" by (rule T)
+      fix t :: real
+      show "sde_Y x b \<sigma> H (put\<^bsub>x\<^esub> k v) t \<omega> = ?\<Phi> v t \<omega>"
+        using nr by (simp add: sde_Y_def sde_path_put[OF vwb])
+    qed
+  next
+    case True
+    then have m: "sde_meas S x b \<sigma> H" and p: "put\<^bsub>x\<^esub> k 0 \<in> space S"
+      by (simp_all add: sde_regb_def)
+    let ?\<Phi> = "fst (sde_pflow x b \<sigma> H)" and ?\<zeta> = "snd (sde_pflow x b \<sigma> H)" and ?p = "put\<^bsub>x\<^esub> k 0"
+    obtain \<Phi>' \<zeta>' where flow: "ito_lsde_flow {v. H (put\<^bsub>x\<^esub> ?p v)} (\<lambda>v. b (put\<^bsub>x\<^esub> ?p v)) (\<lambda>v. \<sigma> (put\<^bsub>x\<^esub> ?p v)) \<Phi>' \<zeta>'"
+      and ae: "AE w in M. \<forall>v\<in>{v. H (put\<^bsub>x\<^esub> ?p v)}. pflow_good (\<lambda>k. {v. H (put\<^bsub>x\<^esub> k v)}) ?\<Phi> ?\<zeta> ?p v w \<and>
+        ?\<zeta> ?p v w = \<zeta>' v w \<and> (\<forall>t\<ge>0. ennreal t < \<zeta>' v w \<longrightarrow> pflow_reg ?\<Phi> ?p v t w = \<Phi>' v t w)"
+      by (rule ito_lsde_param_flow_good_AE[OF sde_param_coeffs[OF co op m] sde_pflow(1)[OF co op m] p])
+    have pp: "put\<^bsub>x\<^esub> (put\<^bsub>x\<^esub> k 0) v = put\<^bsub>x\<^esub> k v" for v using vwb by simp
+    show thesis
+    proof (rule that)
+      show "ito_lsde_flow {v. H (put\<^bsub>x\<^esub> k v)} (\<lambda>v. b (put\<^bsub>x\<^esub> k v)) (\<lambda>v. \<sigma> (put\<^bsub>x\<^esub> k v)) \<Phi>' \<zeta>'"
+        using flow by (simp add: pp)
+      show "AE \<omega> in M. \<forall>v. H (put\<^bsub>x\<^esub> k v) \<longrightarrow> 0 < sde_T x b \<sigma> H (put\<^bsub>x\<^esub> k v) \<omega> \<and>
+          sde_T x b \<sigma> H (put\<^bsub>x\<^esub> k v) \<omega> = \<zeta>' v \<omega> \<and>
+          (\<forall>t\<ge>0. ennreal t < \<zeta>' v \<omega> \<longrightarrow> sde_Y x b \<sigma> H (put\<^bsub>x\<^esub> k v) t \<omega> = \<Phi>' v t \<omega>)"
+        using ae
+      proof eventually_elim
+        case (elim w)
+        show ?case
+        proof (intro allI impI conjI)
+          fix v assume Hv: "H (put\<^bsub>x\<^esub> k v)"
+          have rv: "sde_regb x b \<sigma> H (put\<^bsub>x\<^esub> k v)" using True sde_regb_put[OF vwb] by simp
+          have g: "pflow_good (\<lambda>k. {v. H (put\<^bsub>x\<^esub> k v)}) ?\<Phi> ?\<zeta> ?p v w" and z: "?\<zeta> ?p v w = \<zeta>' v w"
+            and Y: "\<And>t. 0 \<le> t \<Longrightarrow> ennreal t < \<zeta>' v w \<Longrightarrow> pflow_reg ?\<Phi> ?p v t w = \<Phi>' v t w"
+            using elim Hv by (simp_all add: pp)
+          have gv: "sde_good x b \<sigma> H (put\<^bsub>x\<^esub> k v) w" using g by (simp add: sde_good_put[OF vwb])
+          have T: "sde_T x b \<sigma> H (put\<^bsub>x\<^esub> k v) w = \<zeta>' v w"
+            using rv gv z vwb by (simp add: sde_T_def)
+          show "0 < sde_T x b \<sigma> H (put\<^bsub>x\<^esub> k v) w" using g z T unfolding pflow_good_def by simp
+          show "sde_T x b \<sigma> H (put\<^bsub>x\<^esub> k v) w = \<zeta>' v w" by (rule T)
+          fix t :: real assume t: "0 \<le> t" "ennreal t < \<zeta>' v w"
+          show "sde_Y x b \<sigma> H (put\<^bsub>x\<^esub> k v) t w = \<Phi>' v t w"
+            using rv gv z vwb t Y[OF t] by (simp add: sde_Y_def)
+        qed
+      qed
+    qed
+  qed
+qed
+
+
+subsection \<open> The program \<close>
+
+text \<open> With admissible data, the trajectory is the run before its stop time and, when reached,
+  at the stop time; it is undefined afterwards. Otherwise the program stops immediately in
+  @{term k}. \<close>
+
+text_raw \<open>\DefineSnippet{SDE_def}{\<close>
+definition SDE :: "(real \<Longrightarrow> 's) \<Rightarrow> ('s \<Rightarrow> real) \<Rightarrow> ('s \<Rightarrow> real) \<Rightarrow> ('s \<Rightarrow> bool) \<Rightarrow> ('a, 's) shp" where
+"SDE x b \<sigma> H = mk_SHP (\<lambda>k \<omega>.
+   if sde_ok x b \<sigma> H k
+   then ((\<lambda>t. if sde_reach (sde_Y x b \<sigma> H k) (sde_T x b \<sigma> H k) t \<omega>
+              then Some (put\<^bsub>x\<^esub> k (sde_Y x b \<sigma> H k t \<omega>)) else None),
+         enn2ereal (sde_T x b \<sigma> H k \<omega>))
+   else ((\<lambda>t. if t = 0 then Some k else None), 0))"
+text_raw \<open>}%EndSnippet\<close>
+
+lemma SDE_rep: "dest_SHP (SDE x b \<sigma> H) = (\<lambda>k \<omega>.
+   if sde_ok x b \<sigma> H k
+   then ((\<lambda>t. if sde_reach (sde_Y x b \<sigma> H k) (sde_T x b \<sigma> H k) t \<omega>
+              then Some (put\<^bsub>x\<^esub> k (sde_Y x b \<sigma> H k t \<omega>)) else None),
+         enn2ereal (sde_T x b \<sigma> H k \<omega>))
+   else ((\<lambda>t. if t = 0 then Some k else None), 0))"
+  unfolding SDE_def by (rule mk_SHP_inverse) (auto simp: wb_SHP_def)
+
+lemma SHP_process_SDE:
+  "SHP_process (SDE x b \<sigma> H) k t \<omega> =
+   (if sde_ok x b \<sigma> H k
+    then (if sde_reach (sde_Y x b \<sigma> H k) (sde_T x b \<sigma> H k) t \<omega>
+          then Some (put\<^bsub>x\<^esub> k (sde_Y x b \<sigma> H k t \<omega>)) else None)
+    else (if t = 0 then Some k else None))"
+  by (simp add: SHP_process.rep_eq SDE_rep)
+
+lemma SHP_time_SDE:
+  "SHP_time (SDE x b \<sigma> H) k \<omega> = (if sde_ok x b \<sigma> H k then enn2ereal (sde_T x b \<sigma> H k \<omega>) else 0)"
+  by (simp add: SHP_time.rep_eq SDE_rep)
+
+lemma sde_run_ok_D:
+  assumes "sde_ok x b \<sigma> H k"
+  shows sde_Y_zero: "sde_Y x b \<sigma> H k 0 \<omega> = get\<^bsub>x\<^esub> k"
+    and sde_reach_zero: "sde_reach (sde_Y x b \<sigma> H k) (sde_T x b \<sigma> H k) 0 \<omega>"
+    and sde_Y_cont: "continuous_on {t. 0 \<le> t \<and> ennreal t < sde_T x b \<sigma> H k \<omega>} (\<lambda>t. sde_Y x b \<sigma> H k t \<omega>)"
+    and sde_Y_dom: "\<And>t. 0 \<le> t \<Longrightarrow> ennreal t < sde_T x b \<sigma> H k \<omega> \<Longrightarrow> sde_Y x b \<sigma> H k t \<omega> \<in> {v. H (put\<^bsub>x\<^esub> k v)}"
+    and sde_Y_closure: "\<And>t. sde_reach (sde_Y x b \<sigma> H k) (sde_T x b \<sigma> H k) t \<omega> \<Longrightarrow>
+      sde_Y x b \<sigma> H k t \<omega> \<in> closure {v. H (put\<^bsub>x\<^esub> k v)}"
+  using sde_run_ok[OF assms] unfolding sde_run_def by blast+
+
+lemma SDE_process_closure:
+  assumes "sde_ok x b \<sigma> H k" "SHP_process (SDE x b \<sigma> H) k t \<omega> = Some v"
+  shows "\<exists>u\<in>closure {v. H (put\<^bsub>x\<^esub> k v)}. v = put\<^bsub>x\<^esub> k u"
+  using assms sde_Y_closure[OF assms(1)] by (auto simp: SHP_process_SDE split: if_splits)
 
 lemma SDE_starts: "vwb_lens x \<Longrightarrow> SHP_starts (SDE x b \<sigma> H)"
 proof -
@@ -188,9 +571,7 @@ proof -
   have "SHP_process (SDE x b \<sigma> H) k 0 \<omega> = Some k" for k \<omega>
   proof (cases "sde_ok x b \<sigma> H k")
     case True
-    then have "sde_path x b \<sigma> H k 0 \<omega> = get\<^bsub>x\<^esub> k" "0 < sde_exit x b \<sigma> H k \<omega>"
-      using sde_ok_props[OF True] unfolding sde_sol_props_def by blast+
-    with True x show ?thesis by (simp add: SHP_process_SDE sde_reach_def)
+    then show ?thesis using x sde_Y_zero[OF True] sde_reach_zero[OF True] by (simp add: SHP_process_SDE)
   qed (simp add: SHP_process_SDE)
   then show ?thesis unfolding SHP_starts_def by blast
 qed
@@ -207,10 +588,11 @@ proof (rule Sup_least, safe)
   show "fdia_val (SDE x b \<sigma> H) f k t \<omega> \<le> l"
   proof (cases "sde_ok x b \<sigma> H k")
     case True
-    have "sde_path x b \<sigma> H k t \<omega> \<in> closure {v. H (put\<^bsub>x\<^esub> k v)}"
-      using sde_ok_props[OF True] t(1) by (simp add: sde_sol_props_def)
-    then show ?thesis
-      using True f l by (simp add: fdia_val_def SHP_process_SDE)
+    show ?thesis
+    proof (cases "sde_reach (sde_Y x b \<sigma> H k) (sde_T x b \<sigma> H k) t \<omega>")
+      case r: True
+      then show ?thesis using True f sde_Y_closure[OF True r] by (simp add: fdia_val_def SHP_process_SDE)
+    qed (use True l in \<open>simp add: fdia_val_def SHP_process_SDE\<close>)
   next
     case False
     have "get\<^bsub>x\<^esub> k \<in> closure {v. H (put\<^bsub>x\<^esub> k v)}"
@@ -222,11 +604,7 @@ proof (rule Sup_least, safe)
   qed
 qed
 
-end
-
-text \<open> With inadmissible data the SDE stops at once, so its diamond is the formula's value. \<close>
-
-lemma (in sdl_brownian) SDE_not_ok_fdia: "\<not> sde_ok x b \<sigma> H k \<Longrightarrow> (\<langle>SDE x b \<sigma> H\<rangle> f) k \<omega> = app_sdl f k \<omega>"
+lemma SDE_not_ok_fdia: "\<not> sde_ok x b \<sigma> H k \<Longrightarrow> (\<langle>SDE x b \<sigma> H\<rangle> f) k \<omega> = app_sdl f k \<omega>"
 proof -
   assume n: "\<not> sde_ok x b \<sigma> H k"
   have "{fdia_val (SDE x b \<sigma> H) f k t \<omega> | t. 0 \<le> t \<and> ereal t \<le> SHP_time (SDE x b \<sigma> H) k \<omega>}
@@ -234,6 +612,55 @@ proof -
     using n by (auto simp: fdia_val_def SHP_process_SDE SHP_time_SDE zero_ereal_def)
   then show ?thesis unfolding fdia_eq_Sup_val by simp
 qed
+
+lemma SDE_rcont:
+  assumes f: "\<And>k \<omega>. H k \<Longrightarrow> continuous_on {v. H (put\<^bsub>x\<^esub> k v)} (\<lambda>v. app_sdl f (put\<^bsub>x\<^esub> k v) \<omega>)"
+  shows "shp_rcont (SDE x b \<sigma> H) f"
+  unfolding shp_rcont_def
+proof (intro allI impI)
+  fix k \<omega> and t :: real
+  assume t: "0 \<le> t" "ereal t < SHP_time (SDE x b \<sigma> H) k \<omega>"
+  then have ok: "sde_ok x b \<sigma> H k"
+    by (auto simp: SHP_time_SDE split: if_splits)
+  let ?\<zeta> = "sde_T x b \<sigma> H k \<omega>" and ?Y = "\<lambda>s. sde_Y x b \<sigma> H k s \<omega>"
+  let ?G = "{v. H (put\<^bsub>x\<^esub> k v)}" and ?g = "\<lambda>v. app_sdl f (put\<^bsub>x\<^esub> k v) \<omega>"
+  have tz: "ennreal t < ?\<zeta>"
+    using t ok by (simp add: SHP_time_SDE ereal_less_enn2ereal)
+  define D where "D = {s. 0 \<le> s \<and> ennreal s < ?\<zeta>}"
+  have Ycont: "continuous_on D ?Y" unfolding D_def by (rule sde_Y_cont[OF ok])
+  have YG: "\<And>s. s \<in> D \<Longrightarrow> ?Y s \<in> ?G" unfolding D_def using sde_Y_dom[OF ok] by blast
+  have gcont: "continuous_on ?G ?g"
+    using f ok by (simp add: sde_ok_def)
+  have comp: "continuous_on D (\<lambda>s. ?g (?Y s))"
+    by (rule continuous_on_compose2[OF gcont Ycont]) (use YG in blast)
+  have tD: "t \<in> D" using t tz by (simp add: D_def)
+  have ev: "eventually (\<lambda>s. s \<in> D) (at_right t)"
+  proof -
+    have e1: "\<forall>\<^sub>F s in at_right t. ennreal s < ?\<zeta>"
+      by (rule order_tendstoD(2)[OF tendsto_ennrealI[OF tendsto_ident_at] tz])
+    show ?thesis
+      using eventually_conj[OF e1 eventually_at_right_less[of t]] t(1) unfolding D_def
+      by (auto elim!: eventually_mono)
+  qed
+  have le: "at_right t \<le> at t within D"
+  proof (rule filter_leI)
+    fix P assume "eventually P (at t within D)"
+    then show "eventually P (at_right t)"
+      using ev unfolding eventually_at_filter by eventually_elim auto
+  qed
+  have "continuous (at t within D) (\<lambda>s. ?g (?Y s))"
+    using comp tD by (simp add: continuous_on_eq_continuous_within)
+  then have c: "continuous (at_right t) (\<lambda>s. ?g (?Y s))"
+    using le unfolding continuous_within by (rule tendsto_mono[rotated])
+  have E: "eventually (\<lambda>s. ?g (?Y s) = fdia_val (SDE x b \<sigma> H) f k s \<omega>) (at_right t)"
+    using ev by (rule eventually_mono) (use ok in \<open>auto simp: D_def fdia_val_def SHP_process_SDE sde_reach_def\<close>)
+  have V: "fdia_val (SDE x b \<sigma> H) f k t \<omega> = ?g (?Y t)"
+    using tD ok by (auto simp: D_def fdia_val_def SHP_process_SDE sde_reach_def)
+  show "continuous (at_right t) (\<lambda>s. fdia_val (SDE x b \<sigma> H) f k s \<omega>)"
+    unfolding continuous_within V using c E unfolding continuous_within by (rule Lim_transform_eventually)
+qed
+
+end
 
 text \<open> The SDE locale is a theorem of the Brownian setting. \<close>
 
@@ -320,79 +747,6 @@ proof -
   qed
 qed
 
-text \<open> Left limits of a path that is continuous before @{term z} are tested along rational times. \<close>
-
-lemma left_limit_rat:
-  fixes Y Ym :: "real \<Rightarrow> real"
-  assumes z: "0 < z" and c: "continuous_on {0..<z} Y" and YY: "\<And>t. 0 \<le> t \<Longrightarrow> Ym t = Y t"
-  shows "(Y \<longlongrightarrow> Ym z) (at_left z) \<longleftrightarrow>
-    (\<forall>n. \<exists>m. \<forall>q\<in>\<rat>. z - 1 / real (Suc m) < q \<and> q < z \<and> 0 \<le> q \<longrightarrow>
-       \<bar>Ym q - Ym z\<bar> \<le> 1 / real (Suc n))"
-proof -
-  have Ymz: "Ym z = Y z" using YY z by simp
-  show ?thesis unfolding Ymz
-  proof (intro iffI allI)
-    fix n assume L: "(Y \<longlongrightarrow> Y z) (at_left z)"
-    have "\<forall>\<^sub>F y in at_left z. dist (Y y) (Y z) < 1 / real (Suc n)"
-      by (rule tendstoD[OF L]) simp
-    then have "\<exists>b<z. \<forall>y>b. y < z \<longrightarrow> dist (Y y) (Y z) < 1 / real (Suc n)"
-      by (simp add: eventually_at_left_field)
-    then obtain b where b: "b < z" "\<And>y. b < y \<Longrightarrow> y < z \<Longrightarrow> dist (Y y) (Y z) < 1 / real (Suc n)"
-      by blast
-    obtain m where m: "inverse (real (Suc m)) < z - b"
-      using reals_Archimedean[of "z - b"] b(1) by auto
-    show "\<exists>m. \<forall>q\<in>\<rat>. z - 1 / real (Suc m) < q \<and> q < z \<and> 0 \<le> q \<longrightarrow>
-        \<bar>Ym q - Y z\<bar> \<le> 1 / real (Suc n)"
-    proof (rule exI[of _ m], intro ballI impI)
-      fix q assume "q \<in> \<rat>" and q: "z - 1 / real (Suc m) < q \<and> q < z \<and> 0 \<le> q"
-      then have "b < q" using m by (simp add: inverse_eq_divide)
-      then show "\<bar>Ym q - Y z\<bar> \<le> 1 / real (Suc n)"
-        using b(2)[of q] q YY[of q] by (simp add: dist_real_def)
-    qed
-  next
-    assume H: "\<forall>n. \<exists>m. \<forall>q\<in>\<rat>. z - 1 / real (Suc m) < q \<and> q < z \<and> 0 \<le> q \<longrightarrow>
-        \<bar>Ym q - Y z\<bar> \<le> 1 / real (Suc n)"
-    show "(Y \<longlongrightarrow> Y z) (at_left z)"
-      unfolding tendsto_iff
-    proof (intro allI impI)
-      fix e :: real assume e: "0 < e"
-      obtain n where n: "inverse (real (Suc n)) < e" using reals_Archimedean[OF e] by blast
-      obtain m where m: "\<And>q. q \<in> \<rat> \<Longrightarrow> z - 1 / real (Suc m) < q \<Longrightarrow> q < z \<Longrightarrow> 0 \<le> q \<Longrightarrow>
-          \<bar>Ym q - Y z\<bar> \<le> 1 / real (Suc n)"
-        using H by blast
-      define b where "b = max (z - 1 / real (Suc m)) 0"
-      have bz: "b < z" using z by (simp add: b_def)
-      have key: "\<bar>Y y - Y z\<bar> \<le> 1 / real (Suc n)" if y: "b < y" "y < z" for y
-      proof (rule ccontr)
-        assume "\<not> ?thesis"
-        then have gt: "1 / real (Suc n) < \<bar>Y y - Y z\<bar>" by simp
-        have yA: "y \<in> {0..<z}" using y by (auto simp: b_def)
-        obtain d where d: "0 < d" "\<And>y'. y' \<in> {0..<z} \<Longrightarrow> dist y' y < d \<Longrightarrow>
-            dist (Y y') (Y y) < \<bar>Y y - Y z\<bar> - 1 / real (Suc n)"
-          using c yA gt unfolding continuous_on_iff by (metis diff_gt_0_iff_gt)
-        obtain q where q: "q \<in> \<rat>" "max b (y - d) < q" "q < y"
-          using Rats_dense_in_real[of "max b (y - d)" y] d(1) y(1) by auto
-        have qb: "b < q" and qd: "y - d < q" using q by simp_all
-        have q0: "0 \<le> q" using qb by (simp add: b_def)
-        have "dist (Y q) (Y y) < \<bar>Y y - Y z\<bar> - 1 / real (Suc n)"
-          using d(2)[of q] q0 q(3) y(2) qd by (auto simp: dist_real_def)
-        moreover have "\<bar>Ym q - Y z\<bar> \<le> 1 / real (Suc n)"
-          using m[OF q(1)] qb q(3) y(2) q0 by (auto simp: b_def)
-        ultimately show False
-          using YY[OF q0] abs_triangle_ineq[of "Y y - Y q" "Y q - Y z"]
-          by (simp add: dist_real_def abs_minus_commute)
-      qed
-      show "\<forall>\<^sub>F y in at_left z. dist (Y y) (Y z) < e"
-        unfolding eventually_at_left_field
-      proof (rule exI[of _ b], intro conjI allI impI)
-        show "b < z" by (rule bz)
-        fix y assume "b < y" "y < z"
-        then show "dist (Y y) (Y z) < e"
-          using key[of y] n by (simp add: dist_real_def inverse_eq_divide)
-      qed
-    qed
-  qed
-qed
 
 text \<open> Reaching the exit time is a measurable event: with continuous paths before the
   exit time, the left limit can be tested along rational times. \<close>
@@ -459,7 +813,7 @@ proof -
     have "{t. 0 \<le> t \<and> ennreal t < ?\<zeta> \<omega>} = {0..<z}" using z by (auto simp: ennreal_less_iff)
     then have c: "continuous_on {0..<z} (\<lambda>t. ?Y t \<omega>)" using cont[of \<omega>] by simp
     have "(\<lambda>t. Ym t \<omega>) t = ?Y t \<omega>" if "0 \<le> t" for t using that by (simp add: Ym_def)
-    from left_limit_rat[OF zp c this]
+    from left_limit_rat_iff[OF zp c this]
     show ?thesis using True z unfolding C_def by simp
   qed (auto simp: C_def)
   have eq: "{p \<in> space ((borel :: real measure) \<Otimes>\<^sub>M M).
@@ -516,21 +870,21 @@ proof -
   show ?thesis unfolding eq using A B UC by blast
 qed
 
-text \<open> For a fixed initial state the trajectory is jointly measurable in time and outcome,
-  and the stop time is measurable. The update @{term "put\<^bsub>x\<^esub> k"} must be measurable
+text \<open> For a fixed initial state the trajectory of the reference program is jointly
+  measurable in time and outcome. The update @{term "put\<^bsub>x\<^esub> k"} must be measurable
   into the state space. \<close>
 
-lemma SDE_process_measurable:
+lemma SDE_ref_process_measurable:
   assumes x: "vwb_lens x" and put: "put\<^bsub>x\<^esub> k \<in> borel \<rightarrow>\<^sub>M S"
-  shows "(\<lambda>(t, \<omega>). SHP_process (SDE x b \<sigma> H) k t \<omega>) \<in> (borel :: real measure) \<Otimes>\<^sub>M M \<rightarrow>\<^sub>M option_measure S"
+  shows "(\<lambda>(t, \<omega>). SHP_process (SDE_ref x b \<sigma> H) k t \<omega>) \<in> (borel :: real measure) \<Otimes>\<^sub>M M \<rightarrow>\<^sub>M option_measure S"
 proof (cases "sde_ok x b \<sigma> H k")
   case True
   let ?R = "{p. sde_reach (sde_path x b \<sigma> H k) (sde_exit x b \<sigma> H k) (fst p) (snd p)}"
-  have eq: "(\<lambda>(t, \<omega>). SHP_process (SDE x b \<sigma> H) k t \<omega>) =
+  have eq: "(\<lambda>(t, \<omega>). SHP_process (SDE_ref x b \<sigma> H) k t \<omega>) =
      (\<lambda>p. if p \<in> ?R
           then Some (put\<^bsub>x\<^esub> k ((\<lambda>(t, \<omega>). sde_path x b \<sigma> H k (max 0 t) \<omega>) p)) else None)"
     using True
-    by (auto simp: SHP_process_SDE fun_eq_iff sde_reach_def)
+    by (auto simp: SHP_process_SDE_ref fun_eq_iff sde_reach_def)
   have R: "?R \<inter> space ((borel :: real measure) \<Otimes>\<^sub>M M) \<in> sets (borel \<Otimes>\<^sub>M M)"
     using sde_reach_measurable[OF True] by (simp add: Int_commute conj_commute Collect_conj_eq)
   note path = sde_path_measurable[OF True]
@@ -542,79 +896,228 @@ next
   case False
   have k: "k \<in> space S"
     using measurable_space[OF put, of "get\<^bsub>x\<^esub> k"] x by simp
-  have eq: "(\<lambda>(t, \<omega>). SHP_process (SDE x b \<sigma> H) k t \<omega>) = (\<lambda>p. if fst p = 0 then Some k else None)"
-    using False by (auto simp: SHP_process_SDE fun_eq_iff)
+  have eq: "(\<lambda>(t, \<omega>). SHP_process (SDE_ref x b \<sigma> H) k t \<omega>) = (\<lambda>p. if fst p = 0 then Some k else None)"
+    using False by (auto simp: SHP_process_SDE_ref fun_eq_iff)
   show ?thesis
     unfolding eq using k by (intro measurable_If) (auto simp: space_option_measure)
+qed
+
+subsection \<open> Joint measurability \<close>
+
+lemma sde_reach_reg:
+  assumes r: "sde_regb x b \<sigma> H k"
+  shows "sde_reach (sde_Y x b \<sigma> H k) (sde_T x b \<sigma> H k) t \<omega> \<longleftrightarrow>
+    (if sde_good x b \<sigma> H k \<omega>
+     then 0 \<le> t \<and> (ennreal t < snd (sde_pflow x b \<sigma> H) (put\<^bsub>x\<^esub> k 0) (get\<^bsub>x\<^esub> k) \<omega> \<or>
+       (ennreal t = snd (sde_pflow x b \<sigma> H) (put\<^bsub>x\<^esub> k 0) (get\<^bsub>x\<^esub> k) \<omega> \<and>
+        pflow_has_left (fst (sde_pflow x b \<sigma> H)) (snd (sde_pflow x b \<sigma> H)) (put\<^bsub>x\<^esub> k 0) (get\<^bsub>x\<^esub> k) \<omega>))
+     else t = 0)"
+proof (cases "sde_good x b \<sigma> H k \<omega>")
+  case False
+  then have "(\<lambda>s. sde_Y x b \<sigma> H k s \<omega>) = (\<lambda>_. get\<^bsub>x\<^esub> k)" using r by (simp add: fun_eq_iff sde_Y_def)
+  then show ?thesis using r False by (auto simp: sde_reach_def sde_T_def sde_Y_def)
+next
+  case g: True
+  let ?\<Phi> = "fst (sde_pflow x b \<sigma> H)" and ?\<zeta> = "snd (sde_pflow x b \<sigma> H)" and ?p = "put\<^bsub>x\<^esub> k 0" and ?v = "get\<^bsub>x\<^esub> k"
+  have T: "sde_T x b \<sigma> H k \<omega> = ?\<zeta> ?p ?v \<omega>" using r g by (simp add: sde_T_def)
+  have zpos: "0 < ?\<zeta> ?p ?v \<omega>" using g unfolding sde_good_def pflow_good_def by blast
+  have eq: "ennreal t = ?\<zeta> ?p ?v \<omega> \<and> ((\<lambda>s. sde_Y x b \<sigma> H k s \<omega>) \<longlongrightarrow> sde_Y x b \<sigma> H k t \<omega>) (at_left t) \<longleftrightarrow>
+      ennreal t = ?\<zeta> ?p ?v \<omega> \<and> pflow_has_left ?\<Phi> ?\<zeta> ?p ?v \<omega>" if t0: "0 \<le> t"
+  proof (cases "ennreal t = ?\<zeta> ?p ?v \<omega>")
+    case et: True
+    have tpos: "0 < t" using et zpos t0 by (cases "t = 0") auto
+    have Yt: "sde_Y x b \<sigma> H k t \<omega> = pflow_left ?\<Phi> ?\<zeta> ?p ?v \<omega>" using r g et by (simp add: sde_Y_def)
+    have fin: "?\<zeta> ?p ?v \<omega> < \<infinity>" using et[symmetric] by simp
+    have zr: "enn2real (?\<zeta> ?p ?v \<omega>) = t" using et[symmetric] t0 by simp
+    have ev: "eventually (\<lambda>s. pflow_reg ?\<Phi> ?p ?v s \<omega> = sde_Y x b \<sigma> H k s \<omega>) (at_left t)"
+    proof -
+      have "eventually (\<lambda>s. 0 < s \<and> s < t) (at_left t)"
+        using tpos by (auto simp: eventually_at_left intro!: exI[of _ 0])
+      then show ?thesis
+      proof (rule eventually_mono)
+        fix s assume "0 < s \<and> s < t"
+        then have "ennreal s < ?\<zeta> ?p ?v \<omega>" using et[symmetric] by (simp add: ennreal_lessI)
+        then show "pflow_reg ?\<Phi> ?p ?v s \<omega> = sde_Y x b \<sigma> H k s \<omega>" using r g by (simp add: sde_Y_def)
+      qed
+    qed
+    have "((\<lambda>s. sde_Y x b \<sigma> H k s \<omega>) \<longlongrightarrow> sde_Y x b \<sigma> H k t \<omega>) (at_left t) \<longleftrightarrow>
+        ((\<lambda>s. pflow_reg ?\<Phi> ?p ?v s \<omega>) \<longlongrightarrow> pflow_left ?\<Phi> ?\<zeta> ?p ?v \<omega>) (at_left t)"
+      unfolding Yt by (rule tendsto_cong[OF ev, symmetric])
+    then show ?thesis using et fin zr by (simp add: pflow_has_left_def)
+  qed simp
+  show ?thesis using g T eq by (auto simp: sde_reach_def)
+qed
+
+
+theorem SDE_measurable:
+  assumes mg: "sde_meas S x b \<sigma> H"
+  shows "shp_measurable (SDE x b \<sigma> H)"
+proof (cases "vwb_lens x \<and> sde_coeffs x b \<sigma> H \<and> sde_open x H")
+  case False
+  then have n: "\<And>k. \<not> sde_ok x b \<sigma> H k" by (auto simp: sde_ok_def)
+  have z0: "Measurable.pred (borel \<Otimes>\<^sub>M (S \<Otimes>\<^sub>M M)) (\<lambda>y. fst y = (0::real))"
+    by measurable
+  have "(\<lambda>y. if fst y = (0::real) then Some (fst (snd y)) else None) \<in> borel \<Otimes>\<^sub>M (S \<Otimes>\<^sub>M M) \<rightarrow>\<^sub>M option_measure S"
+    by (intro measurable_If measurable_compose[OF _ measurable_Some_option_measure] measurable_None_option_measure) (auto intro!: predE[OF z0])
+  then show ?thesis unfolding shp_measurable_def
+    by (simp add: SHP_time_SDE SHP_process_SDE n case_prod_unfold)
+next
+  case True
+  then have vwb: "vwb_lens x" and co: "sde_coeffs x b \<sigma> H" and op: "sde_open x H" by blast+
+  have m: "sde_meas S x b \<sigma> H" by (rule mg)
+  have gm[measurable]: "get\<^bsub>x\<^esub> \<in> borel_measurable S" using mg by (simp add: sde_meas_def)
+  have putm: "(\<lambda>(k, v). put\<^bsub>x\<^esub> k v) \<in> S \<Otimes>\<^sub>M borel \<rightarrow>\<^sub>M S" and Hs: "{k \<in> space S. H k} \<in> sets S"
+    using m by (simp_all add: sde_meas_def)
+  have Hm[measurable]: "Measurable.pred S H"
+    by (rule measurable_cong[THEN iffD1, OF _ pred_sets1[OF Hs measurable_ident_sets[OF refl]]]) auto
+  define \<Phi> where "\<Phi> = fst (sde_pflow x b \<sigma> H)"
+  define \<zeta> where "\<zeta> = snd (sde_pflow x b \<sigma> H)"
+  define G where "G = (\<lambda>k. {v. H (put\<^bsub>x\<^esub> k v)})"
+  note \<Phi>m = sde_pflow(2)[OF co op m, folded \<Phi>_def]
+  note \<zeta>m = sde_pflow(3)[OF co op m, folded \<zeta>_def]
+  have Um: "\<And>n. {(p, y). p \<in> space S \<and> y \<in> ito_lsde_exhaust (G p) n} \<in> sets (S \<Otimes>\<^sub>M borel)"
+    unfolding G_def by (rule ito_lsde_param_exhaust_measurable[OF sde_param_coeffs[OF co op m]])
+  have p0[measurable]: "(\<lambda>k. put\<^bsub>x\<^esub> k 0) \<in> S \<rightarrow>\<^sub>M S"
+    using measurable_compose[OF _ putm, of "\<lambda>k. (k, 0)" S] by simp
+  have mp: "(\<lambda>z. ((put\<^bsub>x\<^esub> (fst z) 0, get\<^bsub>x\<^esub> (fst z)), snd z)) \<in> S \<Otimes>\<^sub>M M \<rightarrow>\<^sub>M (S \<Otimes>\<^sub>M borel) \<Otimes>\<^sub>M M"
+    by measurable
+  have mp2: "(\<lambda>y. ((put\<^bsub>x\<^esub> (fst (snd y)) 0, get\<^bsub>x\<^esub> (fst (snd y))), fst y, snd (snd y))) \<in>
+      borel \<Otimes>\<^sub>M (S \<Otimes>\<^sub>M M) \<rightarrow>\<^sub>M (S \<Otimes>\<^sub>M borel) \<Otimes>\<^sub>M borel \<Otimes>\<^sub>M M"
+    by measurable
+  have gd[measurable]: "Measurable.pred (S \<Otimes>\<^sub>M M) (\<lambda>z. sde_good x b \<sigma> H (fst z) (snd z))"
+    using measurable_compose[OF mp pflow_good_measurable[OF \<Phi>m \<zeta>m Um]]
+    by (simp add: sde_good_def \<Phi>_def \<zeta>_def G_def)
+  have gl[measurable]: "Measurable.pred (S \<Otimes>\<^sub>M M) (\<lambda>z. pflow_good G \<Phi> \<zeta> (put\<^bsub>x\<^esub> (fst z) 0) (get\<^bsub>x\<^esub> (fst z)) (snd z) \<and>
+      pflow_has_left \<Phi> \<zeta> (put\<^bsub>x\<^esub> (fst z) 0) (get\<^bsub>x\<^esub> (fst z)) (snd z))"
+    using measurable_compose[OF mp pflow_good_left_measurable[OF \<Phi>m \<zeta>m Um]] by simp
+  have zm[measurable]: "(\<lambda>z. \<zeta> (put\<^bsub>x\<^esub> (fst z) 0) (get\<^bsub>x\<^esub> (fst z)) (snd z)) \<in> borel_measurable (S \<Otimes>\<^sub>M M)"
+    using measurable_compose[OF mp \<zeta>m] by simp
+  have lm[measurable]: "(\<lambda>z. pflow_left \<Phi> \<zeta> (put\<^bsub>x\<^esub> (fst z) 0) (get\<^bsub>x\<^esub> (fst z)) (snd z)) \<in> borel_measurable (S \<Otimes>\<^sub>M M)"
+    using measurable_compose[OF mp pflow_left_measurable[OF \<Phi>m \<zeta>m Um]] by simp
+  have rm[measurable]: "(\<lambda>y. pflow_reg \<Phi> (put\<^bsub>x\<^esub> (fst (snd y)) 0) (get\<^bsub>x\<^esub> (fst (snd y))) (max 0 (fst y)) (snd (snd y)))
+      \<in> borel_measurable (borel \<Otimes>\<^sub>M (S \<Otimes>\<^sub>M M))"
+    using measurable_compose[OF mp2 pflow_reg_measurable[OF \<Phi>m]] by simp
+  have ok: "\<And>k. sde_ok x b \<sigma> H k \<longleftrightarrow> H k" using True by (simp add: sde_ok_def)
+  have rb: "\<And>k. k \<in> space S \<Longrightarrow> sde_regb x b \<sigma> H k"
+    using mg measurable_space[OF p0] by (simp add: sde_regb_def)
+  show ?thesis unfolding shp_measurable_def
+  proof
+    have "(\<lambda>z. if H (fst z) then enn2ereal (if sde_good x b \<sigma> H (fst z) (snd z)
+        then \<zeta> (put\<^bsub>x\<^esub> (fst z) 0) (get\<^bsub>x\<^esub> (fst z)) (snd z) else 0) else 0) \<in> borel_measurable (S \<Otimes>\<^sub>M M)"
+      by measurable
+    then show "(\<lambda>(k, \<omega>). SHP_time (SDE x b \<sigma> H) k \<omega>) \<in> borel_measurable (S \<Otimes>\<^sub>M M)"
+      by (rule measurable_cong[THEN iffD1, rotated])
+        (auto simp: SHP_time_SDE ok sde_T_def rb space_pair_measure \<zeta>_def)
+  next
+    define R where "R = (\<lambda>y. if sde_good x b \<sigma> H (fst (snd y)) (snd (snd y))
+      then 0 \<le> fst y \<and> (ennreal (fst y) < \<zeta> (put\<^bsub>x\<^esub> (fst (snd y)) 0) (get\<^bsub>x\<^esub> (fst (snd y))) (snd (snd y)) \<or>
+        (ennreal (fst y) = \<zeta> (put\<^bsub>x\<^esub> (fst (snd y)) 0) (get\<^bsub>x\<^esub> (fst (snd y))) (snd (snd y)) \<and>
+         (pflow_good G \<Phi> \<zeta> (put\<^bsub>x\<^esub> (fst (snd y)) 0) (get\<^bsub>x\<^esub> (fst (snd y))) (snd (snd y)) \<and>
+          pflow_has_left \<Phi> \<zeta> (put\<^bsub>x\<^esub> (fst (snd y)) 0) (get\<^bsub>x\<^esub> (fst (snd y))) (snd (snd y)))))
+      else fst y = 0)"
+    define V where "V = (\<lambda>y. if sde_good x b \<sigma> H (fst (snd y)) (snd (snd y))
+      then (if ennreal (fst y) < \<zeta> (put\<^bsub>x\<^esub> (fst (snd y)) 0) (get\<^bsub>x\<^esub> (fst (snd y))) (snd (snd y))
+            then pflow_reg \<Phi> (put\<^bsub>x\<^esub> (fst (snd y)) 0) (get\<^bsub>x\<^esub> (fst (snd y))) (max 0 (fst y)) (snd (snd y))
+            else pflow_left \<Phi> \<zeta> (put\<^bsub>x\<^esub> (fst (snd y)) 0) (get\<^bsub>x\<^esub> (fst (snd y))) (snd (snd y)))
+      else get\<^bsub>x\<^esub> (fst (snd y)))"
+    have Rm[measurable]: "Measurable.pred (borel \<Otimes>\<^sub>M (S \<Otimes>\<^sub>M M)) R" unfolding R_def by measurable
+    have Vm: "V \<in> borel_measurable (borel \<Otimes>\<^sub>M (S \<Otimes>\<^sub>M M))" unfolding V_def by measurable
+    have PV[measurable]: "(\<lambda>y. put\<^bsub>x\<^esub> (fst (snd y)) (V y)) \<in> borel \<Otimes>\<^sub>M (S \<Otimes>\<^sub>M M) \<rightarrow>\<^sub>M S"
+      using measurable_compose[OF measurable_Pair[OF measurable_compose[OF measurable_snd measurable_fst] Vm] putm]
+      by simp
+    have "(\<lambda>y. if H (fst (snd y)) then (if R y then Some (put\<^bsub>x\<^esub> (fst (snd y)) (V y)) else None)
+        else (if fst y = 0 then Some (fst (snd y)) else None)) \<in> borel \<Otimes>\<^sub>M (S \<Otimes>\<^sub>M M) \<rightarrow>\<^sub>M option_measure S"
+      by measurable
+    moreover have "SHP_process (SDE x b \<sigma> H) k t \<omega> = (if H k then (if R (t, k, \<omega>) then Some (put\<^bsub>x\<^esub> k (V (t, k, \<omega>))) else None)
+        else (if t = 0 then Some k else None))" if k: "k \<in> space S" for k t \<omega>
+    proof (cases "H k")
+      case Hk: True
+      have r: "sde_regb x b \<sigma> H k" by (rule rb[OF k])
+      have Rr: "sde_reach (sde_Y x b \<sigma> H k) (sde_T x b \<sigma> H k) t \<omega> \<longleftrightarrow> R (t, k, \<omega>)"
+        unfolding sde_reach_reg[OF r] R_def by (simp add: \<zeta>_def \<Phi>_def G_def sde_good_def)
+      have YV: "sde_Y x b \<sigma> H k t \<omega> = V (t, k, \<omega>)" if "R (t, k, \<omega>)"
+        using that r by (auto simp: R_def V_def sde_Y_def \<zeta>_def \<Phi>_def max_def split: if_splits)
+      show ?thesis using Hk Rr YV by (simp add: SHP_process_SDE ok)
+    qed (simp add: SHP_process_SDE ok)
+    ultimately show "(\<lambda>(t, k, \<omega>). SHP_process (SDE x b \<sigma> H) k t \<omega>) \<in> borel \<Otimes>\<^sub>M (S \<Otimes>\<^sub>M M) \<rightarrow>\<^sub>M option_measure S"
+      by (subst measurable_cong[where g="\<lambda>y. if H (fst (snd y)) then (if R y then Some (put\<^bsub>x\<^esub> (fst (snd y)) (V y)) else None)
+        else (if fst y = 0 then Some (fst (snd y)) else None)"]) (auto simp: space_pair_measure)
+  qed
+qed
+
+
+text \<open> Off @{const sde_regb} the run is the reference run. \<close>
+
+lemma sde_not_regb:
+  assumes "\<not> sde_regb x b \<sigma> H k"
+  shows "sde_Y x b \<sigma> H k = sde_path x b \<sigma> H k" and "sde_T x b \<sigma> H k = sde_exit x b \<sigma> H k"
+  using assms by (simp_all add: fun_eq_iff sde_Y_def sde_T_def)
+
+text \<open> For a fixed initial state the trajectory is jointly measurable in time and outcome,
+  and the stop time is measurable. On @{const sde_regb} the trajectory is a section of
+  @{thm [source] SDE_measurable}; otherwise it is the reference trajectory. The update
+  @{term "put\<^bsub>x\<^esub> k"} must be measurable into the state space. \<close>
+
+lemma SDE_process_measurable:
+  assumes x: "vwb_lens x" and put: "put\<^bsub>x\<^esub> k \<in> borel \<rightarrow>\<^sub>M S"
+  shows "(\<lambda>(t, \<omega>). SHP_process (SDE x b \<sigma> H) k t \<omega>) \<in> (borel :: real measure) \<Otimes>\<^sub>M M \<rightarrow>\<^sub>M option_measure S"
+proof (cases "sde_regb x b \<sigma> H k")
+  case True
+  then have m: "sde_meas S x b \<sigma> H" by (simp add: sde_regb_def)
+  have k: "k \<in> space S" using measurable_space[OF put, of "get\<^bsub>x\<^esub> k"] x by simp
+  have j: "(\<lambda>(t, k, \<omega>). SHP_process (SDE x b \<sigma> H) k t \<omega>) \<in> (borel :: real measure) \<Otimes>\<^sub>M (S \<Otimes>\<^sub>M M) \<rightarrow>\<^sub>M option_measure S"
+    using SDE_measurable[OF m] by (simp add: shp_measurable_def)
+  have i: "(\<lambda>p. (fst p, k, snd p)) \<in> (borel :: real measure) \<Otimes>\<^sub>M M \<rightarrow>\<^sub>M borel \<Otimes>\<^sub>M (S \<Otimes>\<^sub>M M)"
+    by (intro measurable_Pair measurable_const[OF k]) auto
+  from measurable_compose[OF i j] show ?thesis by (simp add: case_prod_unfold)
+next
+  case False
+  show ?thesis
+    unfolding SHP_process_SDE sde_not_regb[OF False] SHP_process_SDE_ref[symmetric]
+    by (rule SDE_ref_process_measurable[OF x put])
+qed
+
+lemma sde_T_measurable:
+  assumes ok: "sde_ok x b \<sigma> H k"
+  shows "sde_T x b \<sigma> H k \<in> borel_measurable M"
+proof (cases "sde_regb x b \<sigma> H k")
+  case True
+  then have m: "sde_meas S x b \<sigma> H" and p: "put\<^bsub>x\<^esub> k 0 \<in> space S" by (simp_all add: sde_regb_def)
+  have co: "sde_coeffs x b \<sigma> H" and op: "sde_open x H" using ok by (simp_all add: sde_ok_def)
+  define \<Phi> where "\<Phi> = fst (sde_pflow x b \<sigma> H)"
+  define \<zeta> where "\<zeta> = snd (sde_pflow x b \<sigma> H)"
+  define G where "G = (\<lambda>k. {v. H (put\<^bsub>x\<^esub> k v)})"
+  note \<Phi>m = sde_pflow(2)[OF co op m, folded \<Phi>_def]
+  note \<zeta>m = sde_pflow(3)[OF co op m, folded \<zeta>_def]
+  have Um: "\<And>n. {(p, y). p \<in> space S \<and> y \<in> ito_lsde_exhaust (G p) n} \<in> sets (S \<Otimes>\<^sub>M borel)"
+    unfolding G_def by (rule ito_lsde_param_exhaust_measurable[OF sde_param_coeffs[OF co op m]])
+  have mp: "(\<lambda>\<omega>. ((put\<^bsub>x\<^esub> k 0, get\<^bsub>x\<^esub> k), \<omega>)) \<in> M \<rightarrow>\<^sub>M (S \<Otimes>\<^sub>M borel) \<Otimes>\<^sub>M M"
+    by (intro measurable_Pair measurable_const p) auto
+  have gd[measurable]: "Measurable.pred M (sde_good x b \<sigma> H k)"
+    using measurable_compose[OF mp pflow_good_measurable[OF \<Phi>m \<zeta>m Um]]
+    by (simp add: sde_good_def[abs_def] \<Phi>_def \<zeta>_def G_def)
+  have zm[measurable]: "(\<lambda>\<omega>. \<zeta> (put\<^bsub>x\<^esub> k 0) (get\<^bsub>x\<^esub> k) \<omega>) \<in> borel_measurable M"
+    using measurable_compose[OF mp \<zeta>m] by simp
+  have eq: "sde_T x b \<sigma> H k = (\<lambda>\<omega>. if sde_good x b \<sigma> H k \<omega> then \<zeta> (put\<^bsub>x\<^esub> k 0) (get\<^bsub>x\<^esub> k) \<omega> else 0)"
+    using True by (simp add: fun_eq_iff sde_T_def \<zeta>_def)
+  show ?thesis unfolding eq by measurable
+next
+  case False
+  show ?thesis using sde_exit_measurable[OF ok] by (simp add: sde_not_regb[OF False])
 qed
 
 lemma SDE_time_measurable: "SHP_time (SDE x b \<sigma> H) k \<in> borel_measurable M"
 proof (cases "sde_ok x b \<sigma> H k")
   case True
   then show ?thesis
-    using sde_exit_measurable[OF True] by (simp add: SHP_time_SDE[abs_def])
+    using sde_T_measurable[OF True] by (simp add: SHP_time_SDE[abs_def])
 qed (simp add: SHP_time_SDE[abs_def])
+
 
 end
 
-text \<open> Right-continuity of a formula along the trajectory, for formulas that are continuous
-  along each slice of the domain. Before the exit time the state lies on the slice and
-  the path is continuous. \<close>
-
-lemma (in sdl_brownian) SDE_rcont:
-  assumes f: "\<And>k \<omega>. H k \<Longrightarrow> continuous_on {v. H (put\<^bsub>x\<^esub> k v)} (\<lambda>v. app_sdl f (put\<^bsub>x\<^esub> k v) \<omega>)"
-  shows "shp_rcont (SDE x b \<sigma> H) f"
-  unfolding shp_rcont_def
-proof (intro allI impI)
-  fix k \<omega> and t :: real
-  assume t: "0 \<le> t" "ereal t < SHP_time (SDE x b \<sigma> H) k \<omega>"
-  then have ok: "sde_ok x b \<sigma> H k"
-    by (auto simp: SHP_time_SDE split: if_splits)
-  let ?\<zeta> = "sde_exit x b \<sigma> H k \<omega>" and ?Y = "\<lambda>s. sde_path x b \<sigma> H k s \<omega>"
-  let ?G = "{v. H (put\<^bsub>x\<^esub> k v)}" and ?g = "\<lambda>v. app_sdl f (put\<^bsub>x\<^esub> k v) \<omega>"
-  have tz: "ennreal t < ?\<zeta>"
-    using t ok by (simp add: SHP_time_SDE ereal_less_enn2ereal)
-  have props: "sde_sol_props ?G (\<lambda>v. b (put\<^bsub>x\<^esub> k v)) (\<lambda>v. \<sigma> (put\<^bsub>x\<^esub> k v)) (get\<^bsub>x\<^esub> k)
-      (sde_path x b \<sigma> H k) (sde_exit x b \<sigma> H k)"
-    by (rule sde_ok_props[OF ok])
-  define D where "D = {s. 0 \<le> s \<and> ennreal s < ?\<zeta>}"
-  have Ycont: "continuous_on D ?Y" and YG: "\<And>s. s \<in> D \<Longrightarrow> ?Y s \<in> ?G"
-    using props unfolding sde_sol_props_def D_def by blast+
-  have gcont: "continuous_on ?G ?g"
-    using f ok by (simp add: sde_ok_def)
-  have comp: "continuous_on D (\<lambda>s. ?g (?Y s))"
-    by (rule continuous_on_compose2[OF gcont Ycont]) (use YG in blast)
-  have tD: "t \<in> D" using t tz by (simp add: D_def)
-  have ev: "eventually (\<lambda>s. s \<in> D) (at_right t)"
-  proof -
-    have e1: "\<forall>\<^sub>F s in at_right t. ennreal s < ?\<zeta>"
-      by (rule order_tendstoD(2)[OF tendsto_ennrealI[OF tendsto_ident_at] tz])
-    show ?thesis
-      using eventually_conj[OF e1 eventually_at_right_less[of t]] t(1) unfolding D_def
-      by (auto elim!: eventually_mono)
-  qed
-  have le: "at_right t \<le> at t within D"
-  proof (rule filter_leI)
-    fix P assume "eventually P (at t within D)"
-    then show "eventually P (at_right t)"
-      using ev unfolding eventually_at_filter by eventually_elim auto
-  qed
-  have "continuous (at t within D) (\<lambda>s. ?g (?Y s))"
-    using comp tD by (simp add: continuous_on_eq_continuous_within)
-  then have c: "continuous (at_right t) (\<lambda>s. ?g (?Y s))"
-    using le unfolding continuous_within by (rule tendsto_mono[rotated])
-  have E: "eventually (\<lambda>s. ?g (?Y s) = fdia_val (SDE x b \<sigma> H) f k s \<omega>) (at_right t)"
-    using ev by (rule eventually_mono) (use ok in \<open>auto simp: D_def fdia_val_def SHP_process_SDE sde_reach_def\<close>)
-  have V: "fdia_val (SDE x b \<sigma> H) f k t \<omega> = ?g (?Y t)"
-    using tD ok by (auto simp: D_def fdia_val_def SHP_process_SDE sde_reach_def)
-  show "continuous (at_right t) (\<lambda>s. fdia_val (SDE x b \<sigma> H) f k s \<omega>)"
-    unfolding continuous_within V using c E unfolding continuous_within by (rule Lim_transform_eventually)
-qed
-
 text \<open> Hence the diamond of an SDE from a fixed initial state is measurable, for formulas
-  that are jointly measurable and continuous along the slices. Joint measurability of the
-  program in the initial state (@{const sdl_space.shp_measurable}) needs the flow theorem
-  (Phase 5b); this per-state version suffices for SDEs started from deterministic states. \<close>
+  that are jointly measurable and continuous along the slices. \<close>
 
 lemma (in sdl_brownian) SDE_fdia_borel_measurable:
   assumes x: "vwb_lens x" and put: "put\<^bsub>x\<^esub> k \<in> borel \<rightarrow>\<^sub>M S"
@@ -820,47 +1323,120 @@ text \<open> From a fixed admissible initial state, the probability that a non-n
   @{text "C\<^sup>2"} formula with non-positive generator reaches @{term c} along the SDE is at
   most its initial value divided by @{term c}. \<close>
 
+text \<open> Pointwise approximation of the diamond value: if the diamond from an admissible
+  state reaches @{term c} and the run does not stop at once, then for every @{term "c' < c"}
+  the path, strictly before its exit time, has formula value above @{term "c'"}. \<close>
+
+lemma SDE_reach_approx:
+  assumes ok: "sde_ok x b \<sigma> H k" and c2: "sde_c2 x H \<phi>" and nn: "\<And>k. 0 \<le> \<phi> k" and c': "c' < c"
+    and le: "ereal c \<le> (\<langle>SDE x b \<sigma> H\<rangle> (SdL_fun \<phi>)) k \<omega>" and pos: "0 < sde_T x b \<sigma> H k \<omega>"
+  shows "\<exists>t\<ge>0. ennreal t < sde_T x b \<sigma> H k \<omega> \<and> c' < \<phi> (put\<^bsub>x\<^esub> k (sde_Y x b \<sigma> H k t \<omega>))"
+proof -
+  have vwb: "vwb_lens x" using ok by (simp add: sde_ok_def)
+  define G where "G = {v. H (put\<^bsub>x\<^esub> k v)}"
+  define g where "g = (\<lambda>v. \<phi> (put\<^bsub>x\<^esub> k v))"
+  define Y where "Y = sde_Y x b \<sigma> H k"
+  define \<zeta> where "\<zeta> = sde_T x b \<sigma> H k"
+  have cl: "continuous_on (closure G) g"
+    using c2 ok unfolding sde_c2_def g_def G_def sde_ok_def by blast
+  have YG: "\<And>s. 0 \<le> s \<Longrightarrow> ennreal s < \<zeta> \<omega> \<Longrightarrow> Y s \<omega> \<in> G"
+    using sde_Y_dom[OF ok] unfolding Y_def \<zeta>_def G_def by blast
+  have Ycl: "\<And>s. sde_reach Y \<zeta> s \<omega> \<Longrightarrow> Y s \<omega> \<in> closure G"
+    using sde_Y_closure[OF ok] unfolding Y_def \<zeta>_def G_def by blast
+  have zpos: "0 < \<zeta> \<omega>" using pos unfolding \<zeta>_def .
+  have "\<exists>t\<ge>0. ennreal t < \<zeta> \<omega> \<and> c' < g (Y t \<omega>)"
+  proof (cases "c' < 0")
+    case True
+    then show ?thesis using zpos nn[of "put\<^bsub>x\<^esub> k (Y 0 \<omega>)"] by (intro exI[of _ 0]) (simp add: g_def)
+  next
+    case False
+    have "ereal c' < (\<langle>SDE x b \<sigma> H\<rangle> (SdL_fun \<phi>)) k \<omega>" by (rule less_le_trans[OF _ le]) (simp add: c')
+    then obtain e where e: "e \<in> {(case fst (dest_SHP (SDE x b \<sigma> H) k \<omega>) t of Some v \<Rightarrow> app_sdl (SdL_fun \<phi>) v \<omega> | None \<Rightarrow> 0)
+               | t. 0 \<le> t \<and> ereal t \<le> snd (dest_SHP (SDE x b \<sigma> H) k \<omega>)}" "ereal c' < e"
+      unfolding fdia_app[of "SDE x b \<sigma> H" _ k \<omega>] by (auto simp: less_Sup_iff)
+    then obtain t where t0: "0 \<le> t"
+      and eq: "e = (case SHP_process (SDE x b \<sigma> H) k t \<omega> of Some v \<Rightarrow> app_sdl (SdL_fun \<phi>) v \<omega> | None \<Rightarrow> 0)"
+      using ok by (auto simp: SDE_rep SHP_process.rep_eq \<zeta>_def)
+    have reach: "sde_reach Y \<zeta> t \<omega>"
+    proof (rule ccontr)
+      assume nr: "\<not> sde_reach Y \<zeta> t \<omega>"
+      have "e = 0" using eq nr ok by (simp add: SHP_process_SDE Y_def \<zeta>_def)
+      then show False using e(2) False by simp
+    qed
+    have ev: "e = ereal (g (Y t \<omega>))"
+      using eq reach ok by (simp add: SHP_process_SDE Y_def \<zeta>_def g_def SdL_fun.rep_eq)
+    have gt: "c' < g (Y t \<omega>)" using e(2) ev by simp
+    from reach have "ennreal t < \<zeta> \<omega> \<or> (ennreal t = \<zeta> \<omega> \<and> ((\<lambda>s. Y s \<omega>) \<longlongrightarrow> Y t \<omega>) (at_left t))"
+      unfolding sde_reach_def by blast
+    then show ?thesis
+    proof
+      assume "ennreal t < \<zeta> \<omega>" then show ?thesis using t0 gt by blast
+    next
+      assume r: "ennreal t = \<zeta> \<omega> \<and> ((\<lambda>s. Y s \<omega>) \<longlongrightarrow> Y t \<omega>) (at_left t)"
+      then have et: "ennreal t = \<zeta> \<omega>" and lim: "((\<lambda>s. Y s \<omega>) \<longlongrightarrow> Y t \<omega>) (at_left t)" by blast+
+      have tpos: "0 < t"
+      proof (rule ccontr)
+        assume "\<not> 0 < t"
+        then have "t = 0" using t0 by simp
+        then show False using et zpos by simp
+      qed
+      have Yt: "Y t \<omega> \<in> closure G" by (rule Ycl[OF reach])
+      have evI: "eventually (\<lambda>s. 0 < s \<and> s < t) (at_left t)"
+        using tpos by (auto simp: eventually_at_left intro!: exI[of _ 0])
+      have evG: "eventually (\<lambda>s. Y s \<omega> \<in> closure G) (at_left t)"
+      proof (rule eventually_mono[OF evI])
+        fix s assume s: "0 < s \<and> s < t"
+        then have "ennreal s < \<zeta> \<omega>" using et[symmetric] by (simp add: ennreal_lessI)
+        then show "Y s \<omega> \<in> closure G" using s by (intro closure_subset[THEN subsetD] YG) auto
+      qed
+      have tend: "((\<lambda>s. g (Y s \<omega>)) \<longlongrightarrow> g (Y t \<omega>)) (at_left t)"
+        by (rule continuous_on_tendsto_compose[OF cl lim Yt evG])
+      have ev2: "eventually (\<lambda>s. c' < g (Y s \<omega>)) (at_left t)"
+        using tend gt by (rule order_tendstoD(1))
+      obtain b where b: "b < t" "\<And>y. b < y \<Longrightarrow> y < t \<Longrightarrow> (0 < y \<and> y < t) \<and> c' < g (Y y \<omega>)"
+        using eventually_conj[OF evI ev2] tpos by (auto simp: eventually_at_left)
+      define s where "s = (max b 0 + t) / 2"
+      have s: "0 \<le> s" "s < t" "c' < g (Y s \<omega>)"
+      proof -
+        have "b < s" "s < t" "0 < s" using b(1) tpos unfolding s_def by auto
+        then show "0 \<le> s" "s < t" "c' < g (Y s \<omega>)" using b(2)[of s] by auto
+      qed
+      have "ennreal s < \<zeta> \<omega>" using s(2) s(1) et[symmetric] by (simp add: ennreal_lessI)
+      then show ?thesis using s by blast
+    qed
+  qed
+  then show ?thesis unfolding g_def Y_def \<zeta>_def .
+qed
+
+
 lemma SDE_ville_aux:
   assumes ok: "sde_ok x b \<sigma> H Z" and c2: "sde_c2 x H \<phi>" and c: "0 < c"
     and nn: "\<And>k. 0 \<le> \<phi> k"
     and gen: "\<And>v \<omega>. H (put\<^bsub>x\<^esub> Z v) \<Longrightarrow>
        app_sdl (L x b \<sigma> (SdL_fun \<phi>)) (put\<^bsub>x\<^esub> Z v) \<omega> \<le> 0"
   shows "\<exists>B\<in>sets M. {\<omega>\<in>space M. ereal c \<le> (\<langle>SDE x b \<sigma> H\<rangle> (SdL_fun \<phi>)) Z \<omega>} \<subseteq> B \<and> c * measure M B \<le> \<phi> Z"
-  \<comment> \<open>Sketch. G = slice through Z, g = \<lambda>v. F (put x Z v), Y = sde_path, \<zeta> = sde_exit.
-    (1) Interpret ito_lsde_process W F G b' \<sigma>' (\<lambda>_. get x Z) Y \<zeta> (b' \<sigma>' the sliced
-    coefficients) from sde_ok_props / sde_sol_props_def (ito_lsde_process.intro; the
-    relative_brownian_motion part is the locale's own).
-    (2) The generator premise with L_SdL_fun_slice gives ito_generator b' \<sigma>' f' f'' \<le> 0 on G
-    (f', f'' from sde_c2; vwb_lens: put x (put x Z v) = put x Z, get x (put x Z v) = v, and
-    put x Z (get x Z) = Z).
-    (3) The event is contained in the approximate Ville event
-    {\<forall>c'<c. \<exists>t\<ge>0. ennreal t < \<zeta> \<and> c' < g (Y t)}: the diamond is a Sup over t \<le> \<zeta> of the values
-    g (Y t) at reached times, so for c' < c some reached t has c' < g (Y t); if t = \<zeta> is reached,
-    Y t is the left limit, Y t \<in> closure G and g is continuous on closure G (sde_c2), so
-    c' < g (Y s) for some s < t close to t (s \<ge> 0, since 0 < \<zeta>).
-    (4) ville_lsde (conclusions 3 and 4) with V = G, \<xi> = \<lambda>_. get x Z (integral = g (get x Z) =
-    F Z, prob_space), and measure_mono_fmeasurable if the event is measurable; otherwise its
-    measure is 0.\<close>
 proof -
-  have vwb: "vwb_lens x" using ok by (simp add: sde_ok_def)
-  have Hop: "sde_open x H" using ok by (simp add: sde_ok_def)
+  have vwb: "vwb_lens x" and co: "sde_coeffs x b \<sigma> H" and Hop: "sde_open x H" and HZ: "H Z"
+    using ok by (simp_all add: sde_ok_def)
   define G where "G = {v. H (put\<^bsub>x\<^esub> Z v)}"
   define g where "g = (\<lambda>v. \<phi> (put\<^bsub>x\<^esub> Z v))"
-  define Y where "Y = sde_path x b \<sigma> H Z"
-  define \<zeta> where "\<zeta> = sde_exit x b \<sigma> H Z"
-  have props: "sde_sol_props G (\<lambda>v. b (put\<^bsub>x\<^esub> Z v)) (\<lambda>v. \<sigma> (put\<^bsub>x\<^esub> Z v)) (get\<^bsub>x\<^esub> Z) Y \<zeta>"
-    using sde_ok_props[OF ok] unfolding G_def Y_def \<zeta>_def .
+  obtain \<Phi> \<zeta>' where flow: "ito_lsde_flow G (\<lambda>v. b (put\<^bsub>x\<^esub> Z v)) (\<lambda>v. \<sigma> (put\<^bsub>x\<^esub> Z v)) \<Phi> \<zeta>'"
+    and ae: "AE \<omega> in M. \<forall>v. H (put\<^bsub>x\<^esub> Z v) \<longrightarrow> 0 < sde_T x b \<sigma> H (put\<^bsub>x\<^esub> Z v) \<omega> \<and>
+      sde_T x b \<sigma> H (put\<^bsub>x\<^esub> Z v) \<omega> = \<zeta>' v \<omega> \<and>
+      (\<forall>t\<ge>0. ennreal t < \<zeta>' v \<omega> \<longrightarrow> sde_Y x b \<sigma> H (put\<^bsub>x\<^esub> Z v) t \<omega> = \<Phi> v t \<omega>)"
+    unfolding G_def by (rule sde_run_flow[OF vwb co Hop])
+  define Y where "Y = \<Phi> (get\<^bsub>x\<^esub> Z)"
+  define \<zeta> where "\<zeta> = \<zeta>' (get\<^bsub>x\<^esub> Z)"
+  have x0G: "get\<^bsub>x\<^esub> Z \<in> G" using HZ vwb unfolding G_def by simp
+  have props: "ito_lsde_props G (\<lambda>v. b (put\<^bsub>x\<^esub> Z v)) (\<lambda>v. \<sigma> (put\<^bsub>x\<^esub> Z v)) (\<lambda>_. get\<^bsub>x\<^esub> Z) Y \<zeta>"
+    using flow x0G unfolding ito_lsde_flow_def Y_def \<zeta>_def by blast
   have Gopen: "open G" using Hop unfolding sde_open_def G_def by blast
   have coef: "ito_lsde_coeffs G (\<lambda>v. b (put\<^bsub>x\<^esub> Z v)) (\<lambda>v. \<sigma> (put\<^bsub>x\<^esub> Z v))"
-    using ok unfolding G_def by (simp add: sde_ok_def sde_coeffs_ito_lsde)
-  have x0G: "get\<^bsub>x\<^esub> Z \<in> G" using ok unfolding G_def by (simp add: sde_ok_def)
+    using co unfolding G_def by (rule sde_coeffs_ito_lsde)
   interpret lp: ito_lsde_process W F G "\<lambda>v. b (put\<^bsub>x\<^esub> Z v)" "\<lambda>v. \<sigma> (put\<^bsub>x\<^esub> Z v)"
       "\<lambda>_. get\<^bsub>x\<^esub> Z" Y \<zeta>
-    using props Gopen coef x0G unfolding sde_sol_props_def
-    by (intro ito_lsde_process.intro relative_brownian_motion_axioms ito_lsde_process_axioms.intro) blast+
+    by (rule ito_lsde_props_process[OF props Gopen coef]) (rule x0G)
   obtain f' f'' where c2g: "ito_c2_on G g f' f''"
-    using c2 ok unfolding sde_c2_def g_def G_def sde_ok_def by blast
-  have cl: "continuous_on (closure G) g"
     using c2 ok unfolding sde_c2_def g_def G_def sde_ok_def by blast
   have gZ: "g (get\<^bsub>x\<^esub> Z) = \<phi> Z" using vwb unfolding g_def by simp
   have genG: "ito_generator (\<lambda>v. b (put\<^bsub>x\<^esub> Z v)) (\<lambda>v. \<sigma> (put\<^bsub>x\<^esub> Z v)) f' f'' v \<le> 0" if v: "v \<in> G" for v
@@ -872,11 +1448,11 @@ proof -
   qed
   have nnG: "\<And>v. v \<in> G \<Longrightarrow> 0 \<le> g v" using nn unfolding g_def by simp
   have intg: "integrable M (\<lambda>w. g (get\<^bsub>x\<^esub> Z))" by simp
-  have ville: "c * measure M {w\<in>space M. \<forall>c'<c. \<exists>t\<ge>0. ennreal t < \<zeta> w \<and> c' < g (Y t w)} \<le> \<phi> Z"
+  define B0 where "B0 = {w\<in>space M. \<forall>c'<c. \<exists>t\<ge>0. ennreal t < \<zeta> w \<and> c' < g (Y t w)}"
+  have ville: "c * measure M B0 \<le> \<phi> Z"
   proof -
-    have "c * measure M {w\<in>space M. \<forall>c'<c. \<exists>t\<ge>0. ennreal t < \<zeta> w \<and> c' < g (Y t w)}
-        \<le> (\<integral>w. g (get\<^bsub>x\<^esub> Z) \<partial>M)"
-      by (rule lp.ville_lsde(4)[OF Gopen subset_refl c2g nnG genG intg c])
+    have "c * measure M B0 \<le> (\<integral>w. g (get\<^bsub>x\<^esub> Z) \<partial>M)"
+      unfolding B0_def by (rule lp.ville_lsde(4)[OF Gopen subset_refl c2g nnG genG intg c])
     also have "\<dots> = \<phi> Z" proof -
       have "measure M (space M) = 1"
         using prob_space.emeasure_space_1[OF sdl_prob_space] by (simp add: measure_def one_ennreal_def)
@@ -884,72 +1460,35 @@ proof -
     qed
     finally show ?thesis .
   qed
-  have sub: "{\<omega>\<in>space M. ereal c \<le> (\<langle>SDE x b \<sigma> H\<rangle> (SdL_fun \<phi>)) Z \<omega>}
-      \<subseteq> {w\<in>space M. \<forall>c'<c. \<exists>t\<ge>0. ennreal t < \<zeta> w \<and> c' < g (Y t w)}"
-  proof (rule subsetI, clarsimp)
-    fix \<omega> c' assume \<omega>: "\<omega> \<in> space M" and le: "ereal c \<le> (\<langle>SDE x b \<sigma> H\<rangle> (SdL_fun \<phi>)) Z \<omega>" and c': "c' < c"
-    show "\<exists>t\<ge>0. ennreal t < \<zeta> \<omega> \<and> c' < g (Y t \<omega>)"
-    proof (cases "c' < 0")
-      case True
-      then show ?thesis using lp.zeta_pos[of \<omega>] nn[of "put\<^bsub>x\<^esub> Z (Y 0 \<omega>)"] by (intro exI[of _ 0]) (simp add: g_def)
-    next
+  have B0: "B0 \<in> sets M"
+    unfolding B0_def by (rule lp.ville_lsde(3)[OF Gopen subset_refl c2g nnG genG intg c])
+  have ae0: "AE \<omega> in M. 0 < sde_T x b \<sigma> H Z \<omega> \<and> sde_T x b \<sigma> H Z \<omega> = \<zeta> \<omega> \<and>
+      (\<forall>t\<ge>0. ennreal t < \<zeta> \<omega> \<longrightarrow> sde_Y x b \<sigma> H Z t \<omega> = Y t \<omega>)"
+    using ae by eventually_elim (use HZ vwb in \<open>auto simp: \<zeta>_def Y_def dest: spec[of _ "get\<^bsub>x\<^esub> Z"]\<close>)
+  obtain N where N: "N \<in> null_sets M" and good: "\<And>\<omega>. \<omega> \<in> space M - N \<Longrightarrow> 0 < sde_T x b \<sigma> H Z \<omega> \<and>
+      sde_T x b \<sigma> H Z \<omega> = \<zeta> \<omega> \<and> (\<forall>t\<ge>0. ennreal t < \<zeta> \<omega> \<longrightarrow> sde_Y x b \<sigma> H Z t \<omega> = Y t \<omega>)"
+    using AE_E3[OF ae0] by blast
+  have sub: "{\<omega>\<in>space M. ereal c \<le> (\<langle>SDE x b \<sigma> H\<rangle> (SdL_fun \<phi>)) Z \<omega>} \<subseteq> B0 \<union> N"
+  proof (rule subsetI)
+    fix \<omega> assume \<omega>: "\<omega> \<in> {\<omega>\<in>space M. ereal c \<le> (\<langle>SDE x b \<sigma> H\<rangle> (SdL_fun \<phi>)) Z \<omega>}"
+    show "\<omega> \<in> B0 \<union> N"
+    proof (cases "\<omega> \<in> N")
       case False
-      have "ereal c' < (\<langle>SDE x b \<sigma> H\<rangle> (SdL_fun \<phi>)) Z \<omega>" by (rule less_le_trans[OF _ le]) (simp add: c')
-      then obtain e where e: "e \<in> {(case fst (dest_SHP (SDE x b \<sigma> H) Z \<omega>) t of Some v \<Rightarrow> app_sdl (SdL_fun \<phi>) v \<omega> | None \<Rightarrow> 0)
-                 | t. 0 \<le> t \<and> ereal t \<le> snd (dest_SHP (SDE x b \<sigma> H) Z \<omega>)}" "ereal c' < e"
-        unfolding fdia_app[of "SDE x b \<sigma> H" _ Z \<omega>] by (auto simp: less_Sup_iff)
-      then obtain t where t0: "0 \<le> t" and tle: "ereal t \<le> enn2ereal (\<zeta> \<omega>)"
-        and eq: "e = (case SHP_process (SDE x b \<sigma> H) Z t \<omega> of Some v \<Rightarrow> app_sdl (SdL_fun \<phi>) v \<omega> | None \<Rightarrow> 0)"
-        using ok by (auto simp: SDE_rep SHP_process.rep_eq \<zeta>_def)
-      have reach: "sde_reach Y \<zeta> t \<omega>"
-      proof (rule ccontr)
-        assume nr: "\<not> sde_reach Y \<zeta> t \<omega>"
-        have "e = 0" using eq nr ok by (simp add: SHP_process_SDE Y_def \<zeta>_def)
-        then show False using e(2) False by simp
+      then have gd: "0 < sde_T x b \<sigma> H Z \<omega>" "sde_T x b \<sigma> H Z \<omega> = \<zeta> \<omega>"
+        "\<And>t. 0 \<le> t \<Longrightarrow> ennreal t < \<zeta> \<omega> \<Longrightarrow> sde_Y x b \<sigma> H Z t \<omega> = Y t \<omega>"
+        using good[of \<omega>] \<omega> by auto
+      have "\<exists>t\<ge>0. ennreal t < \<zeta> \<omega> \<and> c' < g (Y t \<omega>)" if c': "c' < c" for c'
+      proof -
+        obtain t where t: "0 \<le> t" "ennreal t < sde_T x b \<sigma> H Z \<omega>"
+          "c' < \<phi> (put\<^bsub>x\<^esub> Z (sde_Y x b \<sigma> H Z t \<omega>))"
+          using SDE_reach_approx[OF ok c2 nn c' _ gd(1)] \<omega> by auto
+        then show ?thesis using gd by (intro exI[of _ t]) (simp add: g_def)
       qed
-      have ev: "e = ereal (g (Y t \<omega>))"
-        using eq reach ok by (simp add: SHP_process_SDE Y_def \<zeta>_def g_def SdL_fun.rep_eq)
-      have gt: "c' < g (Y t \<omega>)" using e(2) ev by simp
-      from reach have "ennreal t < \<zeta> \<omega> \<or> (ennreal t = \<zeta> \<omega> \<and> ((\<lambda>s. Y s \<omega>) \<longlongrightarrow> Y t \<omega>) (at_left t))"
-        unfolding sde_reach_def by blast
-      then show ?thesis
-      proof
-        assume "ennreal t < \<zeta> \<omega>" then show ?thesis using t0 gt by blast
-      next
-        assume r: "ennreal t = \<zeta> \<omega> \<and> ((\<lambda>s. Y s \<omega>) \<longlongrightarrow> Y t \<omega>) (at_left t)"
-        then have et: "ennreal t = \<zeta> \<omega>" and lim: "((\<lambda>s. Y s \<omega>) \<longlongrightarrow> Y t \<omega>) (at_left t)" by blast+
-        have tpos: "0 < t"
-        proof (rule ccontr)
-          assume "\<not> 0 < t"
-          then have "t = 0" using t0 by simp
-          then show False using et lp.zeta_pos[of \<omega>] by simp
-        qed
-        have Ycl: "Y t \<omega> \<in> closure G" using props t0 unfolding sde_sol_props_def by blast
-        have evI: "eventually (\<lambda>s. 0 < s \<and> s < t) (at_left t)"
-          using tpos by (auto simp: eventually_at_left intro!: exI[of _ 0])
-        have evG: "eventually (\<lambda>s. Y s \<omega> \<in> closure G) (at_left t)"
-          using props by (intro eventually_mono[OF evI]) (auto simp: sde_sol_props_def)
-        have tend: "((\<lambda>s. g (Y s \<omega>)) \<longlongrightarrow> g (Y t \<omega>)) (at_left t)"
-          by (rule continuous_on_tendsto_compose[OF cl lim Ycl evG])
-        have ev2: "eventually (\<lambda>s. c' < g (Y s \<omega>)) (at_left t)"
-          using tend gt by (rule order_tendstoD(1))
-        obtain b where b: "b < t" "\<And>y. b < y \<Longrightarrow> y < t \<Longrightarrow> (0 < y \<and> y < t) \<and> c' < g (Y y \<omega>)"
-          using eventually_conj[OF evI ev2] tpos by (auto simp: eventually_at_left)
-        define s where "s = (max b 0 + t) / 2"
-        have s: "0 \<le> s" "s < t" "c' < g (Y s \<omega>)"
-        proof -
-          have "b < s" "s < t" "0 < s" using b(1) tpos unfolding s_def by auto
-          then show "0 \<le> s" "s < t" "c' < g (Y s \<omega>)" using b(2)[of s] by auto
-        qed
-        have "ennreal s < \<zeta> \<omega>" using s(2) s(1) et[symmetric] by (simp add: ennreal_lessI)
-        then show ?thesis using s by blast
-      qed
-    qed
+      then show ?thesis using \<omega> unfolding B0_def by blast
+    qed simp
   qed
-  have Fs: "{w\<in>space M. \<forall>c'<c. \<exists>t\<ge>0. ennreal t < \<zeta> w \<and> c' < g (Y t w)} \<in> sets M"
-    by (rule lp.ville_lsde(3)[OF Gopen subset_refl c2g nnG genG intg c])
-  have fm: "finite_measure M" by (rule prob_space.finite_measure[OF sdl_prob_space])
-  show ?thesis using sub ville Fs by (intro bexI[of _ "{w\<in>space M. \<forall>c'<c. \<exists>t\<ge>0. ennreal t < \<zeta> w \<and> c' < g (Y t w)}"]) auto
+  have "measure M (B0 \<union> N) = measure M B0" by (rule measure_Un_null_set[OF B0 N])
+  then show ?thesis using sub ville B0 N by (intro bexI[of _ "B0 \<union> N"]) auto
 qed
 
 lemma SDE_ville:
@@ -984,7 +1523,7 @@ qed
 subsection \<open> The differential rule \<close>
 
 text \<open> The differential rule (Platzer Thm 4), for an SDE run after a program with a
-  deterministic end state. A random end state needs the flow theorem (Phase 5b). \<close>
+  deterministic end state. A random end state on one slice is @{text diff_random} below. \<close>
 
 text_raw \<open>\DefineSnippet{SdL_axioms_prob}{\<close>
 theorem diff:
@@ -1108,85 +1647,6 @@ subsection \<open> The differential rule for a random end state on the slice \<c
 text \<open> Ville's bound for the SDE started at a random point of one slice, on an initial
   event @{term A} where that point is in the domain. \<close>
 
-text \<open> Pointwise approximation of the diamond value: if the diamond from an admissible
-  state reaches @{term c}, then for every @{term "c' < c"} the path, strictly before its
-  exit time, has formula value above @{term "c'"} (at the exit time via the left limit and
-  continuity on the closure of the slice). \<close>
-
-lemma SDE_reach_approx:
-  assumes ok: "sde_ok x b \<sigma> H k" and c2: "sde_c2 x H \<phi>" and nn: "\<And>k. 0 \<le> \<phi> k" and c': "c' < c"
-    and le: "ereal c \<le> (\<langle>SDE x b \<sigma> H\<rangle> (SdL_fun \<phi>)) k \<omega>"
-  shows "\<exists>t\<ge>0. ennreal t < sde_exit x b \<sigma> H k \<omega> \<and> c' < \<phi> (put\<^bsub>x\<^esub> k (sde_path x b \<sigma> H k t \<omega>))"
-proof -
-  have vwb: "vwb_lens x" using ok by (simp add: sde_ok_def)
-  define G where "G = {v. H (put\<^bsub>x\<^esub> k v)}"
-  define g where "g = (\<lambda>v. \<phi> (put\<^bsub>x\<^esub> k v))"
-  define Y where "Y = sde_path x b \<sigma> H k"
-  define \<zeta> where "\<zeta> = sde_exit x b \<sigma> H k"
-  have props: "sde_sol_props G (\<lambda>v. b (put\<^bsub>x\<^esub> k v)) (\<lambda>v. \<sigma> (put\<^bsub>x\<^esub> k v)) (get\<^bsub>x\<^esub> k) Y \<zeta>"
-    using sde_ok_props[OF ok] unfolding G_def Y_def \<zeta>_def .
-  have zpos: "0 < \<zeta> \<omega>" using props unfolding sde_sol_props_def by blast
-  have cl: "continuous_on (closure G) g"
-    using c2 ok unfolding sde_c2_def g_def G_def sde_ok_def by blast
-  have "\<exists>t\<ge>0. ennreal t < \<zeta> \<omega> \<and> c' < g (Y t \<omega>)"
-  proof (cases "c' < 0")
-    case True
-    then show ?thesis using zpos nn[of "put\<^bsub>x\<^esub> k (Y 0 \<omega>)"] by (intro exI[of _ 0]) (simp add: g_def)
-  next
-    case False
-    have "ereal c' < (\<langle>SDE x b \<sigma> H\<rangle> (SdL_fun \<phi>)) k \<omega>" by (rule less_le_trans[OF _ le]) (simp add: c')
-    then obtain e where e: "e \<in> {(case fst (dest_SHP (SDE x b \<sigma> H) k \<omega>) t of Some v \<Rightarrow> app_sdl (SdL_fun \<phi>) v \<omega> | None \<Rightarrow> 0)
-               | t. 0 \<le> t \<and> ereal t \<le> snd (dest_SHP (SDE x b \<sigma> H) k \<omega>)}" "ereal c' < e"
-      unfolding fdia_app[of "SDE x b \<sigma> H" _ k \<omega>] by (auto simp: less_Sup_iff)
-    then obtain t where t0: "0 \<le> t" and tle: "ereal t \<le> enn2ereal (\<zeta> \<omega>)"
-      and eq: "e = (case SHP_process (SDE x b \<sigma> H) k t \<omega> of Some v \<Rightarrow> app_sdl (SdL_fun \<phi>) v \<omega> | None \<Rightarrow> 0)"
-      using ok by (auto simp: SDE_rep SHP_process.rep_eq \<zeta>_def)
-    have reach: "sde_reach Y \<zeta> t \<omega>"
-    proof (rule ccontr)
-      assume nr: "\<not> sde_reach Y \<zeta> t \<omega>"
-      have "e = 0" using eq nr ok by (simp add: SHP_process_SDE Y_def \<zeta>_def)
-      then show False using e(2) False by simp
-    qed
-    have ev: "e = ereal (g (Y t \<omega>))"
-      using eq reach ok by (simp add: SHP_process_SDE Y_def \<zeta>_def g_def SdL_fun.rep_eq)
-    have gt: "c' < g (Y t \<omega>)" using e(2) ev by simp
-    from reach have "ennreal t < \<zeta> \<omega> \<or> (ennreal t = \<zeta> \<omega> \<and> ((\<lambda>s. Y s \<omega>) \<longlongrightarrow> Y t \<omega>) (at_left t))"
-      unfolding sde_reach_def by blast
-    then show ?thesis
-    proof
-      assume "ennreal t < \<zeta> \<omega>" then show ?thesis using t0 gt by blast
-    next
-      assume r: "ennreal t = \<zeta> \<omega> \<and> ((\<lambda>s. Y s \<omega>) \<longlongrightarrow> Y t \<omega>) (at_left t)"
-      then have et: "ennreal t = \<zeta> \<omega>" and lim: "((\<lambda>s. Y s \<omega>) \<longlongrightarrow> Y t \<omega>) (at_left t)" by blast+
-      have tpos: "0 < t"
-      proof (rule ccontr)
-        assume "\<not> 0 < t"
-        then have "t = 0" using t0 by simp
-        then show False using et zpos by simp
-      qed
-      have Ycl: "Y t \<omega> \<in> closure G" using props t0 unfolding sde_sol_props_def by blast
-      have evI: "eventually (\<lambda>s. 0 < s \<and> s < t) (at_left t)"
-        using tpos by (auto simp: eventually_at_left intro!: exI[of _ 0])
-      have evG: "eventually (\<lambda>s. Y s \<omega> \<in> closure G) (at_left t)"
-        using props by (intro eventually_mono[OF evI]) (auto simp: sde_sol_props_def)
-      have tend: "((\<lambda>s. g (Y s \<omega>)) \<longlongrightarrow> g (Y t \<omega>)) (at_left t)"
-        by (rule continuous_on_tendsto_compose[OF cl lim Ycl evG])
-      have ev2: "eventually (\<lambda>s. c' < g (Y s \<omega>)) (at_left t)"
-        using tend gt by (rule order_tendstoD(1))
-      obtain b where b: "b < t" "\<And>y. b < y \<Longrightarrow> y < t \<Longrightarrow> (0 < y \<and> y < t) \<and> c' < g (Y y \<omega>)"
-        using eventually_conj[OF evI ev2] tpos by (auto simp: eventually_at_left)
-      define s where "s = (max b 0 + t) / 2"
-      have s: "0 \<le> s" "s < t" "c' < g (Y s \<omega>)"
-      proof -
-        have "b < s" "s < t" "0 < s" using b(1) tpos unfolding s_def by auto
-        then show "0 \<le> s" "s < t" "c' < g (Y s \<omega>)" using b(2)[of s] by auto
-      qed
-      have "ennreal s < \<zeta> \<omega>" using s(2) s(1) et[symmetric] by (simp add: ennreal_lessI)
-      then show ?thesis using s by blast
-    qed
-  qed
-  then show ?thesis unfolding g_def Y_def \<zeta>_def .
-qed
 
 lemma SDE_ville_random_aux:
   assumes x: "vwb_lens x" and co: "sde_coeffs x b \<sigma> H" and op: "sde_open x H"
@@ -1218,26 +1678,41 @@ proof -
   have Rm: "R \<in> borel_measurable M" by (rule measurable_from_subalg[OF subA R])
   define G where "G = {v. H (put\<^bsub>x\<^esub> Z v)}"
   define g where "g = (\<lambda>v. \<phi> (put\<^bsub>x\<^esub> Z v))"
-  define \<Phi> where "\<Phi> = fst (sde_slice_flow x b \<sigma> H Z)"
-  define \<zeta> where "\<zeta> = snd (sde_slice_flow x b \<sigma> H Z)"
+  obtain \<Phi> \<zeta> where flow0: "ito_lsde_flow {v. H (put\<^bsub>x\<^esub> Z v)} (\<lambda>v. b (put\<^bsub>x\<^esub> Z v)) (\<lambda>v. \<sigma> (put\<^bsub>x\<^esub> Z v)) \<Phi> \<zeta>"
+    and ae: "AE \<omega> in M. \<forall>v. H (put\<^bsub>x\<^esub> Z v) \<longrightarrow> 0 < sde_T x b \<sigma> H (put\<^bsub>x\<^esub> Z v) \<omega> \<and>
+      sde_T x b \<sigma> H (put\<^bsub>x\<^esub> Z v) \<omega> = \<zeta> v \<omega> \<and>
+      (\<forall>t\<ge>0. ennreal t < \<zeta> v \<omega> \<longrightarrow> sde_Y x b \<sigma> H (put\<^bsub>x\<^esub> Z v) t \<omega> = \<Phi> v t \<omega>)"
+    by (rule sde_run_flow[OF x co op])
+  obtain N where N: "N \<in> null_sets M" and good: "\<And>\<omega> v. \<omega> \<in> space M - N \<Longrightarrow> H (put\<^bsub>x\<^esub> Z v) \<Longrightarrow>
+      0 < sde_T x b \<sigma> H (put\<^bsub>x\<^esub> Z v) \<omega> \<and> sde_T x b \<sigma> H (put\<^bsub>x\<^esub> Z v) \<omega> = \<zeta> v \<omega> \<and>
+      (\<forall>t\<ge>0. ennreal t < \<zeta> v \<omega> \<longrightarrow> sde_Y x b \<sigma> H (put\<^bsub>x\<^esub> Z v) t \<omega> = \<Phi> v t \<omega>)"
+  proof -
+    obtain N where "\<And>\<omega>. \<omega> \<in> space M - N \<Longrightarrow> \<forall>v. H (put\<^bsub>x\<^esub> Z v) \<longrightarrow> 0 < sde_T x b \<sigma> H (put\<^bsub>x\<^esub> Z v) \<omega> \<and>
+      sde_T x b \<sigma> H (put\<^bsub>x\<^esub> Z v) \<omega> = \<zeta> v \<omega> \<and>
+      (\<forall>t\<ge>0. ennreal t < \<zeta> v \<omega> \<longrightarrow> sde_Y x b \<sigma> H (put\<^bsub>x\<^esub> Z v) t \<omega> = \<Phi> v t \<omega>)" "N \<in> null_sets M"
+      by (rule AE_E3[OF ae]) blast
+    then show thesis by (intro that[of N]) blast+
+  qed
   have pp: "put\<^bsub>x\<^esub> (put\<^bsub>x\<^esub> Z v) u = put\<^bsub>x\<^esub> Z u" for u v using x by simp
   have Gopen: "open G" using op unfolding sde_open_def G_def by blast
   have coef: "ito_lsde_coeffs G (\<lambda>v. b (put\<^bsub>x\<^esub> Z v)) (\<lambda>v. \<sigma> (put\<^bsub>x\<^esub> Z v))"
     using co unfolding G_def by (rule sde_coeffs_ito_lsde)
   have flow: "ito_lsde_flow G (\<lambda>v. b (put\<^bsub>x\<^esub> Z v)) (\<lambda>v. \<sigma> (put\<^bsub>x\<^esub> Z v)) \<Phi> \<zeta>"
-    using sde_slice_flow_ok[OF x co op, of Z] unfolding G_def \<Phi>_def \<zeta>_def .
+    using flow0 unfolding G_def .
   have okA: "sde_ok x b \<sigma> H (put\<^bsub>x\<^esub> Z (R \<omega>))" if "\<omega> \<in> A" for \<omega>
     using x co op AH[OF that] unfolding sde_ok_def by blast
   have RG: "R \<omega> \<in> G" if "\<omega> \<in> A" for \<omega> using AH[OF that] unfolding G_def by simp
   define P where "P = (\<lambda>\<omega>. \<forall>c'<c. \<exists>t\<ge>0. ennreal t < \<zeta> (R \<omega>) \<omega> \<and> c' < g (\<Phi> (R \<omega>) t \<omega>))"
-  have reachP: "P \<omega>" if wA: "\<omega> \<in> A" and wle: "ereal c \<le> (\<langle>SDE x b \<sigma> H\<rangle> (SdL_fun \<phi>)) (put\<^bsub>x\<^esub> Z (R \<omega>)) \<omega>" for \<omega>
+  have reachP: "P \<omega>" if wA: "\<omega> \<in> A" and wN: "\<omega> \<in> space M - N"
+    and wle: "ereal c \<le> (\<langle>SDE x b \<sigma> H\<rangle> (SdL_fun \<phi>)) (put\<^bsub>x\<^esub> Z (R \<omega>)) \<omega>" for \<omega>
   proof -
+    note gd = good[OF wN AH[OF wA]]
     have "\<exists>t\<ge>0. ennreal t < \<zeta> (R \<omega>) \<omega> \<and> c' < g (\<Phi> (R \<omega>) t \<omega>)" if c': "c' < c" for c'
     proof -
-      have "\<exists>t\<ge>0. ennreal t < sde_exit x b \<sigma> H (put\<^bsub>x\<^esub> Z (R \<omega>)) \<omega>
-          \<and> c' < \<phi> (put\<^bsub>x\<^esub> (put\<^bsub>x\<^esub> Z (R \<omega>)) (sde_path x b \<sigma> H (put\<^bsub>x\<^esub> Z (R \<omega>)) t \<omega>))"
-        by (rule SDE_reach_approx[OF okA[OF wA] c2 nn c' wle])
-      then show ?thesis by (simp add: sde_path_put[OF x] sde_exit_put[OF x] pp \<Phi>_def \<zeta>_def g_def)
+      obtain t where t: "0 \<le> t" "ennreal t < sde_T x b \<sigma> H (put\<^bsub>x\<^esub> Z (R \<omega>)) \<omega>"
+          "c' < \<phi> (put\<^bsub>x\<^esub> (put\<^bsub>x\<^esub> Z (R \<omega>)) (sde_Y x b \<sigma> H (put\<^bsub>x\<^esub> Z (R \<omega>)) t \<omega>))"
+        using SDE_reach_approx[OF okA[OF wA] c2 nn c' wle] gd by blast
+      then show ?thesis using gd by (intro exI[of _ t]) (simp add: pp g_def)
     qed
     then show ?thesis unfolding P_def by blast
   qed
@@ -1394,15 +1869,20 @@ proof -
     have "c * measure M (\<Union>n. E n) \<le> (\<integral>\<omega>. h \<omega> \<partial>M)"
       by (rule LIMSEQ_le_const2[OF tendsto_mult[OF tendsto_const lim]]) (use step in auto)
     moreover have "(\<Union>n. E n) \<in> sets M" using Em by blast
-    moreover have "{\<omega>\<in>space M. \<omega> \<in> A \<and> ereal c \<le> (\<langle>SDE x b \<sigma> H\<rangle> (SdL_fun \<phi>)) (put\<^bsub>x\<^esub> Z (R \<omega>)) \<omega>} \<subseteq> (\<Union>n. E n)"
+    moreover have "{\<omega>\<in>space M. \<omega> \<in> A \<and> ereal c \<le> (\<langle>SDE x b \<sigma> H\<rangle> (SdL_fun \<phi>)) (put\<^bsub>x\<^esub> Z (R \<omega>)) \<omega>} \<subseteq> (\<Union>n. E n) \<union> N"
     proof (rule subsetI, clarify)
       fix \<omega> assume \<omega>: "\<omega> \<in> space M" "\<omega> \<in> A" "ereal c \<le> (\<langle>SDE x b \<sigma> H\<rangle> (SdL_fun \<phi>)) (put\<^bsub>x\<^esub> Z (R \<omega>)) \<omega>"
+        and nN: "\<omega> \<notin> N"
       obtain n where "\<omega> \<in> An n" using AnU \<omega>(2) by blast
-      then show "\<omega> \<in> (\<Union>n. E n)" using \<omega> reachP unfolding E_def by blast
+      then show "\<omega> \<in> (\<Union>n. E n)" using \<omega> nN reachP unfolding E_def by blast
     qed
-    ultimately show ?thesis unfolding h_def by blast
+    moreover have "measure M ((\<Union>n. E n) \<union> N) = measure M (\<Union>n. E n)"
+      using Em N by (intro measure_Un_null_set) auto
+    ultimately show ?thesis unfolding h_def using N by (intro bexI[of _ "(\<Union>n. E n) \<union> N"]) auto
   qed
 qed
+
+
 
 text \<open> The differential rule when the prefix ends, on an initial event @{term A}, at a
   random point @{term "put\<^bsub>x\<^esub> Z' (R \<omega>)"} of one slice, and does not end otherwise. This
@@ -1534,6 +2014,172 @@ proof -
     then have "measure M ?E \<le> measure M E'" by (rule finite_measure.finite_measure_mono[OF fm _ E'(1)])
     moreover have "k * measure M E' \<le> k * p" using E'(3) ibound by linarith
     ultimately show ?thesis using assms(5) by (simp add: mult_le_cancel_left_pos)
+  qed
+qed
+
+subsection \<open> Agreement with the reference run \<close>
+
+text \<open> For an admissible state, the run used here agrees almost surely with the reference run
+  @{const sde_path}, @{const sde_exit}: same exit time and same path before it. \<close>
+
+lemma sde_run_ae_ref:
+  assumes ok: "sde_ok x b \<sigma> H k"
+  shows "AE \<omega> in M. sde_T x b \<sigma> H k \<omega> = sde_exit x b \<sigma> H k \<omega> \<and>
+    (\<forall>t\<ge>0. ennreal t < sde_exit x b \<sigma> H k \<omega> \<longrightarrow> sde_Y x b \<sigma> H k t \<omega> = sde_path x b \<sigma> H k t \<omega>)"
+proof -
+  have vwb: "vwb_lens x" and co: "sde_coeffs x b \<sigma> H" and op: "sde_open x H" and Hk: "H k"
+    using ok by (simp_all add: sde_ok_def)
+  define G where "G = {v. H (put\<^bsub>x\<^esub> k v)}"
+  obtain \<Phi> \<zeta> where flow: "ito_lsde_flow G (\<lambda>v. b (put\<^bsub>x\<^esub> k v)) (\<lambda>v. \<sigma> (put\<^bsub>x\<^esub> k v)) \<Phi> \<zeta>"
+    and ae: "AE \<omega> in M. \<forall>v. H (put\<^bsub>x\<^esub> k v) \<longrightarrow> 0 < sde_T x b \<sigma> H (put\<^bsub>x\<^esub> k v) \<omega> \<and>
+      sde_T x b \<sigma> H (put\<^bsub>x\<^esub> k v) \<omega> = \<zeta> v \<omega> \<and>
+      (\<forall>t\<ge>0. ennreal t < \<zeta> v \<omega> \<longrightarrow> sde_Y x b \<sigma> H (put\<^bsub>x\<^esub> k v) t \<omega> = \<Phi> v t \<omega>)"
+    unfolding G_def by (rule sde_run_flow[OF vwb co op])
+  have x0G: "get\<^bsub>x\<^esub> k \<in> G" using Hk vwb unfolding G_def by simp
+  have p1: "ito_lsde_props G (\<lambda>v. b (put\<^bsub>x\<^esub> k v)) (\<lambda>v. \<sigma> (put\<^bsub>x\<^esub> k v)) (\<lambda>_. get\<^bsub>x\<^esub> k)
+      (\<Phi> (get\<^bsub>x\<^esub> k)) (\<zeta> (get\<^bsub>x\<^esub> k))"
+    using flow x0G unfolding ito_lsde_flow_def by blast
+  have p2: "ito_lsde_props G (\<lambda>v. b (put\<^bsub>x\<^esub> k v)) (\<lambda>v. \<sigma> (put\<^bsub>x\<^esub> k v)) (\<lambda>_. get\<^bsub>x\<^esub> k)
+      (sde_path x b \<sigma> H k) (sde_exit x b \<sigma> H k)"
+    using sde_ok_props[OF ok] unfolding sde_sol_props_iff G_def .
+  have Gopen: "open G" using op unfolding sde_open_def G_def by blast
+  have coef: "ito_lsde_coeffs G (\<lambda>v. b (put\<^bsub>x\<^esub> k v)) (\<lambda>v. \<sigma> (put\<^bsub>x\<^esub> k v))"
+    using co unfolding G_def by (rule sde_coeffs_ito_lsde)
+  have L2: "(\<lambda>_. get\<^bsub>x\<^esub> k) \<in> ito_L2_space M" by (simp add: ito_L2_space_iff)
+  have u: "AE \<omega> in M. \<zeta> (get\<^bsub>x\<^esub> k) \<omega> = sde_exit x b \<sigma> H k \<omega> \<and>
+      (\<forall>t\<ge>0. ennreal t < \<zeta> (get\<^bsub>x\<^esub> k) \<omega> \<longrightarrow> \<Phi> (get\<^bsub>x\<^esub> k) t \<omega> = sde_path x b \<sigma> H k t \<omega>)"
+  proof (rule relative_brownian_motion.ito_lsde_unique[OF relative_brownian_motion_ito_augment Gopen coef L2])
+    show "ito_lsde_solution M (ito_augment M F) X G (\<lambda>_. get\<^bsub>x\<^esub> k) (\<lambda>v. b (put\<^bsub>x\<^esub> k v)) (\<lambda>v. \<sigma> (put\<^bsub>x\<^esub> k v))
+      (\<Phi> (get\<^bsub>x\<^esub> k)) (\<zeta> (get\<^bsub>x\<^esub> k))" using p1 unfolding ito_lsde_props_def by (elim conjE)
+    show "ito_lsde_solution M (ito_augment M F) X G (\<lambda>_. get\<^bsub>x\<^esub> k) (\<lambda>v. b (put\<^bsub>x\<^esub> k v)) (\<lambda>v. \<sigma> (put\<^bsub>x\<^esub> k v))
+      (sde_path x b \<sigma> H k) (sde_exit x b \<sigma> H k)" using p2 unfolding ito_lsde_props_def by (elim conjE)
+  qed
+  show ?thesis
+    using ae u
+  proof eventually_elim
+    case (elim \<omega>)
+    then show ?case using Hk vwb by (auto dest: spec[of _ "get\<^bsub>x\<^esub> k"])
+  qed
+qed
+
+
+text \<open> At its stop time, the run is frozen at its left limit when that exists. \<close>
+
+lemma sde_Y_left:
+  assumes ok: "sde_ok x b \<sigma> H k" and fin: "sde_T x b \<sigma> H k \<omega> < \<infinity>" and pos: "0 < sde_T x b \<sigma> H k \<omega>"
+    and lim: "((\<lambda>s. sde_Y x b \<sigma> H k s \<omega>) \<longlongrightarrow> l) (at_left (enn2real (sde_T x b \<sigma> H k \<omega>)))"
+  shows "sde_Y x b \<sigma> H k (enn2real (sde_T x b \<sigma> H k \<omega>)) \<omega> = l"
+proof (cases "sde_regb x b \<sigma> H k")
+  case False
+  have props: "sde_sol_props {v. H (put\<^bsub>x\<^esub> k v)} (\<lambda>v. b (put\<^bsub>x\<^esub> k v)) (\<lambda>v. \<sigma> (put\<^bsub>x\<^esub> k v))
+      (get\<^bsub>x\<^esub> k) (sde_path x b \<sigma> H k) (sde_exit x b \<sigma> H k)" by (rule sde_ok_props[OF ok])
+  have "\<forall>w l. sde_exit x b \<sigma> H k w < \<infinity> \<longrightarrow>
+      ((\<lambda>t. sde_path x b \<sigma> H k t w) \<longlongrightarrow> l) (at_left (enn2real (sde_exit x b \<sigma> H k w))) \<longrightarrow>
+      sde_path x b \<sigma> H k (enn2real (sde_exit x b \<sigma> H k w)) w = l"
+    using props unfolding sde_sol_props_def by blast
+  then show ?thesis using fin lim by (simp add: sde_not_regb[OF False])
+next
+  case r: True
+  let ?\<Phi> = "fst (sde_pflow x b \<sigma> H)" and ?\<zeta> = "snd (sde_pflow x b \<sigma> H)" and ?p = "put\<^bsub>x\<^esub> k 0" and ?v = "get\<^bsub>x\<^esub> k"
+  have g: "sde_good x b \<sigma> H k \<omega>"
+    using pos r by (auto simp: sde_T_def split: if_splits)
+  have T: "sde_T x b \<sigma> H k \<omega> = ?\<zeta> ?p ?v \<omega>" using r g by (simp add: sde_T_def)
+  define z where "z = enn2real (?\<zeta> ?p ?v \<omega>)"
+  have zfin: "?\<zeta> ?p ?v \<omega> < \<infinity>" and zpos: "0 < ?\<zeta> ?p ?v \<omega>" using fin pos T by simp_all
+  have ez: "ennreal z = ?\<zeta> ?p ?v \<omega>" unfolding z_def using zfin by simp
+  have z0: "0 < z" unfolding z_def using zfin zpos by (simp add: enn2real_positive_iff)
+  have Yz: "sde_Y x b \<sigma> H k z \<omega> = pflow_left ?\<Phi> ?\<zeta> ?p ?v \<omega>"
+    using r g ez by (simp add: sde_Y_def)
+  have ev: "eventually (\<lambda>s. sde_Y x b \<sigma> H k s \<omega> = pflow_reg ?\<Phi> ?p ?v s \<omega>) (at_left z)"
+  proof -
+    have "eventually (\<lambda>s. 0 < s \<and> s < z) (at_left z)"
+      using z0 by (auto simp: eventually_at_left intro!: exI[of _ 0])
+    then show ?thesis
+    proof (rule eventually_mono)
+      fix s assume "0 < s \<and> s < z"
+      then have "ennreal s < ?\<zeta> ?p ?v \<omega>" using ez by (simp flip: ez add: ennreal_lessI)
+      then show "sde_Y x b \<sigma> H k s \<omega> = pflow_reg ?\<Phi> ?p ?v s \<omega>" using r g by (simp add: sde_Y_def)
+    qed
+  qed
+  have lim': "((\<lambda>s. sde_Y x b \<sigma> H k s \<omega>) \<longlongrightarrow> l) (at_left z)" using lim T unfolding z_def by simp
+  have "((\<lambda>s. pflow_reg ?\<Phi> ?p ?v s \<omega>) \<longlongrightarrow> l) (at_left z)"
+    using tendsto_cong[OF ev] lim' by blast
+  then have "pflow_left ?\<Phi> ?\<zeta> ?p ?v \<omega> = l" unfolding z_def by (rule pflow_left_eq[where \<zeta> = ?\<zeta> and p = ?p and x = ?v, OF zpos zfin])
+  then show ?thesis using Yz T by (simp add: z_def)
+qed
+
+text \<open> For each initial state, the program agrees almost surely with the reference program:
+  same stop time and same trajectory. At the stop time both are frozen at the left limit
+  when it exists. \<close>
+
+lemma SDE_ae_ref:
+  "AE \<omega> in M. SHP_time (SDE x b \<sigma> H) k \<omega> = SHP_time (SDE_ref x b \<sigma> H) k \<omega> \<and>
+     (\<forall>t. SHP_process (SDE x b \<sigma> H) k t \<omega> = SHP_process (SDE_ref x b \<sigma> H) k t \<omega>)"
+proof (cases "sde_ok x b \<sigma> H k")
+  case False
+  then show ?thesis by (simp add: SHP_time_SDE SHP_time_SDE_ref SHP_process_SDE SHP_process_SDE_ref)
+next
+  case ok: True
+  let ?Y = "sde_Y x b \<sigma> H k" and ?T = "sde_T x b \<sigma> H k" and ?P = "sde_path x b \<sigma> H k" and ?E = "sde_exit x b \<sigma> H k"
+  have props: "sde_sol_props {v. H (put\<^bsub>x\<^esub> k v)} (\<lambda>v. b (put\<^bsub>x\<^esub> k v)) (\<lambda>v. \<sigma> (put\<^bsub>x\<^esub> k v))
+      (get\<^bsub>x\<^esub> k) ?P ?E" by (rule sde_ok_props[OF ok])
+  have pos: "\<And>w. 0 < ?E w" using props unfolding sde_sol_props_def by blast
+  have frz: "\<forall>w l. ?E w < \<infinity> \<longrightarrow> ((\<lambda>t. ?P t w) \<longlongrightarrow> l) (at_left (enn2real (?E w))) \<longrightarrow>
+      ?P (enn2real (?E w)) w = l"
+    using props unfolding sde_sol_props_def by blast
+  show ?thesis
+    using sde_run_ae_ref[OF ok]
+  proof eventually_elim
+    case (elim \<omega>)
+    then have T: "?T \<omega> = ?E \<omega>" and YP: "\<And>t. 0 \<le> t \<Longrightarrow> ennreal t < ?E \<omega> \<Longrightarrow> ?Y t \<omega> = ?P t \<omega>" by blast+
+    have eq: "(if sde_reach ?Y ?T t \<omega> then Some (put\<^bsub>x\<^esub> k (?Y t \<omega>)) else None) =
+        (if sde_reach ?P ?E t \<omega> then Some (put\<^bsub>x\<^esub> k (?P t \<omega>)) else None)" for t
+    proof (cases "0 \<le> t \<and> ennreal t = ?E \<omega>")
+      case False
+      then have "sde_reach ?Y ?T t \<omega> \<longleftrightarrow> 0 \<le> t \<and> ennreal t < ?E \<omega>"
+        "sde_reach ?P ?E t \<omega> \<longleftrightarrow> 0 \<le> t \<and> ennreal t < ?E \<omega>"
+        using T by (auto simp: sde_reach_def)
+      then show ?thesis using YP by auto
+    next
+      case True
+      then have t0: "0 \<le> t" and et: "ennreal t = ?E \<omega>" by blast+
+      have fin: "?E \<omega> < \<infinity>" using et[symmetric] by simp
+      have tz: "enn2real (?E \<omega>) = t" using et[symmetric] t0 by simp
+      have tpos: "0 < t" using pos[of \<omega>] et t0 by (cases "t = 0") auto
+      have ev: "eventually (\<lambda>s. ?Y s \<omega> = ?P s \<omega>) (at_left t)"
+      proof -
+        have "eventually (\<lambda>s. 0 < s \<and> s < t) (at_left t)"
+          using tpos by (auto simp: eventually_at_left intro!: exI[of _ 0])
+        then show ?thesis
+        proof (rule eventually_mono)
+          fix s assume "0 < s \<and> s < t"
+          then have "ennreal s < ?E \<omega>" using et[symmetric] by (simp add: ennreal_lessI)
+          then show "?Y s \<omega> = ?P s \<omega>" using YP \<open>0 < s \<and> s < t\<close> by simp
+        qed
+      qed
+      have cong: "((\<lambda>s. ?Y s \<omega>) \<longlongrightarrow> a) (at_left t) \<longleftrightarrow> ((\<lambda>s. ?P s \<omega>) \<longlongrightarrow> a) (at_left t)" for a
+        by (rule tendsto_cong[OF ev])
+      have rY: "sde_reach ?Y ?T t \<omega> \<longleftrightarrow> ((\<lambda>s. ?Y s \<omega>) \<longlongrightarrow> ?Y t \<omega>) (at_left t)"
+        using t0 et T by (auto simp: sde_reach_def)
+      have rP: "sde_reach ?P ?E t \<omega> \<longleftrightarrow> ((\<lambda>s. ?P s \<omega>) \<longlongrightarrow> ?P t \<omega>) (at_left t)"
+        using t0 et by (auto simp: sde_reach_def)
+      have Yl: "?Y t \<omega> = l" if "((\<lambda>s. ?Y s \<omega>) \<longlongrightarrow> l) (at_left t)" for l
+        using sde_Y_left[OF ok, of \<omega> l] that fin pos[of \<omega>] T tz by simp
+      have Pl: "?P t \<omega> = l" if "((\<lambda>s. ?P s \<omega>) \<longlongrightarrow> l) (at_left t)" for l
+        using frz that fin tz by metis
+      show ?thesis
+      proof (cases "((\<lambda>s. ?P s \<omega>) \<longlongrightarrow> ?P t \<omega>) (at_left t)")
+        case True
+        then have "?Y t \<omega> = ?P t \<omega>" using Yl cong by blast
+        then show ?thesis using True rY rP cong by simp
+      next
+        case False
+        have "\<not> ((\<lambda>s. ?Y s \<omega>) \<longlongrightarrow> ?Y t \<omega>) (at_left t)"
+          using False cong Pl by metis
+        then show ?thesis using False rY rP by simp
+      qed
+    qed
+    show ?case using T ok eq by (simp add: SHP_time_SDE SHP_time_SDE_ref SHP_process_SDE SHP_process_SDE_ref)
   qed
 qed
 

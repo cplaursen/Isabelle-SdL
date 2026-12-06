@@ -475,7 +475,7 @@ Migration steps:
   `fresh_end_seq` stays with 6F.4: its hypotheses give measurability of β's process
   only at fixed times, but the composite evaluates it at the random time `t − T_α`
   and at β's end time; it also needs `Q` measurable in `k'` and `k' ∈ space S`.
-- [ ] 6F.3 Prove `fresh_end_SDE` (strong Markov property of the shift, from 6F.1 and
+- [x] 6F.3 Prove `fresh_end_SDE` (strong Markov property of the shift, from 6F.1 and
   `Ito_Strong_Markov`).
   - [x] `fresh_end_SDE` proved 2026-12-05 (IC2 `ok`; `SHP_Fresh`, `SHP_Fresh_Model` and
     `SHP_Fresh_Star` have no sorry). Statement change (SOUNDNESS.md #23): it also assumes
@@ -493,71 +493,46 @@ Migration steps:
   - [x] Locale `sdl_fresh` has the new assumption `θ_generated` (the right-continuity
     above). The canonical model meets it (`fresh_model_generated`: path evaluations at
     t ≥ 0 and the draws), so the interpretation `fresh_model` stays proved.
-  - [ ] Part 1 (joint measurability in the start state, for `fresh_end_seq` after an SDE and
-    6F.5). **Status 2026-12-06: steps 1-5 proved in prototypes outside ROOT; the switch
-    (making the new program `SDE`) is not done.** ROOT theories of SdL and Ito_Integral are
-    unchanged. Prerequisites already in `SHP_Fresh`: `sde_meas`, `sde_param_coeffs`,
-    `sde_param_flow_exists`.
-    - [x] **[Ito_Integral]** `thys/Ito_Param_Flow_Regular.thy` (new, not in ROOT, IC2 `ok`, no
-      sorry). It imports `Ito_Param_Flow`. Definitions: `pflow_cert`, `pflow_reg` (dyadic
-      regularisation of `Z q r = q - x + Φ p x r w`), `pflow_good` (positive lifetime; for every
-      rational `u < ζ` the path is certified on `[0,u]` and stays in one exhaustion set at
-      rational times), `pflow_left` (limit of `pflow_reg` at `max 0 (ζ - 1/Suc n)`) and
-      `pflow_has_left`. Pathwise: `pflow_good_zero`, `pflow_good_continuous`,
-      `pflow_good_in_domain`, `pflow_good_of_regular`, `pflow_left_eq`, `left_limit_rat_iff`
-      (the library copy of SdL's `left_limit_rat`). Joint measurability:
-      `pflow_reg_measurable`, `pflow_reg_at_measurable`, `pflow_left_measurable`,
-      `pflow_good_measurable`, `pflow_good_left_measurable`. In `relative_brownian_motion`:
-      `ito_lsde_param_flow_total` (a parametric flow with ζ = 0 off the domain and the joint
-      measurability) and `ito_lsde_param_flow_good_AE` (for each parameter, a.s. good, and
-      equal to a genuine `ito_lsde_flow` before its lifetime).
-    - [x] `SdL_SDE_reg.thy` (new prototype, not in ROOT, IC2 `ok`, no sorry). It imports
-      `SHP_Fresh` and the library file by path. Definitions: `sde_measg S x b σ H =
-      sde_meas S x b σ H ∧ get⇘x⇙ ∈ borel_measurable S` (the getter must also be measurable).
-      In `sdl_brownian`: `sde_pflow` (chosen parametric flow of the slices), `sde_regb k =
-      sde_measg ∧ put⇘x⇙ k 0 ∈ space S` (selects the regularised run; otherwise the reference
-      run `sde_path`/`sde_exit` is kept), `sde_good`, `sde_Y`, `sde_T` (on the good set: the
-      regularised path before ζ at the canonical slice parameter `put⇘x⇙ k 0`, then
-      `pflow_left`; off it: stop at time 0 in `k`), and `SDE_new` (same shape as `SDE`).
-      Proved: `sde_run_ok` (all pathwise conjuncts for every outcome), `sde_run_flow` (a.s.
-      the runs of a whole slice follow one `ito_lsde_flow`), `SDE_new_rep`,
-      `SHP_process_SDE_new`, `SHP_time_SDE_new`, `SDE_new_starts`, `SDE_new_mon`,
-      `SDE_new_not_ok_fdia`, `SDE_new_rcont`, `SDE_new_reach_approx` (extra premise
-      `0 < sde_T k ω`), `SDE_new_ville_aux`, `SDE_new_ville`, `SDE_new_ville_random_aux`
-      (same statements as the `SDE` versions; the Ville event is covered by the flow's
-      event plus a null set), `sde_reach_reg`, **`SDE_new_measurable`: `sde_measg S x b σ H ⟹
-      shp_measurable (SDE_new x b σ H)`** (no other premise; when the data are not admissible
-      the program is the identity), and `sde_run_ae_ref` (for `sde_ok k`: a.s. `sde_T = sde_exit`
-      and `sde_Y = sde_path` before the exit, via `ito_lsde_unique` on the augmented filtration).
-    - [ ] Hand-over: remaining steps, in order.
-      1. Per-state measurability of `SDE_new` (process and time at a fixed state, as
-         `SDE_process_measurable`/`SDE_time_measurable`/`SDE_fdia_borel_measurable`). Old branch:
-         the existing proofs. Regularised branch: compose the joint lemmas of the library
-         with `ω ↦ ((put⇘x⇙ k 0, get⇘x⇙ k), ω)` (needs `put⇘x⇙ k 0 ∈ space S`, given by
-         `sde_regb`), as in `SDE_new_measurable`. Then port `diff` and `diff_random` (they use
-         only the Ville lemmas, `SDE_mon`/`SDE_rcont` and this measurability).
-      2. Generic transfer lemma in `sdl_fresh`: if two programs agree at state `k` outside a
-         null set (time, process, hence `ends`, `end_state`, `end_outcome`), then `fresh_end P α k`
-         implies `fresh_end P β k` when `P` contains the null sets of `M` (true for
-         `ito_pre_sigma M (ito_augment M F) τ`; check). With `sde_run_ae_ref` this gives
-         `fresh_end_SDE` for the new program from the old proof (kept as `fresh_end_SDE_ref`).
-         The reach set at the exit time also agrees a.s. because both paths are frozen at the
-         left limit when it exists.
-      3. Switch: add the `get⇘x⇙` clause to `sde_meas` (or use `sde_measg` in its place) and move
-         `sde_meas`, `sde_param_coeffs` into `SdL_SDE_sem`; rename the old `SDE` to `SDE_ref`
-         (with its lemmas) and define `SDE` as `SDE_new`; replace SdL's `left_limit_rat` by
-         `left_limit_rat_iff`. Downstream uses of internals to fix: `SHP_Fresh` 568–580
-         (`SDE_fresh` mon via `sde_ok_props`), `SHP_Dense` 881–892, `SHP_Dense_Fresh`
-         1828–1839, `SdL_Dense_SDE` 179, 310, 313, `SdL_Dense_thermostat` 60 (they use
-         `sde_path`/`SHP_process_SDE`). Discharge the premise of `dshp_measurable_dSDE` with
-         `SDE_measurable`, and prove `fresh_meas (SDE_fresh ..)` by `fresh_meas_clocked`.
-         Add `Ito_Param_Flow_Regular` to the Ito_Integral ROOT after `Ito_Param_Flow`, add a
-         README line, and import it as `Ito_Integral.Ito_Param_Flow_Regular`.
-      4. SOUNDNESS.md: update #27 and add an entry. The semantics of `SDE` changes only on a
-         per-state null set (the run stops at time 0 off the good set) and only when
-         `sde_measg` holds; no statement of `diff`, `diff_random`, `SDE_mon` etc. gains a
-         premise (the old semantics is kept where `sde_measg` fails). `SDE_reach_approx` gains
-         `0 < sde_T k ω`. `sde_meas` gains `get⇘x⇙ ∈ borel_measurable S`.
+  - [x] Part 1 (joint measurability in the start state, for `fresh_end_seq` after an SDE and
+    6F.5). **Done 2026-12-06** (switch landed; ROOT theories of SdL and Ito_Integral
+    sorry-free; SOUNDNESS.md #27 closed, #28 new).
+    - [x] **[Ito_Integral]** `thys/Ito_Param_Flow_Regular.thy`, now in ROOT after
+      `Ito_Param_Flow` (README line added). Definitions `pflow_cert`, `pflow_reg`, `pflow_good`,
+      `pflow_left`, `pflow_has_left`; pathwise and joint measurability lemmas;
+      `ito_lsde_param_flow_total`, `ito_lsde_param_flow_good_AE`; `left_limit_rat_iff` (replaces
+      SdL's `left_limit_rat`).
+    - [x] **[Ito_Integral]** `Shift_Strong_Markov`: `measurable_null_transfer` (a map measurable
+      for `M` that agrees outside a null set with one measurable for a sub-sigma-algebra
+      containing the null sets is measurable for it) and
+      `filtered_probability_space.null_sets_ito_pre_sigma_augment` (the past of a stopping
+      time of the augmented filtration contains the null sets).
+    - [x] `SdL_SDE_sem` (the prototype `SdL_SDE_reg` is folded in and deleted). Order: reference
+      run (`sde_path`, `sde_exit`) and reference program `SDE_ref` (`SDE_ref_rep`,
+      `SHP_process_SDE_ref`, `SHP_time_SDE_ref`, `SDE_ref_process_measurable`); `sde_meas`
+      (moved from `SHP_Fresh`, with the new clause `get⇘x⇙ ∈ borel_measurable S`, replacing the
+      prototype's `sde_measg`), `sde_param_coeffs`, `sde_param_flow_exists`; regularised run
+      (`sde_pflow`, `sde_regb`, `sde_good`, `sde_Y`, `sde_T`, `sde_run_ok`, `sde_run_flow`);
+      the program `SDE` (regularised under `sde_regb`, else the reference run) with
+      `SDE_rep`, `SHP_process_SDE`, `SHP_time_SDE`, `SDE_process_closure`, `SDE_starts`,
+      `SDE_mon`, `SDE_not_ok_fdia`, `SDE_rcont`, the `sdl_sde` interpretation; measurability:
+      `sde_reach_reg`, **`SDE_measurable`: `sde_meas S x b σ H ⟹ shp_measurable (SDE x b σ H)`**,
+      per state `sde_not_regb`, `SDE_process_measurable` (section of `SDE_measurable` under
+      `sde_regb`, else the reference proof), `sde_T_measurable`, `SDE_time_measurable`,
+      `SDE_fdia_borel_measurable`; Ville and the differential rules (`SDE_reach_approx` with the
+      new premise `0 < sde_T k ω`, `SDE_ville_aux`, `SDE_ville`, `diff`, `SDE_ville_random_aux`,
+      `diff_random`, same statements); agreement: `sde_run_ae_ref`, `sde_Y_left` (frozen at
+      the left limit), `SDE_ae_ref` (a.s. same time and trajectory as `SDE_ref`).
+    - [x] `SHP_Fresh`: `fresh_end_clocked_null` (a fresh end of `clocked θ α` whose past
+      contains the null sets transfers to `clocked θ β` when β agrees with α from `k` outside
+      a null set and is measurable from `k`); `fresh_end_SDE_ref` (the old proof, past
+      `ito_pre_sigma M (ito_augment M F) (sde_exit …)` explicit); `fresh_end_SDE` (same
+      statement as before) by transfer; `fresh_meas_SDE_fresh` (`sde_meas ⟹ fresh_meas
+      (SDE_fresh …)`, by `fresh_meas_clocked`). `SDE_fresh_mon` reproved via
+      `SDE_process_closure`.
+    - [x] Downstream: `SHP_Dense.dSDE_mon` and `SHP_Dense_Fresh.dSDE_fresh_mon` via
+      `SDE_process_closure`; `SdL_Dense_SDE`: `dshp_measurable_dSDE` keeps its premise
+      `shp_measurable (SDE …)`, and `dshp_measurable_dSDE_meas` discharges it from `sde_meas`.
+      Other uses (`SDE_rep`, `SHP_process_SDE`, `SHP_time_SDE`, `sde_reach_def`) needed no change.
 - [ ] 6F.4 Prove `fresh_end_seq`, then cond, pow and star (two-parameter stopping
   points). Done except star (IC2 `ok`; `fresh_end_SDE` was the last sorry in `SHP_Fresh`,
   proved in 6F.3). `fresh_end_seq` is restated (SOUNDNESS.md #19): `β` fresh from
@@ -574,8 +549,8 @@ Migration steps:
   body blocks (SHP.thy); `fresh_end_star` proved (`SHP_Fresh_Star.thy`, no sorry).
 - [ ] 6F.5 Prove `diff` after any `fresh_end` prefix, then do 5b.3 for joint
   measurability in the start state.
-  `fresh_end_SDE` is proved (6F.3). The joint measurability of the SDE in the start
-  state is still open (6F.3, part 1).
+  `fresh_end_SDE` is proved (6F.3). The SDE is jointly measurable in the start state for
+  data measurable in the state (`SDE_measurable`, 6F.3 part 1).
 - [ ] 6F.6 Port `SdL_example` and `SdL_thermostat` to fresh programs. Delete
   `consts U`/`SHP_oplus`/`P_oplus`. Add `freeze` lemmas to `SdL_Platzer_Equiv`.
   Add SOUNDNESS.md entries closing #14 and #17 and recording the `mon'`, `distr` and
@@ -792,7 +767,7 @@ segment, right-continuity on `[0, tr_dur j)` (value ⊥ where undefined). The di
 `⨆_{j ≤ len} max (value at the end of segment j, ⨆_{q ∈ ℚ, q < dur j} value at q)`
 (`dfdia_borel_measurable`, S). Closure: `;` by a countable split on α's last index
 (no time shift), star by a countable split on the power, `dflow` from the old
-`shp_measurable` (S). SDEs: `shp_measurable (SDE …)` is still 6F.3 part 1.
+`shp_measurable` (S). SDEs: `shp_measurable (SDE …)` from `sde_meas` (`SDE_measurable`, 6F.3 part 1).
 
 ### Migration (ROOT stays sorry-free at each landing point)
 
@@ -811,7 +786,7 @@ segment, right-continuity on `[0, tr_dur j)` (value ⊥ where undefined). The di
   trajectory defined before the stop time); definitions unchanged.
 - [x] 7.3 (2026-12-06) `SdL_Dense_SDE.thy` (outside ROOT, sorry-free; `SHP_Dense` now sorry-free): `ddiff`,
   `ddiff_random` (from `dseq_eq`, same premises, now stated on `tr_fin`), `dSDE_ville(_aux)`, `dSDE_ville_random_aux`
-  (via `dfdia_dSDE`), `dshp_rcont_dSDE` (stop-time premise proved), `dshp_measurable_dSDE` (needs `shp_measurable (SDE ..)`, 6F.3).
+  (via `dfdia_dSDE`), `dshp_rcont_dSDE` (stop-time premise proved), `dshp_measurable_dSDE` (needs `shp_measurable (SDE ..)`; discharged from `sde_meas` by `dshp_measurable_dSDE_meas`, 6F.3).
 - [x] 7.4 (2026-12-06) `SHP_Dense_Fresh.thy` (outside ROOT, sorry-free, IC2 `ok`): `dconsumes`
   (per position) and its closure; `dfresh_end` on `tr_fin` with per-position trajectory clauses
   (`dpstate`), `dfresh_end_restart` via `restart_event`; `dfresh_end_seq` (index shift: β only
@@ -857,7 +832,7 @@ segment, right-continuity on `[0, tr_dur j)` (value ⊥ where undefined). The di
   restatements; notes for strengthened rules (`seq_cont` restored, closing #9;
   `ind` without `0 ≤ g`, #11; `mon'` without `0 ≤ l`, #10; `starts`/`seq'` premises
   vacuous) and for #20/#21 holding by construction; #22 updated (`⟨skip*⟩f = f`).
-- Then resume 6F.3 part 1 (SDE regularisation) and 6F.5–6F.7 on the new core.
+- Then resume 6F.3 part 1 (SDE regularisation, done 2026-12-06) and 6F.5–6F.7 on the new core.
 
 ## Decisions
 

@@ -350,8 +350,53 @@ semantics stays as the layer that `dflow` lifts (and as the projection `dproj`).
   non-Borel ends on the non-event `{U ∈ N}`.
 - #22 updated: `skip*` still diverges, but now `⟨skip*⟩f = f` (the initial state is visible).
 
-### 27. Open: SDE measurability in the start state
-- `dshp_measurable_dSDE` assumes `shp_measurable (SDE …)`, joint measurability of the old
-  SDE program in the start state, which is not proved (PLAN 6F.3 part 1: regularisation of
-  the parametric flow). Every superdense measurability result about SDE programs carries
-  this premise until 6F.3 lands.
+### 27 (closed). SDE measurability in the start state
+- `dshp_measurable_dSDE` assumes `shp_measurable (SDE …)`, joint measurability of the SDE
+  program in the start state. For the program of #28 this holds whenever the data are
+  measurable in the state: `SDE_measurable` (`SdL_SDE_sem`): `sde_meas S x b σ H ⟹
+  shp_measurable (SDE x b σ H)`, with no other premise (when the data are not admissible
+  the program stops at once). `dshp_measurable_dSDE` keeps its premise, and
+  `dshp_measurable_dSDE_meas` discharges it from `sde_meas`. Likewise
+  `fresh_meas_SDE_fresh`: `sde_meas S x b σ H ⟹ fresh_meas (SDE_fresh x b σ H)` (via
+  `fresh_meas_clocked`).
+- It could not hold for the earlier program (now `SDE_ref`): the flow of each slice was
+  chosen separately (`sde_slice_flow`, by `SOME`), so nothing relates the runs of
+  different slices.
+
+### 28. Semantic change: the SDE follows a regularised parametric flow
+- Before (Phase 3 to 6F.3): from `k`, `SDE x b σ H` ran along the flow chosen for the slice
+  of `k` (`sde_path`, `sde_exit`). This program is kept as `SDE_ref`.
+- Change (`SdL_SDE_sem`): when `sde_meas S x b σ H` holds and `put⇘x⇙ k 0 ∈ space S`
+  (`sde_regb`), the run from `k` is the pathwise regular version of one parametric flow for
+  all slices (`sde_pflow`, `pflow_reg`, from `Ito_Param_Flow_Regular`) with its lifetime
+  (`sde_Y`, `sde_T`). On the set where that version is not regular (`¬ sde_good`), the run
+  stops at time 0 in `k`. At the stop time the state is the left limit when it exists
+  (`pflow_left`). Otherwise the run is the reference run, so the program is `SDE_ref`.
+- The change is only on a null set for each start state: `SDE_ae_ref` (for every `k`, a.s.
+  same stop time and same trajectory as `SDE_ref`, via `sde_run_ae_ref`, which uses
+  `ito_lsde_unique` on the augmented filtration). The pathwise reasons are that both runs
+  are frozen at their left limit at the stop time (`sde_Y_left`), and that a.s. the
+  regularised run is good and follows a genuine flow (`sde_run_flow`).
+- Statements unchanged: `SDE_starts`, `SDE_mon`, `SDE_not_ok_fdia`, the `sdl_sde`
+  interpretation, `SDE_rcont`, `SDE_process_measurable`, `SDE_time_measurable`,
+  `SDE_fdia_borel_measurable`, `SDE_ville_aux`, `SDE_ville`, `SDE_ville_random_aux`, `diff`,
+  `diff_random`, `fresh_end_SDE` and every superdense lemma about `dSDE`. No rule gains a
+  premise. `fresh_end_SDE` is moved from the reference program (`fresh_end_SDE_ref`, now with
+  the past given explicitly as the exit-time sigma-algebra) by `fresh_end_clocked_null`.
+  That lemma says a fresh end whose past contains the null sets
+  (`null_sets_ito_pre_sigma_augment`) survives a per-state null change of the program.
+- Changed statement: `SDE_reach_approx` (an auxiliary lemma of the mechanisation) gains the
+  premise `0 < sde_T x b σ H k ω` and is stated for the run actually used (`sde_T`, `sde_Y`
+  in place of `sde_exit`, `sde_path`). Reason: off the good set the run stops at once, so
+  the diamond is `φ k` and there is no time before the stop time; for `c ≤ φ k` the
+  conclusion then has no witness. Its uses (`SDE_ville_aux`, `SDE_ville_random_aux`) supply
+  the premise outside a null set.
+- Changed definition: `sde_meas` (moved from `SHP_Fresh` to `SdL_SDE_sem`) gains the clause
+  `get⇘x⇙ ∈ borel_measurable S`. Reason: the program starts the parametric flow at parameter
+  `(put⇘x⇙ k 0, get⇘x⇙ k)`, which must be measurable in `k`. The other clauses do not imply it.
+  Witness: state type `real`, `x` the identity lens, `b = σ = 0`, `H = (λ_. True)` and `S`
+  on `UNIV` with the trivial sigma-algebra `{∅, UNIV}`. Then `(k, v) ↦ put⇘x⇙ k v = v` is
+  measurable, but `get⇘x⇙ = id` is not measurable into `borel`. No proved theorem used
+  `sde_meas` before (it only fed `sde_param_flow_exists`).
+- `SdL_SDE_sem`'s `left_limit_rat` is replaced by the library copy `left_limit_rat_iff`
+  (`Ito_Param_Flow_Regular`); same statement.

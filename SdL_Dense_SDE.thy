@@ -318,14 +318,19 @@ lemma dshp_rcont_dSDE:
   shows "dshp_rcont (dSDE x b \<sigma> H) f"
   unfolding dSDE_def by (rule dshp_rcont_dflow[OF SDE_rcont[OF f] SDE_defined_before_stop])
 
-text \<open> Joint measurability of the SDE in the initial state is Phase 6F.3 part 1 (the flow
-  needs a regularisation, see @{thm [source] sde_param_flow_exists}); once it is available
-  the embedding is measurable. \<close>
+text \<open> The embedding of a jointly measurable SDE is measurable. With data measurable in the
+  state the SDE is jointly measurable in time, initial state and outcome
+  (@{thm [source] SDE_measurable}). \<close>
 
 lemma dshp_measurable_dSDE:
   assumes "vwb_lens x" "shp_measurable (SDE x b \<sigma> H)"
   shows "dshp_measurable (dSDE x b \<sigma> H)"
   unfolding dSDE_def by (rule dshp_measurable_dflow[OF SDE_starts[OF assms(1)] assms(2)])
+
+lemma dshp_measurable_dSDE_meas:
+  assumes "vwb_lens x" "sde_meas S x b \<sigma> H"
+  shows "dshp_measurable (dSDE x b \<sigma> H)"
+  by (rule dshp_measurable_dSDE[OF assms(1) SDE_measurable[OF assms(2)]])
 
 end
 

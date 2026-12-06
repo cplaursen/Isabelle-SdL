@@ -878,10 +878,9 @@ proof (rule SUP_least, safe)
   show "app_sdl f v \<omega> \<le> l"
   proof (cases "sde_ok x b \<sigma> H k")
     case True
-    have "sde_path x b \<sigma> H k t \<omega> \<in> closure {v. H (put\<^bsub>x\<^esub> k v)}"
-      using sde_ok_props[OF True] t(1) by (simp add: sde_sol_props_def)
-    then show ?thesis
-      using t(2) True f by (auto simp: SHP_process_SDE split: if_splits)
+    obtain u where "u \<in> closure {v. H (put\<^bsub>x\<^esub> k v)}" "v = put\<^bsub>x\<^esub> k u"
+      using SDE_process_closure[OF True t(2)] by blast
+    then show ?thesis using f by simp
   next
     case False
     have "get\<^bsub>x\<^esub> k \<in> closure {v. H (put\<^bsub>x\<^esub> k v)}"
