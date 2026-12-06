@@ -344,7 +344,8 @@ Per the user (2026-12-03), every item here is part of the target, not optional.
   new branch of `Ito_Integral`, done there and then used here.
   - Design (2026-12-06): PLAN.md, "Appendix: Multidimensional Itô
     calculus" (representation, generalisation table with sizes, steps MD.0–MD.9).
-    MD.0/MD.0b done (`Ito_Multi_Brownian`, `Ito_Vector_Integral`, not yet in ROOT).
+    MD.0/MD.0b and MD.3 done and in the Ito_Integral ROOT (`Ito_Multi_Brownian`,
+    `Ito_Vector_Integral`, `Ito_Multi_Formula`). Next: MD.4 (local formula).
   - Both payoffs need only Milestone A: vector state with **one** driver. The
     original `SdL_example` SDE has one `W`, and the thermostat clock has no
     noise. So the 1-D fresh model (`SHP_Fresh_Model`) is unchanged for A.
@@ -1119,7 +1120,7 @@ Total: about 15–22k lines; the scalar library is 43k.
 
 ### Migration steps (each landing point sorry-free)
 
-- [x] MD.0 `thys/Ito_Multi_Brownian.thy` (not in ROOT, 2026-12-06):
+- [x] MD.0 `thys/Ito_Multi_Brownian.thy` (in ROOT since 2026-12-06):
   `relative_multi_brownian` (assumptions `source`, `component`,
   `joint_future`, `indep_components`), `X_measurable`, `X_adapted_at`,
   `component_driver`, `X_continuous`, `X_moment_integrable`,
@@ -1132,7 +1133,7 @@ Total: about 15–22k lines; the scalar library is 43k.
   `ito_orthogonal_drivers_single`, `relative_multi_brownian_single` (a scalar
   `relative_brownian_motion W F` is the `'i = unit` instance), sublocale `relative_multi_brownian ⊆
   orthogonal: ito_orthogonal_drivers M F X (λ_ t _. t)`. IC2 `ok`, 0 sorry.
-- [x] MD.0b `thys/Ito_Vector_Integral.thy` (not in ROOT, 2026-12-06):
+- [x] MD.0b `thys/Ito_Vector_Integral.thy` (in ROOT since 2026-12-06):
   `local_ito_integral_rep_exists_local_driver` (scalar, from
   `ito_local_driver`; belongs in `Ito_Local_SDE` when it lands),
   `ito_vec_integral_rep M F X A H J` (`J = Σ_b (Σ_i I i b) *R b`, with `I i b` the
@@ -1158,16 +1159,45 @@ Total: about 15–22k lines; the scalar library is 43k.
 - [ ] MD.2 Vector integral, rest: horizon cut and `ito_integral_at` form;
   stopping commutes; each coordinate is a local martingale. (Milestone A:
   isometry from same-driver results.)
-- [ ] MD.3 (A) Multivariate Itô formula, one driver, finite horizon, bounded
-  weights: `f :: real ⇒ 'v ⇒ real` with `ft`, `Df :: 'v ⇒L real`,
-  `D2f :: 'v ⇒L 'v ⇒L real` continuous; conclusion
-  `f t (Y t) - f 0 (Y 0) = ∫ ft + ∫ Df dV + ∫ Df(H) dX + ½ ∫ D2f(H, H) dA`.
-  Proof: copy the structure of `scalar_ito_formula_finite`. Use second-order Taylor
-  of `θ ↦ f(Y_s + θ ΔY)` (scalar `Taylor`); the remainder is controlled by uniform
-  continuity of `D2f` on compacts; the quadratic sums
-  `Σ D2f(Y_k)(ΔY_k, ΔY_k)` are expanded on `Basis × Basis` into
-  same-driver cross qvars (`ito_cross_qvar_uniform_AE_subsequence`).
-- [ ] MD.4 (A) Local formula (stages), then Dynkin/Ville generalised
+- [x] MD.3 (A) Multivariate Itô formula, one driver, finite horizon
+  (`thys/Ito_Multi_Formula.thy`, in ROOT, 2026-12-06, 0 sorry). Main theorem
+  `ito_horizon.md_ito_formula_finite`: `'v::euclidean_space`,
+  `Y = y + V + J` with `J t • b ∈ ito_integral_at (H • b) t` for each basis
+  vector `b` (one driver; the coordinates of `H` are the scalar integrands),
+  `V` continuous, adapted, coordinatewise BV; `f, ft :: real ⇒ 'v ⇒ real`,
+  `Df :: real ⇒ 'v ⇒ 'v ⇒L real`, `D2f :: real ⇒ 'v ⇒ 'v ⇒L 'v ⇒L real`,
+  global Fréchet derivatives for `s ∈ {0..T}`, `ft/Df/D2f` continuous on
+  `{0..T} × K` for compact `K`, and an AE bound `norm (Df s (Y s)) ≤ B`
+  (the same bounded-weight premise as `scalar_ito_formula_finite`). It obtains a
+  predictable `Q = Df(Y)(H)` (AE on `[0,T]`) in L² and a progressive continuous
+  `I` with `I t ∈ ito_integral_at Q t` and, AE uniformly in `t ∈ [0,T]`,
+  `f t (Y t) - f 0 (Y 0) = ∫_{(0,t]} ft(Y) ds + Σ_b signed_stieltjes_integral T
+  (Df(Y) b) (V • b) t + I t + ½ ∫_{(0,t]} D2f(Y)(H, H) d(bracket_kernel)`.
+  `md_ito_formula_finite_real` gives the scalar formula (`'v = real`, with
+  `has_real_derivative` and continuity on `{0..T} × {L..U}`) as the instance.
+  Proof route (reusable lemmas in the theory): `md_capped_taylor_telescope`
+  (second-order Taylor along segments), `md_capped_taylor_remainder_uniform`;
+  first-order sums split by `md_capped_first_order_Basis` into scalar Stieltjes
+  sums; quadratic sums by `md_capped_second_order_Basis` plus polarization
+  (`sgn_bool`, `set_integral_polarization`) into scalar weighted qvars of
+  `Y • b ± Y • c` (drivers `H • b ± H • c`); `integral_weighted_qvar_from_qvar`
+  identifies each limit; one common subsequence for the finite family by
+  `finite_subseq_refine`; Riemann sums by `integral_riemann_exists`; the
+  stochastic term is `ito_horizon.ito_integral_at_sum`.
+- [ ] MD.4 (A) Local formula (stages), then Dynkin/Ville generalised.
+  Hand-over (2026-12-06): not started. Plan: copy `scalar_ito_formula_local`
+  (Ito_Formula.thy, end). The ingredients to generalise are
+  `scalar_ito_formula_predictable_weight` (weight `Df(Y)` per basis vector:
+  `P b s w = Df s (Y s w) b`), `scalar_ito_formula_common_stages` (needs one
+  stage sequence `τ` common to the finite family `H • b`, `b ∈ Basis`, and the
+  products `P b * H • b`; generalise its two-integrand construction to a finite
+  family, bounding `norm (J s)` and `norm (V s - V 0)`), `scalar_ito_formula_local_stage`
+  (clip coordinatewise or by a radial retraction onto `cball 0 r`; then apply
+  `md_ito_formula_finite` on `ito_horizon M F (U i) (B i) T`; the bounded-weight
+  premise holds after clipping because `Df` is continuous on `{0..T} × cball 0 r`)
+  and `scalar_ito_formula_from_bounded_stages` (pasting over integer horizons;
+  the drift term needs `signed_stieltjes_integral_restrict_prefix` per coordinate).
+  Then the vector generator
   (`ito_generator_md b σ Df D2f x = Df x (b x) + ½ D2f x (σ x) (σ x)`;
   `ito_c2_on` for `'v`). The scalar `ito_generator` stays as an instance.
 - [ ] MD.5 (A) Vector S²/Picard (generalise `Ito_S2` to `'v`, then
