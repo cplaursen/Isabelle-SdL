@@ -85,6 +85,15 @@ text \<open> PLAN.md, step 7.4. Not in ROOT. The fresh-randomness layer of @{tex
 
 subsection \<open> The clocked embedding \<close>
 
+text \<open> The state-only test and assignment of the skew product: they act on the first
+  component and leave the remaining outcome alone. \<close>
+
+definition dfassign :: "'s subst \<Rightarrow> ('a, 's) fdshp" where
+"dfassign \<sigma> = dassign (\<lambda>z. (\<sigma> (fst z), snd z))"
+
+definition dftest :: "('s \<Rightarrow> bool) \<Rightarrow> ('a, 's) fdshp" where
+"dftest H = dtest (\<lambda>z. H (fst z))"
+
 lemma dclocked_eq: "dclocked \<theta> \<alpha> = dflow (clocked \<theta> \<alpha>)"
 proof -
   have "mk_SHP (\<lambda>k\<omega> _. ((\<lambda>t. map_option (\<lambda>k'. (k', \<theta> t (snd k\<omega>))) (SHP_process \<alpha> (fst k\<omega>) t (snd k\<omega>))),
@@ -1319,6 +1328,61 @@ proof -
     qed
   qed (fact sub)
   then show ?thesis by (simp add: P0_def t_def)
+qed
+
+text \<open> A deterministic assignment on the state component (it does not touch or consume the
+  outcome): a discrete step that ends at once, in state @{term "\<sigma> k"} and the same outcome. The
+  past is trivial. Premises: the start and the new state lie in the state space. \<close>
+
+lemma dfresh_end_assign:
+  assumes k: "k \<in> space S" and sk: "\<sigma> k \<in> space S"
+  shows "dfresh_end (sigma (space M) {}) (dfassign \<sigma>) k"
+proof -
+  define P0 where "P0 = sigma (space M) ({} :: 'a set set)"
+  define t where "t = (dfassign \<sigma> :: ('a, 's) fdshp)"
+  have Mp: "prob_space M" by unfold_locales
+  have setsP0: "sets P0 = {{}, space M}" unfolding P0_def by (simp add: sigma_sets_empty_eq)
+  have spP0: "space P0 = space M" unfolding P0_def by simp
+  have sub: "subalgebra M P0" unfolding subalgebra_def using setsP0 spP0 by auto
+  have one: "measure M (space M) = 1" using Mp by (rule prob_space.prob_space)
+  have tr: "dtr t (k, \<omega>) () = Trace (\<lambda>j s. if j = 0 then Some (k, \<omega>) else if j = 1 then Some (\<sigma> k, \<omega>) else None)
+      (\<lambda>_. 0) 1 (Some (\<sigma> k, \<omega>))" for \<omega>
+    by (simp add: t_def dfassign_def dassign_def ddiscrete.rep_eq one_enat_def fun_eq_iff)
+  have ends: "dends t k \<omega>" "dend_state t k \<omega> = \<sigma> k" "dend_outcome t k \<omega> = \<omega>" for \<omega>
+    by (simp_all add: dends_def dend_state_def dend_outcome_def tr)
+  have pos: "dpstate t k \<omega> j s = (if s = 0 \<and> (j = 0 \<or> j = 1) then (if j = 0 then Some k else Some (\<sigma> k)) else None)" for \<omega> j s
+    by (simp add: t_def dfassign_def dassign_def dpstate_ddiscrete)
+  have fin: "map_option fst (tr_fin (dtr t (k, \<omega>) ())) = Some (\<sigma> k)" for \<omega> by (simp add: tr)
+  have "dfresh_end P0 t k"
+  proof (rule dfresh_endI)
+    show "{\<omega> \<in> space M. dends t k \<omega>} \<in> sets P0" by (simp add: ends setsP0)
+    show "(\<lambda>\<omega>. tr_len (dtr t (k, \<omega>) ())) \<in> P0 \<rightarrow>\<^sub>M count_space UNIV" by (simp add: tr)
+    show "(\<lambda>\<omega>. tr_dur (dtr t (k, \<omega>) ()) j) \<in> borel_measurable P0" for j by (simp add: tr)
+    show "(\<lambda>\<omega>. dpstate t k \<omega> j s) \<in> P0 \<rightarrow>\<^sub>M option_measure S" for j s
+      unfolding pos using k sk by (intro measurable_const) (auto simp: space_option_measure)
+    show "(\<lambda>\<omega>. map_option fst (tr_fin (dtr t (k, \<omega>) ()))) \<in> P0 \<rightarrow>\<^sub>M option_measure S"
+      unfolding fin using sk by (intro measurable_const) (simp add: space_option_measure)
+    show "dend_outcome t k \<omega> \<in> space M" if "\<omega> \<in> space M" "dends t k \<omega>" for \<omega> using that by (simp add: ends)
+    show "{\<omega> \<in> space M. dends t k \<omega> \<and> dend_outcome t k \<omega> \<in> B} \<in> sets M" if "B \<in> sets M" for B
+      using that sets.sets_into_space[OF that] by (auto simp: ends Collect_conj_eq)
+    show "measure M (A \<inter> {\<omega> \<in> space M. dends t k \<omega> \<and> dend_outcome t k \<omega> \<in> B}) =
+        measure M (A \<inter> {\<omega> \<in> space M. dends t k \<omega>}) * measure M B" if A: "A \<in> sets P0" and B: "B \<in> sets M" for A B
+    proof -
+      have Bsp: "B \<subseteq> space M" using B by (rule sets.sets_into_space)
+      then have "{\<omega> \<in> space M. \<omega> \<in> B} = B" by auto
+      then show ?thesis using A one Bsp by (auto simp: setsP0 ends Int_absorb1)
+    qed
+  qed (fact sub)
+  then show ?thesis by (simp add: P0_def t_def)
+qed
+
+lemma dfresh_meas_assign:
+  assumes "\<sigma> \<in> S \<rightarrow>\<^sub>M S"
+  shows "dfresh_meas (dfassign \<sigma>)"
+  unfolding dfassign_def dassign_def
+proof (rule dfresh_meas_discrete, rule measurable_compose[OF _ measurable_Some_option_measure])
+  show "(\<lambda>z. (\<sigma> (fst z), snd z)) \<in> S \<Otimes>\<^sub>M M \<rightarrow>\<^sub>M S \<Otimes>\<^sub>M M"
+    using assms by measurable
 qed
 
 text \<open> A conditional (as @{text fresh_end_cond}; same premises). Its guard may read the

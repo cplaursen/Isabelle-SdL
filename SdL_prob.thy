@@ -21,16 +21,16 @@ text \<open> The generator @{text L} is declared in @{text SdL_SDE}. \<close>
 (* Question: what's the best way of supplying/constructing this probability measure? *)
 (* consts M :: "'a measure" *)
 
-lemma distr: "\<P>(\<omega> in M. SdL_fdia (SHP_rand_assign l X) f Z \<omega> \<in> S \<omega>) =
-      \<integral>\<omega>. indicator (S \<omega>) (SdL_fdia (SHP_assign (\<lambda>x. put\<^bsub>l\<^esub> x (X \<omega>))) f Z \<omega>) \<partial>M"
+text \<open> The measure-theoretic core of @{text distr}, for any quantity @{term g} and any family of
+  sets, so that the restatements for fresh programs reuse it (SOUNDNESS.md, entry 31). \<close>
+
+lemma prob_indicator_eq:
+  "\<P>(\<omega> in M. g \<omega> \<in> B \<omega>) = \<integral>\<omega>. indicator (B \<omega>) (g \<omega>) \<partial>M"
 proof -
-  have pw: "SdL_fdia (SHP_rand_assign l X) f Z \<omega> =
-    SdL_fdia (SHP_assign (\<lambda>x. put\<^bsub>l\<^esub> x (X \<omega>))) f Z \<omega>" for \<omega>
-    by (simp add: SHP_rand_assign_def fdia_discrete_app assign)
-  define A where "A = {\<omega> \<in> space M. SdL_fdia (SHP_assign (\<lambda>x. put\<^bsub>l\<^esub> x (X \<omega>))) f Z \<omega> \<in> S \<omega>}"
-  have lhs: "\<P>(\<omega> in M. SdL_fdia (SHP_rand_assign l X) f Z \<omega> \<in> S \<omega>) = measure M A"
-    unfolding A_def pw measure_def by simp
-  have rhs: "(\<integral>\<omega>. indicator (S \<omega>) (SdL_fdia (SHP_assign (\<lambda>x. put\<^bsub>l\<^esub> x (X \<omega>))) f Z \<omega>) \<partial>M) = \<integral>\<omega>. indicator A \<omega> \<partial>M"
+  define A where "A = {\<omega> \<in> space M. g \<omega> \<in> B \<omega>}"
+  have lhs: "\<P>(\<omega> in M. g \<omega> \<in> B \<omega>) = measure M A"
+    unfolding A_def measure_def by simp
+  have rhs: "(\<integral>\<omega>. indicator (B \<omega>) (g \<omega>) \<partial>M) = \<integral>\<omega>. indicator A \<omega> \<partial>M"
     by (rule Bochner_Integration.integral_cong[OF refl]) (simp add: A_def indicator_def)
   have Asub: "A \<subseteq> space M" by (auto simp: A_def)
   show ?thesis unfolding lhs rhs
@@ -58,6 +58,15 @@ proof -
     show "measure M A = \<integral>\<omega>. indicator A \<omega> \<partial>M"
       by (simp add: not_integrable_integral_eq[OF ni] measure_def Int_absorb2[OF Asub] emeasure_notin_sets[OF False])
   qed
+qed
+
+lemma distr: "\<P>(\<omega> in M. SdL_fdia (SHP_rand_assign l X) f Z \<omega> \<in> S \<omega>) =
+      \<integral>\<omega>. indicator (S \<omega>) (SdL_fdia (SHP_assign (\<lambda>x. put\<^bsub>l\<^esub> x (X \<omega>))) f Z \<omega>) \<partial>M"
+proof -
+  have pw: "SdL_fdia (SHP_rand_assign l X) f Z \<omega> =
+    SdL_fdia (SHP_assign (\<lambda>x. put\<^bsub>l\<^esub> x (X \<omega>))) f Z \<omega>" for \<omega>
+    by (simp add: SHP_rand_assign_def fdia_discrete_app assign)
+  show ?thesis unfolding pw by (rule prob_indicator_eq)
 qed
 
 subsection \<open> Measurability of the diamond \<close>

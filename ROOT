@@ -30,3 +30,5 @@ session SdL = SdL_Base +
     SdL_Dense_thermostat
     SdL_Dense_Platzer
     SdL_Dense_Fresh_SDE
+    SdL_Dense_Fresh_example
+    SdL_Dense_Fresh_thermostat

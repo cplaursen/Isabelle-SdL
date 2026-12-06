@@ -416,3 +416,66 @@ semantics stays as the layer that `dflow` lifts (and as the projection `dproj`).
   `dSDE_ville_all` still holds), and the prefix bound is only needed on `space M`.
 - No proved statement changed.
 
+
+### 30. Entries 14 and 17 closed: fresh randomness in the superdense core (PLAN.md 6F.6)
+- #14 (`SHP_oplus` correlates all choices) is closed. Deleted everywhere: `consts U`,
+  `SHP_oplus` (`SHP.thy`), `doplus` and its lemmas (`SHP_Dense.thy`; `dval_oplus`,
+  `dshp_rcont_oplus`, `doplus_fields`, `dshp_measurable_oplus` in `SdL_Dense_measurable.thy`),
+  `P_oplus` and `φ_oplus` (`SdL_Platzer_Equiv.thy`). Nothing else depended on them (neither
+  example nor thermostat used a choice). The choice is `dfoplus` (`SHP_Dense`): a conditional on
+  the *current* draw `V (snd z)` whose branches begin with `ddraw δ`, so each choice consumes
+  its own draw and continues in the outcome `δ ω`. Witness for the old defect: in
+  `(α ⊕ₓ β) ; (α ⊕ₓ β)` both guards were `U ω ≤ x`, so the branch pairs `(α,β)` and `(β,α)`
+  were never taken. Freshness of the draws: `dconsumes_foplus`, `dfresh_end_foplus` (the second
+  guard reads `V (δ ω)`, independent of the first by `U_indep`/`δ_preserving`).
+- Platzer's formulation, after freezing the draw (`SdL_Dense_Platzer.thy`): the choice and the
+  draw are programs over the extended state, so the projection and `φ` apply unchanged
+  (`φ_dproj_draw`, `φ_dproj_frand_assign`, `φ_dproj_foplus`, with `P_agree_cond`). The old
+  operators survive as `dfreeze` (the clocked embedding with the constant shift):
+  `dproj_dfreeze`, `φ_dproj_dfreeze`, `dfdia_dfreeze` (old diamond, for `0 ≤ f`), and
+  `φ_freeze_seq/cond/pow/star/discrete` from the `freeze_*` homomorphism lemmas. What the
+  global `U ω` guard did is now `dfoplus_frozen` (the guard reads the frozen draw of the start
+  outcome) and `dfdia_foplus_freeze`: for frozen branches
+  `⟨α ⊕ β⟩ f (k, ω) = f k ω ⊔ (V ω ≤ p ? ⟨α⟩ f k (δ ω) : ⟨β⟩ f k (δ ω))`. The branches run in
+  `δ ω`, not `ω`: that is the change from #14.
+- #17 (`α ; SDE` reuses the noise) is closed for fresh programs. `dSDE_fresh = dclocked θ (SDE …)`
+  is driven by `W_{s+t} − W_s` after the end `s` of the prefix (`W_θ`), and `dfresh_diff`
+  (#29) bounds `α ; dSDE_fresh` from a random end state. Ported examples:
+  `SdL_Dense_Fresh_example.thy` (`dfexample`: precondition `x² + y² ≤ 1/3` at Z and bound 1/3
+  as `dexample`; `dfexample_fails` is the counterexample without the precondition) and
+  `SdL_Dense_Fresh_thermostat.thy` (`dfsystem`, every loop iteration driven by fresh
+  increments; one-step bound `dfOn_SDE_temp_bound`). The reference programs with reused noise
+  (`SdL_example`, `SdL_thermostat`, `SdL_Dense_*`) remain as the semantics that #17 describes;
+  their proved statements are unaffected (`diff` needed a deterministic prefix).
+
+### 31. Restatements of `mon'`, `distr` and `SHP_det_end` for fresh programs
+- `mon'` (`SDE_mon`, `dSDE_mon`) becomes `dSDE_fresh_mon` (and `SDE_fresh_mon`): the bound on
+  the formula must hold at **every** outcome, `app_sdl f (put x k v, ω') () ≤ l` for all `ω'`.
+  The fresh diamond sees the state at time `t` together with the outcome `θ t ω`, not `ω`,
+  so a bound at the start outcome is not enough. Witness: `f (k, ω') = 0` if `ω' = ω0` and `1`
+  otherwise; `f ≤ 0` at the start outcome `ω0`, but at every `t > 0` with `θ t ω0 ≠ ω0` the
+  diamond is `1`. For outcome-independent formulas (`SdL_fun`, `lift_sdl`) it is the old
+  statement (`dfdia_dSDE_fresh`); the sign condition on `l` is dropped, as in #26.
+  `dfOn_SDE_temp_bound` applies it to `lift_sdl (SdL_fun temp)`.
+- `distr` becomes `dfrand_distr_end` (end modality, the old content) and `dfrand_distr` (diamond,
+  with the extra term for the state before the draw, #25). The assigned state is
+  `put l Z (X (V ω))` and the continuation is read at `δ ω`, not `ω`: the draw is consumed.
+  The old `distr` itself is unchanged; its measure-theoretic core is now `prob_indicator_eq`
+  (`SdL_prob.thy`, same proof), shared by all three. The form as an integral over `u ∈ [0,1]`
+  (independence of `V` and `δ`, so the continuation does not depend on the draw) is not
+  proved; the statements above are pointwise in `ω`.
+- `SHP_det_end α Z Z'` becomes `dfresh_end P α Z` (#29, #19). On the extended state the end
+  outcome is never deterministic: for `α = ddraw δ` and outcomes with `δ ω1 ≠ δ ω2` the end
+  states differ, so `SHP_det_end` fails for every `Z'`, whereas `dfresh_end` holds
+  (`dfresh_end_draw`). Deterministic prefixes of the example (a test and an assignment on the
+  state) satisfy `dfresh_end` with the trivial past: `dfresh_end_test`, and the new
+  `dfresh_end_assign` for `dfassign σ` (`σ k ∈ space S`), with `dfresh_meas_assign`.
+
+### 32. The fresh example needs measurability of the coordinates (`SdL_Dense_Fresh_example.thy`)
+- `dfresh_diff` assumes `sde_meas S x b σ H` (#29, #28), which includes `get⇘x⇙ ∈ borel_measurable S`.
+  For the example it is derived (`example_sde_meas`, with the closed form `example_infdist` of
+  the distance to the complement of the ball) from the locale assumptions of
+  `SdL_example_fresh`: `get x`, `get y` measurable and `(k, v) ↦ put x k v` measurable. They
+  are not consequences of the dataspace: with the trivial sigma-algebra on the state space
+  `get x` is not measurable (witness of #28). `dfexample` also assumes `Z ∈ space S`, which
+  every fresh end implies (`dfresh_end_space`); on `dexample` this was implicit.

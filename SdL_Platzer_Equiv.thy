@@ -66,12 +66,6 @@ definition P_rand_assign :: "('b \<Longrightarrow> 's) \<Rightarrow> ('a \<Right
 definition P_test :: "('s \<Rightarrow> bool) \<Rightarrow> ('a \<rightharpoonup> 's) \<Rightarrow> (real \<Rightarrow> 'a \<rightharpoonup> 's) \<times> ('a \<Rightarrow> ereal)" where
 "P_test H = P_discrete (\<lambda>Z \<omega>. Option.bind (Z \<omega>) (\<lambda>x. if H x then Some x else None))"
 
-definition P_oplus where
-"P_oplus x \<alpha> \<beta> Z = (let (proc_\<alpha>, stop_\<alpha>) = \<alpha> Z;
-                        (proc_\<beta>, stop_\<beta>) = \<beta> Z
-                     in (\<lambda>t \<omega>. if U \<omega> \<le> x then proc_\<alpha> t \<omega> else proc_\<beta> t \<omega>,
-                         \<lambda>\<omega>. if U \<omega> \<le> x then stop_\<alpha> \<omega> else stop_\<beta> \<omega>))"
-
 definition P_seq where
 "P_seq \<alpha> \<beta> Z = (let (proc_\<alpha>, stop_\<alpha>) = \<alpha> Z
                   in (\<lambda>t \<omega>. if ereal t < stop_\<alpha> \<omega>
@@ -118,10 +112,6 @@ lemma \<phi>_rand_assign: "\<phi> (dest_SHP (SHP_rand_assign l X)) = P_rand_assi
 lemma \<phi>_test: "\<phi> (dest_SHP (SHP_test H)) = P_test H"
   by (auto simp: SHP_test_def P_test_def \<phi>_discrete_SHP P_discrete_def
            split: option.split intro!: ext)
-
-lemma \<phi>_oplus:
-  "\<phi> (dest_SHP (SHP_oplus x \<alpha> \<beta>)) = P_oplus x (\<phi> (dest_SHP \<alpha>)) (\<phi> (dest_SHP \<beta>))"
-  by (auto simp: \<phi>_def P_oplus_def SHP_oplus.rep_eq split: option.split intro!: ext)
 
 lemma \<phi>_seq:
   "\<phi> (dest_SHP (SHP_seq \<alpha> \<beta>)) = P_seq (\<phi> (dest_SHP \<alpha>)) (\<phi> (dest_SHP \<beta>))"

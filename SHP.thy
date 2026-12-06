@@ -81,18 +81,6 @@ definition SHP_test :: "('s \<Rightarrow> bool) \<Rightarrow> ('a, 's) shp" wher
 "SHP_test H \<equiv> discrete_SHP (\<lambda>x \<omega>. if H x then Some x else None)"
 text_raw \<open>}%EndSnippet\<close>
 
-(* U is a family of uniform variables on [0,1] which are iid *)
-consts U :: "'a \<Rightarrow> real"
-
-text_raw \<open>\DefineSnippet{SHP_oplus}{\<close>
-lift_definition SHP_oplus :: "real \<Rightarrow> ('a, 's) shp \<Rightarrow> ('a, 's) shp \<Rightarrow> ('a, 's) shp"
-  (infixl "(\<oplus>\<^sub>S)" 55) is
-"\<lambda>x \<alpha> \<beta>. (\<lambda>k \<omega>. if U \<omega> \<le> x then \<alpha> k \<omega> else \<beta> k \<omega>)"
-text_raw \<open>}%EndSnippet\<close>
-  apply (rule wb_SHP_I)
-    apply (simp add: case_prod_beta wb_SHP_def)
-  done
-
 text_raw \<open>\DefineSnippet{SHP_seq}{\<close>
 lift_definition SHP_seq :: "('a, 's) shp \<Rightarrow> ('a, 's) shp \<Rightarrow> ('a, 's) shp" (infixl "(;)" 65) is
 "\<lambda>\<alpha> \<beta>. (\<lambda>k \<omega>. let (proc_\<alpha>, stop_\<alpha>) = \<alpha> k \<omega>

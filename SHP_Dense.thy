@@ -442,17 +442,10 @@ lemma dfend_seq: "dfend (\<alpha> ;\<^sub>D \<beta>) f = dfend \<alpha> (dfend \
   by (rule app_sdl_inject[THEN iffD1])
      (auto simp: fun_eq_iff dfend_app fin_dseq split: option.split)
 
-subsection \<open> Conditionals and the old probabilistic choice \<close>
+subsection \<open> Conditionals \<close>
 
 lift_definition dcond :: "('s \<Rightarrow> bool) \<Rightarrow> ('a, 's) dshp \<Rightarrow> ('a, 's) dshp \<Rightarrow> ('a, 's) dshp" is
   "\<lambda>b \<alpha> \<beta> k. if b k then \<alpha> k else \<beta> k"
-  by auto
-
-text \<open> The choice on the global uniform @{const U} (SOUNDNESS.md, entry 14), kept until the
-  migration to fresh randomness removes it. \<close>
-
-lift_definition doplus :: "real \<Rightarrow> ('a, 's) dshp \<Rightarrow> ('a, 's) dshp \<Rightarrow> ('a, 's) dshp" is
-  "\<lambda>x \<alpha> \<beta> k \<omega>. if U \<omega> \<le> x then \<alpha> k \<omega> else \<beta> k \<omega>"
   by auto
 
 lemma dcond: "app_sdl (dfdia (dcond b \<alpha> \<beta>) f) k \<omega> =

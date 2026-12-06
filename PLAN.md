@@ -316,7 +316,7 @@ suffices for `SdL_example` apart from computing `L`.
   together with joint measurability over the augmented algebra is not attainable
   in general. This
   also gives `shp_measurable` for SDEs (joint in the initial state).
-- [ ] 5b.4 A time-consuming random prefix needs restarted noise (SOUNDNESS.md #17,
+- [x] 5b.4 (superseded by the fresh semantics, Phase 6F/7: `dfresh_diff`) A time-consuming random prefix needs restarted noise (SOUNDNESS.md #17,
   Phase 6).
 
 Milestone: `diff` holds when the SDE starts from the random end state of `α`.
@@ -333,7 +333,8 @@ Per the user (2026-12-03), every item here is part of the target, not optional.
     (`Ito_Strong_Markov.thy`, in ROOT): `restarted_relative_brownian_motion`
     (`W_{τ+t} − W_τ` is a relative Brownian motion on `{τ < ∞}`),
     `restart_indep_past`, `restart_indep_stopping_past`.
-  - [ ] Restart the SDE solution at a stopping time; rules for `SDE ; β`.
+  - [x] Restart the SDE solution at a stopping time; rules for `SDE ; β` (superseded:
+    `fresh_end_SDE`, `dfresh_end_seq`, `dfresh_diff`).
   - [ ] Thermostat: the original `temp_safe` was false (SOUNDNESS.md #16) and was
     replaced by `On_SDE_temp_bound`. Target: a probabilistic safety bound for
     the loop, such as `P(⟨system⟩ temp ≥ c) ≤ p`.
@@ -533,7 +534,7 @@ Migration steps:
       `SDE_process_closure`; `SdL_Dense_SDE`: `dshp_measurable_dSDE` keeps its premise
       `shp_measurable (SDE …)`, and `dshp_measurable_dSDE_meas` discharges it from `sde_meas`.
       Other uses (`SDE_rep`, `SHP_process_SDE`, `SHP_time_SDE`, `sde_reach_def`) needed no change.
-- [ ] 6F.4 Prove `fresh_end_seq`, then cond, pow and star (two-parameter stopping
+- [x] 6F.4 (star done on the superdense core: `dfresh_end_star`, 7.4) Prove `fresh_end_seq`, then cond, pow and star (two-parameter stopping
   points). Done except star (IC2 `ok`; `fresh_end_SDE` was the last sorry in `SHP_Fresh`,
   proved in 6F.3). `fresh_end_seq` is restated (SOUNDNESS.md #19): `β` fresh from
   every `k' ∈ space S` and `fresh_meas β`, which is joint measurability in time, state
@@ -578,10 +579,24 @@ Migration steps:
   - Open: the safe event of `dfresh_box_diff_safe(_prob)` stays a premise (no right-continuity
     lemma for indicator formulas). Prefixes that themselves end with an SDE are covered through
     `dfresh_end_seq`/`dfresh_end_dSDE`.
-- [ ] 6F.6 Port `SdL_example` and `SdL_thermostat` to fresh programs. Delete
+- [x] 6F.6 Port `SdL_example` and `SdL_thermostat` to fresh programs. Delete
   `consts U`/`SHP_oplus`/`P_oplus`. Add `freeze` lemmas to `SdL_Platzer_Equiv`.
   Add SOUNDNESS.md entries closing #14 and #17 and recording the `mon'`, `distr` and
   `SHP_det_end` restatements.
+  **Done 2026-12-06** on the superdense core (new theories in ROOT, no sorry; SOUNDNESS.md #30-#32):
+  - `SdL_Dense_Fresh_example.thy`: locale `SdL_example_fresh` (= `SdL_example_sde` + `sdl_fresh`,
+    assuming `get x`, `get y`, `put x` measurable); `example_infdist`, `example_sde_meas`;
+    `dfSHP_example = (dftest ; dfassign) ; dSDE_fresh`, `dfexample` (same precondition and bound
+    1/3 as `dexample`, plus `Z ∈ space S`) via `dfresh_diff`; `dfexample_fails`; `dfrand_distr(_end)`.
+  - `SdL_Dense_Fresh_thermostat.thy`: `thermostat_fresh`, `dfsystem` from `dfassign`, `dcond`,
+    `dstar`, `dSDE_fresh` (no choice, so no `dfoplus`); `dfOn_SDE_temp_bound` (via `dSDE_fresh_mon`).
+  - Upstream additions: `dfassign`, `dftest`, `dfresh_end_assign`, `dfresh_meas_assign`
+    (`SHP_Dense_Fresh`); `prob_indicator_eq` factored out of `distr` (`SdL_prob`).
+  - Deleted: `consts U`, `SHP_oplus`, `doplus` and its measurability lemmas, `P_oplus`, `φ_oplus`.
+  - `SdL_Dense_Platzer.thy` (not `SdL_Platzer_Equiv`, which is on the old type): `φ_dproj_draw`,
+    `φ_dproj_frand_assign`, `φ_dproj_foplus`, `dfreeze` with `dproj_dfreeze`, `dfdia_dfreeze`,
+    `φ_freeze_*`, `dfoplus_frozen`, `dfdia_foplus_freeze`.
+  - Not done: `distr` for the fresh assignment as an integral over `u ∈ [0,1]` (pointwise forms only).
 - [ ] 6F.7 Thermostat loop bound (`P(⟨system⟩ temp ≥ c) ≤ p`) and `⊕` rules.
 
 ### Star and fresh randomness: options (2026-12-05; prototype `SHP_Fresh_Star.thy`, not in ROOT)
@@ -721,7 +736,7 @@ invariant of the constructors, needed only for the projection.
 - `α ;D β` (`seq_trace`): if α ends in k' with last index n, segments `0..n` of α then
   those of β from k' at indices `n+1, …`; `tr_len = n + 1 + tr_len β`, `tr_fin` of β.
   Otherwise α's trace.
-- `dcond b α β`: pointwise choice, no step. `doplus` (global `U`) kept until 6F.6.
+- `dcond b α β`: pointwise choice, no step. `doplus` (global `U`) was deleted in 6F.6.
 - `dpow`: `dpow 0 = dskip`, `dpow (n+1) = dpow n ;D α` (built from the left, so each
   power is a prefix of the next).
 - `dstar` (Decision 10 at the last micro-step): `dblocks α k ω` = the body's trace is

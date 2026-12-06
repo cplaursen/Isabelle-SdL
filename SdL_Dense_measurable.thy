@@ -23,8 +23,8 @@ text \<open> PLAN.md, step 7.2. Not in ROOT. Measurability of the trace semantic
   and @{text dshp_measurable_dflow} are proved as stated. The loop needs no premise on
   @{const dblocks} or @{const dlast}: both are measurable for a measurable body
   (@{text dblocks_pred}, @{text dlast_pred}). Premises of the new closure lemmas:
-  the conditional needs a measurable guard and the old choice a measurable event
-  of the choice (U below the threshold), as in @{text SdL_measurable}; the embedding of an
+  the conditional needs a measurable guard (the global-noise choice @{text doplus} is
+  deleted, SOUNDNESS.md 14; the fresh choice is a conditional); the embedding of an
   old program needs, for measurability, a measurable event of starting in the initial
   state (@{text dshp_measurable_dflow_gen}; true for every starting program), and, for
   right-continuity, a trajectory defined before the stop time (@{text dshp_rcont_dflow}).
@@ -289,14 +289,8 @@ lemma dshp_rcont_rand_assign: "dshp_rcont (drand_assign l X) f"
 lemma dval_cond: "dval (dcond b \<alpha> \<beta>) f k \<omega> = (if b k then dval \<alpha> f k \<omega> else dval \<beta> f k \<omega>)"
   by (simp add: dval_def dcond.rep_eq fun_eq_iff)
 
-lemma dval_oplus: "dval (doplus x \<alpha> \<beta>) f k \<omega> = (if U \<omega> \<le> x then dval \<alpha> f k \<omega> else dval \<beta> f k \<omega>)"
-  by (simp add: dval_def doplus.rep_eq fun_eq_iff)
-
 lemma dshp_rcont_cond: "dshp_rcont \<alpha> f \<Longrightarrow> dshp_rcont \<beta> f \<Longrightarrow> dshp_rcont (dcond b \<alpha> \<beta>) f"
   by (simp add: dshp_rcont_def dval_cond dcond.rep_eq)
-
-lemma dshp_rcont_oplus: "dshp_rcont \<alpha> f \<Longrightarrow> dshp_rcont \<beta> f \<Longrightarrow> dshp_rcont (doplus x \<alpha> \<beta>) f"
-  by (simp add: dshp_rcont_def dval_oplus doplus.rep_eq)
 
 lemma dshp_rcont_seq:
   assumes A: "dshp_rcont \<alpha> f" and B: "dshp_rcont \<beta> f"
@@ -563,13 +557,6 @@ lemma dcond_fields:
   "tr_fin (dtr (dcond b \<alpha> \<beta>) k \<omega>) = (if b k then tr_fin (dtr \<alpha> k \<omega>) else tr_fin (dtr \<beta> k \<omega>))"
   by (simp_all add: dcond.rep_eq)
 
-lemma doplus_fields:
-  "tr_len (dtr (doplus x \<alpha> \<beta>) k \<omega>) = (if U \<omega> \<le> x then tr_len (dtr \<alpha> k \<omega>) else tr_len (dtr \<beta> k \<omega>))"
-  "tr_dur (dtr (doplus x \<alpha> \<beta>) k \<omega>) j = (if U \<omega> \<le> x then tr_dur (dtr \<alpha> k \<omega>) j else tr_dur (dtr \<beta> k \<omega>) j)"
-  "tr_seg (dtr (doplus x \<alpha> \<beta>) k \<omega>) j s = (if U \<omega> \<le> x then tr_seg (dtr \<alpha> k \<omega>) j s else tr_seg (dtr \<beta> k \<omega>) j s)"
-  "tr_fin (dtr (doplus x \<alpha> \<beta>) k \<omega>) = (if U \<omega> \<le> x then tr_fin (dtr \<alpha> k \<omega>) else tr_fin (dtr \<beta> k \<omega>))"
-  by (simp_all add: doplus.rep_eq)
-
 lemma dshp_measurable_cond:
   assumes G: "{k \<in> space S. b k} \<in> sets S" and A: "dshp_measurable \<alpha>" and B: "dshp_measurable \<beta>"
   shows "dshp_measurable (dcond b \<alpha> \<beta>)"
@@ -587,28 +574,6 @@ proof (rule dshp_measurableI)
     by (rule measurable_If[OF dm_seg[OF A] dm_seg[OF B]]) measurable
   show "(\<lambda>x. tr_fin (dtr (dcond b \<alpha> \<beta>) (fst x) (snd x))) \<in> S \<Otimes>\<^sub>M M \<rightarrow>\<^sub>M option_measure S"
     unfolding dcond_fields
-    by (rule measurable_If[OF dm_fin[OF A] dm_fin[OF B]]) measurable
-qed
-
-text \<open> The choice on the global uniform needs the event of the choice to be measurable. \<close>
-
-lemma dshp_measurable_oplus:
-  assumes G: "{\<omega> \<in> space M. U \<omega> \<le> x} \<in> sets M" and A: "dshp_measurable \<alpha>" and B: "dshp_measurable \<beta>"
-  shows "dshp_measurable (doplus x \<alpha> \<beta>)"
-proof (rule dshp_measurableI)
-  have [measurable]: "Measurable.pred M (\<lambda>\<omega>. U \<omega> \<le> x)" using G by (simp add: pred_def)
-  show "(\<lambda>y. tr_len (dtr (doplus x \<alpha> \<beta>) (fst y) (snd y))) \<in> S \<Otimes>\<^sub>M M \<rightarrow>\<^sub>M count_space UNIV"
-    unfolding doplus_fields
-    by (rule measurable_If[OF dm_len[OF A] dm_len[OF B]]) measurable
-  show "(\<lambda>y. tr_dur (dtr (doplus x \<alpha> \<beta>) (fst y) (snd y)) j) \<in> borel_measurable (S \<Otimes>\<^sub>M M)" for j
-    unfolding doplus_fields
-    by (rule measurable_If[OF dm_dur[OF A] dm_dur[OF B]]) measurable
-  show "(\<lambda>y. tr_seg (dtr (doplus x \<alpha> \<beta>) (fst (snd y)) (snd (snd y))) j (fst y))
-           \<in> (borel :: real measure) \<Otimes>\<^sub>M (S \<Otimes>\<^sub>M M) \<rightarrow>\<^sub>M option_measure S" for j
-    unfolding doplus_fields
-    by (rule measurable_If[OF dm_seg[OF A] dm_seg[OF B]]) measurable
-  show "(\<lambda>y. tr_fin (dtr (doplus x \<alpha> \<beta>) (fst y) (snd y))) \<in> S \<Otimes>\<^sub>M M \<rightarrow>\<^sub>M option_measure S"
-    unfolding doplus_fields
     by (rule measurable_If[OF dm_fin[OF A] dm_fin[OF B]]) measurable
 qed
 

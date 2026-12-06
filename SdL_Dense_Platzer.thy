@@ -1,5 +1,5 @@
 theory SdL_Dense_Platzer
-  imports SdL_Platzer_Equiv SdL_example SHP_Dense
+  imports SdL_Platzer_Equiv SdL_example SHP_Dense_Fresh
 begin
 
 section \<open> Platzer's formulation and the superdense core: a projection \<close>
@@ -164,6 +164,129 @@ proof -
     using \<xi>_less_eq[of "SdL_fdia (dproj \<alpha>) f" "dfdia \<alpha> f"] dproj_le[OF assms] by blast
   finally show ?thesis .
 qed
+
+subsection \<open> Fresh randomness: the draw and the choice \<close>
+
+text \<open> PLAN.md, step 6F.6. Platzer's formulation has one probabilistic choice, whose semantics
+  reads a global uniform variable (the deleted @{text P_oplus} and @{text SHP_oplus};
+  SOUNDNESS.md, entry 14). The fresh choice @{const dfoplus} and the draw @{const ddraw} are
+  programs over the extended state (the program state with the remaining outcome), so the
+  projection @{const dproj} and the equivalence @{text \<phi>} apply to them at that state type
+  without change. Platzer's form of the draw is a discrete step on the extended state, and
+  that of the choice is a conditional (exact, as for @{const dcond}) on the current draw, whose
+  branches begin with the draw.
+
+  What the old operators did with the global uniform now happens after @{emph \<open>freezing\<close>} the
+  draw: from the extended state @{term "(k, \<omega>)"} the choice reads the frozen value of the draw
+  in @{term \<omega>} and continues with the remaining outcome @{term "\<delta> \<omega>"}
+  (@{text dfoplus_frozen}, @{text dfdia_foplus_freeze}). \<close>
+
+lemma P_agree_cond:
+  "P_agree a a' \<Longrightarrow> P_agree b b' \<Longrightarrow> P_agree (P_cond g a b) (P_cond g a' b')"
+  unfolding P_agree_def P_cond_def by (auto split: prod.splits)
+
+lemma \<phi>_dproj_draw:
+  "P_agree (\<phi> (dest_SHP (dproj (ddraw \<delta>))))
+     (P_discrete (\<lambda>Z \<omega>. Option.bind (Z \<omega>) (\<lambda>k. Some (fst k, \<delta> (snd k)))))"
+  unfolding ddraw_def by (rule \<phi>_dproj_discrete)
+
+lemma \<phi>_dproj_frand_assign:
+  "P_agree (\<phi> (dest_SHP (dproj (dfrand_assign V \<delta> l X))))
+     (P_discrete (\<lambda>Z \<omega>. Option.bind (Z \<omega>) (\<lambda>k. Some (put\<^bsub>l\<^esub> (fst k) (X (V (snd k))), \<delta> (snd k)))))"
+  unfolding dfrand_assign_def by (rule \<phi>_dproj_discrete)
+
+text \<open> The fresh choice in Platzer's form: a conditional on the current draw, each branch the
+  draw followed by the program. \<close>
+
+lemma \<phi>_dproj_foplus:
+  "P_agree (\<phi> (dest_SHP (dproj (dfoplus V \<delta> p \<alpha> \<beta>))))
+     (P_cond (\<lambda>k\<omega>. V (snd k\<omega>) \<le> p)
+        (P_seq (\<phi> (dest_SHP (dproj (ddraw \<delta>)))) (\<phi> (dest_SHP (dproj \<alpha>))))
+        (P_seq (\<phi> (dest_SHP (dproj (ddraw \<delta>)))) (\<phi> (dest_SHP (dproj \<beta>)))))"
+  unfolding dfoplus_def \<phi>_dproj_cond
+  by (rule P_agree_cond[OF \<phi>_dproj_seq \<phi>_dproj_seq])
+
+subsection \<open> Freezing: the current semantics inside the fresh one \<close>
+
+text \<open> @{text freeze} (SHP_Fresh) runs an old program under the outcome it starts with, with no
+  shift; @{text dfreeze} is its embedding in the superdense core (the clocked embedding with
+  the constant shift). It is the identity on formulas that read the outcome only at the start,
+  and a homomorphism for the outcome-blind operators (@{text freeze_seq}, @{text freeze_cond},
+  @{text freeze_pow}, @{text freeze_star}). Freezing is what lets a fresh program stay in Platzer's
+  formulation: the Platzer program of a frozen program is the Platzer program of the old one
+  on the extended state. \<close>
+
+definition dfreeze :: "('a, 's) shp \<Rightarrow> ('a, 's) fdshp" where
+"dfreeze \<alpha> = dclocked (\<lambda>_ \<omega>. \<omega>) \<alpha>"
+
+lemma dfreeze_eq: "dfreeze \<alpha> = dflow (freeze \<alpha>)"
+  by (simp add: dfreeze_def freeze_def dclocked_eq)
+
+lemma SHP_starts_freeze: "SHP_starts \<alpha> \<Longrightarrow> SHP_starts (freeze \<alpha>)"
+  unfolding freeze_def by (rule SHP_starts_clocked) simp_all
+
+lemma dproj_dfreeze: "SHP_starts \<alpha> \<Longrightarrow> dagree (dproj (dfreeze \<alpha>)) (freeze \<alpha>)"
+  unfolding dfreeze_eq by (rule dproj_dflow[OF SHP_starts_freeze])
+
+lemma \<phi>_dproj_dfreeze:
+  "SHP_starts \<alpha> \<Longrightarrow> P_agree (\<phi> (dest_SHP (dproj (dfreeze \<alpha>)))) (\<phi> (dest_SHP (freeze \<alpha>)))"
+  by (rule \<phi>_agree[OF dproj_dfreeze])
+
+text \<open> The diamond of a frozen program is the old diamond, read at the start outcome (non-negative
+  formulas: the embedding counts no undefined time, @{thm [source] dfdia_dflow}). \<close>
+
+lemma dfdia_dfreeze:
+  assumes st: "SHP_starts \<alpha>" and f0: "0 \<le> f"
+  shows "dfdia (dfreeze \<alpha>) (lift_sdl f) = lift_sdl (SdL_fdia \<alpha> f)"
+proof -
+  have "0 \<le> lift_sdl f"
+  proof -
+    have "0 \<le> app_sdl f k \<omega>" for k \<omega> using sdl_le_app[OF f0] by (simp add: zero_sdl.rep_eq)
+    then show ?thesis by (auto simp: less_eq_sdl.rep_eq le_fun_def zero_sdl.rep_eq split_paired_all)
+  qed
+  then show ?thesis
+    unfolding dfreeze_eq by (simp add: dfdia_dflow[OF SHP_starts_freeze[OF st]] fdia_freeze)
+qed
+
+lemma \<phi>_freeze_seq:
+  "\<phi> (dest_SHP (freeze (\<alpha> ; \<beta>))) = P_seq (\<phi> (dest_SHP (freeze \<alpha>))) (\<phi> (dest_SHP (freeze \<beta>)))"
+  by (simp add: freeze_seq \<phi>_seq)
+
+lemma \<phi>_freeze_cond:
+  "\<phi> (dest_SHP (freeze (SHP_cond b \<alpha> \<beta>))) =
+     P_cond (b \<circ> fst) (\<phi> (dest_SHP (freeze \<alpha>))) (\<phi> (dest_SHP (freeze \<beta>)))"
+  by (simp add: freeze_cond \<phi>_cond)
+
+lemma \<phi>_freeze_pow:
+  "\<phi> (dest_SHP (freeze (SHP_pow n \<alpha>))) = P_pow n (\<phi> (dest_SHP (freeze \<alpha>)))"
+  by (simp add: freeze_pow \<phi>_pow)
+
+lemma \<phi>_freeze_star:
+  "\<phi> (dest_SHP (freeze (SHP_star \<alpha>))) = P_star (\<phi> (dest_SHP (freeze \<alpha>)))"
+  by (simp add: freeze_star \<phi>_star)
+
+lemma \<phi>_freeze_discrete:
+  "\<phi> (dest_SHP (freeze (discrete_SHP P))) =
+     P_discrete (\<lambda>Z \<omega>. Option.bind (Z \<omega>) (\<lambda>k\<omega>. map_option (\<lambda>k'. (k', snd k\<omega>)) (P (fst k\<omega>) (snd k\<omega>))))"
+  by (simp add: freeze_discrete \<phi>_discrete_SHP)
+
+text \<open> The old global choice read the uniform @{term "U \<omega>"} of the outcome and continued in
+  the same outcome (so two choices on one path used the same draw). With the draw frozen, the
+  fresh choice is that conditional, but the guard is the draw consumed by this choice and the
+  branch continues with the next outcome @{term "\<delta> \<omega>"}: the branches of two choices read
+  different draws. As a trace and as a diamond of frozen branches. \<close>
+
+lemma dfoplus_frozen:
+  "dtr (dfoplus V \<delta> p \<alpha> \<beta>) z u =
+     (if V (snd z) \<le> p then dtr (ddraw \<delta> ;\<^sub>D \<alpha>) z u else dtr (ddraw \<delta> ;\<^sub>D \<beta>) z u)"
+  by (simp add: dfoplus_def dcond.rep_eq)
+
+lemma dfdia_foplus_freeze:
+  assumes a: "SHP_starts \<alpha>" and b: "SHP_starts \<beta>" and f0: "0 \<le> f"
+  shows "app_sdl (dfdia (dfoplus V \<delta> p (dfreeze \<alpha>) (dfreeze \<beta>)) (lift_sdl f)) (k, \<omega>) u =
+    sup (app_sdl f k \<omega>)
+        (if V \<omega> \<le> p then app_sdl (SdL_fdia \<alpha> f) k (\<delta> \<omega>) else app_sdl (SdL_fdia \<beta> f) k (\<delta> \<omega>))"
+  by (simp add: dfdia_foplus dfdia_dfreeze[OF a f0] dfdia_dfreeze[OF b f0])
 
 subsection \<open> The projection is strictly below: @{text "x := 30 ; x := 20"} \<close>
 
