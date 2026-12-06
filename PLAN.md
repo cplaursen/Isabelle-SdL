@@ -787,8 +787,14 @@ segment, right-continuity on `[0, tr_dur j)` (value ⊥ where undefined). The di
   `dfend_foplus`/`dfend_frand_assign` (old content on the end modality), `dfdia_dclocked`,
   `dfdia_dSDE_fresh` (need `0 ≤ f` and a starting program), `dSDE_fresh_mon` (no `0 ≤ l`).
   No fresh `diff` existed to port (6F.5).
-- [ ] 7.5 Port the examples in new theories (`SdL_example`: precondition at Z;
-  thermostat bound via `mon'`) and the projection theory `SdL_Dense_Platzer.thy`.
+- [x] 7.5 (2026-12-06) Examples and projection, in new theories outside ROOT (IC2 `ok`, sorry-free).
+  `SdL_Dense_example.thy`: `dexample_step`, `dexample` with the precondition `x^2+y^2 <= 1/3` at Z (via
+  `ddiff`; old generator/coefficient lemmas reused), plus `dexample_step_fails`/`dexample_fails`
+  (Z with x = y = 1: probability exactly 1). `SdL_Dense_thermostat.thy`: dense program (`dsystem`),
+  `dOn_SDE_temp_bound` with the same bound 25 (via `dSDE_mon`). `SdL_Dense_Platzer.thy`: `P_agree`,
+  `phi_dproj_*` for every constructor (discrete, test, assign, rand_assign, seq, cond (exact), pow,
+  star (hypothesis of `dproj_star`), dflow), `fdia_agree` and `fdia_dproj_*`, bridge
+  `platzer_fdia_le` (and `dproj_le`), strictness witness `platzer_strict` (`x := 30 ; x := 20`: 20 < 30).
 - [ ] 7.6 Switch: move the new core into `SHP.thy`/`SdL.thy` names (`shp` becomes the
   trace type; the old type survives as `shp_time` for the SDE solution layer,
   `SdL_SDE_sem` keeps defining the old `SDE`, and `dflow` lifts it), add the new
