@@ -291,3 +291,67 @@ exists, and the fix.
   at the exit time, because the abstract locale has no regularity of `θ` in time. The
   canonical model meets the assumption (`fresh_model_generated`), so the interpretation is
   still proved. No proved theorem changes: `fresh_end_SDE` was admitted.
+
+## Superdense time (Phase 7, Decisions 13 and 14)
+
+The superdense core (`SHP_Dense`, `SdL_Dense_measurable`, `SdL_Dense_SDE`,
+`SHP_Dense_Fresh`, `SdL_Dense_box`, `SdL_Dense_example`, `SdL_Dense_thermostat`,
+`SdL_Dense_Platzer`) gives programs dTL-style trace semantics. The old time-indexed
+semantics stays as the layer that `dflow` lifts (and as the projection `dproj`).
+
+### 24. Semantic change: runs are traces, and the initial state is visible
+- Original: a run was indexed by real time; a zero-time step left only its result, and
+  `⟨α⟩f` counted undefined times as 0.
+- Change: a run is a sequence of segments (point segments for discrete steps), and every
+  trace starts with the initial state (Decision 14). `⟨α⟩f` (`dfdia`) is the supremum over
+  all visited positions, including zero-time states; the old reading is
+  `⟨dproj α⟩f` (`SdL_Dense_Platzer`), with `⟨dproj α⟩f ≤ ⟨α⟩f` for `f ≥ 0`, strict for
+  `x := 30 ; x := 20`, `f = max 0 x` (`platzer_strict`: 20 vs. at least 30). The value at
+  the end state is the new modality `dfend` (⊥ if the run does not end).
+
+### 25. Rules that are false for the superdense diamond, and their restatements
+- `test` (`⟨?H⟩f = (H ? f : 0)`): with `H = False`, `f = 1` the diamond is 1. Restated
+  `dtest`: `⟨?H⟩f = f`; the guard reading is `dtest_seq` (`⟨?H;α⟩f = (H ? ⟨α⟩f : f)`) and
+  `dfend_test`.
+- `assign` (`⟨x := e⟩f = f(σ k)`): `x := 0` from `x = 1`, `f = x` gives 1. Restated `dassign`:
+  `f k ⊔ f (σ k)`; the old content is `dfend_assign`.
+- `fdia_discrete`, `fdia_seq_discrete`: with `P = None`, `f = 1` the diamond is 1, not 0.
+  Restated `dfdia_discrete`.
+- `fdia_foplus`, `fdia_frand_assign`: they gain a term for the state before the draw
+  (`x := 0` from `x = 1`, `f = x`). Restated `dfdia_foplus`, `dfdia_frand_assign`; the old
+  content holds for `dfend` (`dfend_foplus`, `dfend_frand_assign`).
+- `example`, `example_step` (SdL_example): false without a precondition, since the
+  diamond is at least the value at Z (`dexample_fails`: at `x = y = 1` the probability is
+  1 > 1/3; `dexample_step_fails`). Restated `dexample`, `dexample_step` with
+  `x² + y² ≤ 1/3` at Z.
+- `diff`, `diff_random`: same text (`ddiff`, `ddiff_random`), but the prefix bound now
+  also covers the initial and zero-time states, so the hypothesis is stronger.
+- `dfdia_dclocked`, `dfdia_dSDE_fresh`: add `0 ≤ f` and that the program starts in its
+  initial state (the old diamond counts undefined times as 0).
+- `dshp_rcont_dflow` (new lemma) needs the lifted trajectory to be defined before its stop
+  time: a trajectory undefined on (1, 2) with `f = 0` has old value constantly 0 but new
+  value jumping to ⊥. The SDE meets it (`SDE_defined_before_stop`).
+- `dfresh_end` forces `k ∈ space S` (`dfresh_end_space`), since the start state is a position.
+
+### 26. Rules strengthened or restored
+- `seq_cont` (#9) holds unconditionally (`dseq_cont`); `dseq_eq` is exact:
+  `⟨α;β⟩f = ⟨α⟩f ⊔ dfend α (⟨β⟩f)`.
+- `ind` without `0 ≤ g` (#11, `dind`); `mon'` without `0 ≤ l` (#10, `dSDE_mon`,
+  `dSDE_fresh_mon`); `f ≤ ⟨α⟩f` for every program (`dfdia_ge`), so the `SHP_starts`
+  premises of `starts_fdia_ge`, `seq'`, `seq_starts` are vacuous.
+- `;` is exactly associative (`dseq_assoc`); the star diamond is the supremum over the powers
+  (`dfdia_star_SUP`), with no `0 ≤ f`.
+- #20 and #21 hold by construction: loops end at the last micro-step after which the body
+  blocks (`dstar`, `dlast`). `dfresh_end_star` keeps `dblocks_by_state` (still necessary:
+  a body testing "current draw ≤ 1/2" then drawing ends in an outcome with U > 1/2).
+- `dfresh_end_seq`, `dfresh_end_pow`, `dfresh_end_foplus`: `fresh_meas β` weakened to
+  measurability at each fixed position (`dfresh_meas_pos`): the composite shifts indices,
+  not times, so #19 problem 1 disappears. It cannot be dropped: `x := U ; ?(x ∈ N)` with N
+  non-Borel ends on the non-event `{U ∈ N}`.
+- #22 updated: `skip*` still diverges, but now `⟨skip*⟩f = f` (the initial state is visible).
+
+### 27. Open: SDE measurability in the start state
+- `dshp_measurable_dSDE` assumes `shp_measurable (SDE …)`, joint measurability of the old
+  SDE program in the start state, which is not proved (PLAN 6F.3 part 1: regularisation of
+  the parametric flow). Every superdense measurability result about SDE programs carries
+  this premise until 6F.3 lands.
