@@ -463,7 +463,12 @@ semantics stays as the layer that `dflow` lifts (and as the projection `dproj`).
   The old `distr` itself is unchanged; its measure-theoretic core is now `prob_indicator_eq`
   (`SdL_prob.thy`, same proof), shared by all three. The form as an integral over `u ∈ [0,1]`
   (independence of `V` and `δ`, so the continuation does not depend on the draw) is not
-  proved; the statements above are pointwise in `ω`.
+  proved; the statements above are pointwise in `ω`. *Closed (6F.7, `SdL_Dense_Fresh_loop.thy`):*
+  the integral form is `dfrand_assign_end_distr` / `dfrand_assign_distr`, from `draw_nn_integral`
+  (`∫⁺ h (U ω) (δ ω) dM = ∫⁺u∈[0,1]. ∫⁺ h u dM`, via `prob_space.indep_freeze` of Ito_Integral).
+  It needs `(u, ω) ↦ [event at the assigned state, outcome ω]` jointly measurable on
+  `borel ⊗ M`, and the diamond form needs the formula at the start state to be independent of
+  the outcome (as for `⊕`, #34).
 - `SHP_det_end α Z Z'` becomes `dfresh_end P α Z` (#29, #19). On the extended state the end
   outcome is never deterministic: for `α = ddraw δ` and outcomes with `δ ω1 ≠ δ ω2` the end
   states differ, so `SHP_det_end` fails for every `Z'`, whereas `dfresh_end` holds
@@ -479,3 +484,47 @@ semantics stays as the layer that `dflow` lifts (and as the projection `dproj`).
   are not consequences of the dataspace: with the trivial sigma-algebra on the state space
   `get x` is not measurable (witness of #28). `dfexample` also assumes `Z ∈ space S`, which
   every fresh end implies (`dfresh_end_space`); on `dexample` this was implicit.
+
+### 33. The thermostat loop bound is per number of iterations, not per time (PLAN.md 6F.7, Decision 11)
+- Decision 11 asks for `P(temp ≥ c within T) ≤ p` with a clock guard. A clock is not expressible
+  in the present SDE construct: `dSDE x b σ H` evolves the single real coordinate `x` (here
+  `temp`), so a clock evolving with `dt` alongside `temp` needs a two-dimensional SDE, which the
+  logic does not have. The horizon is therefore the number of loop iterations:
+  `dfsystem_upto N = dfassign [temp ↝ 20] ;D dpow N dfbody` with
+  `dfsystem = dfassign [temp ↝ 20] ;D dstar dfbody` (`dfsystem_body`) and
+  `⟨dfsystem⟩ temp = ⨆N ⟨dfsystem_upto N⟩ temp` (`dfsystem_SUP`).
+- The level is strict: the event is `c < ⟨dfsystem_upto N⟩ temp`, i.e. some visited state has
+  `temp > c` (`dfsystem_upto_dia_le` for the complement). With a non-strict level `≥ c` the
+  supremum could equal `c` without any visited state reaching it.
+- Bound (`dfsystem_upto_bound`, locale `thermostat_loop`): for `Z ∈ space S`, `temp Z ≤ c` and
+  `25 < c`,
+  `P(c < ⟨dfsystem_upto N⟩ temp) ≤ (N div 2) · sOff 25 / sOff c`, where
+  `sOff x = ∫_{20}^{x} exp(-(y - decrease_rate)² / 0.1²) dy` is the scale function of the
+  cooling SDE (`scale_fn`; its generator is 0, `scale_fn_generator`). Box form
+  (`dfsystem_upto_safe`): `P(every visited state has temp ≤ c) ≥ 1 - (N div 2) · sOff 25 / sOff c`.
+  Heating never exceeds 25 (`dfOn_SDE_temp_bound`); heating phases end at 25 and cooling phases
+  at 20 almost surely (`dSDE_fresh_end_frontier`), so iterations alternate (`Iloop_step`), and
+  only the `N div 2` cooling phases contribute.
+- The infinite-horizon statement is trivial: the bound grows linearly in `N`. With the literal
+  drift `temp - decrease_rate` (#16) the cooling phase from 25 escapes upward with probability
+  exactly `sOff 25 / sOff c`, which is not small unless `decrease_rate` is well below 25
+  (the drift then points towards 20 near 25); for `decrease_rate ≥ 25` the drift at 25 points
+  upward and the ratio is close to 1. The bound is exact per cooling phase (the scale function
+  gives the exit probability), so no better constant holds for this model.
+- New locale assumptions (`thermostat_loop`, as for #32): `(k, v) ↦ put temp k v` and
+  `put state · v` measurable, `get temp` measurable, `{k. state k = On}` measurable.
+
+### 34. Rules for probabilistic choice `⊕` (PLAN.md 6F.7)
+- End modality (`dfend_foplus_prob`): for measurable events,
+  `P(T(⟨α ⊕_p β⟩_end f)) = p · P(T(⟨α⟩_end f)) + (1 - p) · P(T(⟨β⟩_end f))`, from independence of
+  the draw `U` and the continuation `δ` (`draw_choice_prob`). No condition on `f`.
+- Diamond (`dfdia_foplus_prob`): the same mixture, but only if `f` at the start state does not
+  depend on the outcome (`fk`). Without it the rule is false: the diamond of `⊕` includes the
+  start state read at the undrawn outcome `ω` (`dfdia_foplus`), whereas the branches are read at
+  `δ ω`. Witness: `α = β = dfassign id`, `f (k, ω) = [U ω ≤ p]`, `T = (1 ≤ ·)`, `0 < p < 1`. Each
+  branch gives `P(U (δ ω) ≤ p) = p` (`δ` preserves `M`), so the mixture is `p`; but
+  `⟨α ⊕_p β⟩ f (k, ω) = max [U ω ≤ p] [U (δ ω) ≤ p]`, and `U` is independent of `δ`, so the left
+  side is `1 - (1 - p)² > p`.
+- Box forms by duality: `dfbox_foplus_prob`, `dfend_box_foplus_prob`; pathwise
+  `dfbox_foplus`, `dfend_box_foplus`; continuations `dfoplus_seq`, `dfdia_foplus_seq_prob`,
+  `dfend_foplus_seq_prob`.

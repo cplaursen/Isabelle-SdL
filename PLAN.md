@@ -597,7 +597,23 @@ Migration steps:
     `φ_dproj_frand_assign`, `φ_dproj_foplus`, `dfreeze` with `dproj_dfreeze`, `dfdia_dfreeze`,
     `φ_freeze_*`, `dfoplus_frozen`, `dfdia_foplus_freeze`.
   - Not done: `distr` for the fresh assignment as an integral over `u ∈ [0,1]` (pointwise forms only).
-- [ ] 6F.7 Thermostat loop bound (`P(⟨system⟩ temp ≥ c) ≤ p`) and `⊕` rules.
+    Done in 6F.7 (`dfrand_assign_distr`).
+- [x] 6F.7 Thermostat loop bound (`P(⟨system⟩ temp ≥ c) ≤ p`) and `⊕` rules
+  (`SdL_Dense_Fresh_loop.thy`, 2026-12-06; SOUNDNESS.md #33, #34, #31 closed).
+  - Loop machinery (locale `sdl_fresh`): `dfresh_seq_split`, `dfresh_restart_bound`,
+    `dfresh_seq_inv`, `dfresh_pow_bound` (`P(T(⟨βⁿ⟩ f)) ≤ ∑i<n q i` from a time-inhomogeneous
+    a.s. invariant `I i` and per-iteration bounds `q i` on the sections), `dfresh_star_bound`.
+  - SDE ends on the frontier a.s.: `SDE_end_frontier`, `dSDE_fresh_end_frontier`; fresh ends from
+    every state: `dfresh_end_dSDE_all` (`dfresh_end_dSDE_not_ok` for inadmissible data).
+  - Scale function `scale_fn a d σ` (generator 0 for drift `x - d`, noise `σ`).
+  - Thermostat (locale `thermostat_loop`, horizon = iterations, Decision 11 restated in #33):
+    `dfsystem_upto_bound`: `temp Z ≤ c`, `25 < c` ⟹
+    `P(c < ⟨dfsystem_upto N⟩ temp) ≤ (N div 2) · sOff 25 / sOff c`; box form
+    `dfsystem_upto_safe` (`P(all visited temp ≤ c) ≥ 1 - (N div 2) · sOff 25 / sOff c`);
+    `dfsystem_SUP` (whole loop = sup of truncations).
+  - `⊕`: `dfend_foplus_prob`, `dfdia_foplus_prob` (outcome-independent `f` at the start, #34),
+    `dfbox_foplus_prob`, `dfend_box_foplus_prob`, `dfoplus_seq` and the `_seq_prob` corollaries;
+    integral `distr`: `draw_nn_integral`, `dfrand_assign_end_distr`, `dfrand_assign_distr`.
 
 ### Star and fresh randomness: options (2026-12-05; prototype `SHP_Fresh_Star.thy`, not in ROOT)
 
@@ -914,7 +930,8 @@ segment, right-continuity on `[0, tr_dur j)` (value ⊥ where undefined). The di
     when migrating.
 11. Decided 2026-12-05 (user): the thermostat target (6F.7) is a time-bounded
     bound: a clock guard with horizon T, and P(temp ≥ c within T) ≤ p. The
-    infinite-horizon form is false under fresh semantics.
+    infinite-horizon form is false under fresh semantics. Realised with the number
+    of loop iterations as horizon (no clock in a scalar SDE; SOUNDNESS.md #33).
 12. Decided 2026-12-05 (user): the parametric local flow (5b.3) uses the
     optional-time form of the lifetime, {ζ < t} ∈ (P ⊗ borel)|G ⊗ ito_augment M F t,
     with the flow jointly progressive. The stopping-time form {ζ ≤ t} in the same
