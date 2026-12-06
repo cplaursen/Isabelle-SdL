@@ -342,6 +342,32 @@ Per the user (2026-12-03), every item here is part of the target, not optional.
   original SDE): vector SDE
   existence/uniqueness and the multivariate Itô formula. This is a substantial
   new branch of `Ito_Integral`, done there and then used here.
+  - Design (2026-12-06): PLAN.md, "Appendix: Multidimensional Itô
+    calculus" (representation, generalisation table with sizes, steps MD.0–MD.9).
+    MD.0/MD.0b done (`Ito_Multi_Brownian`, `Ito_Vector_Integral`, not yet in ROOT).
+  - Both payoffs need only Milestone A: vector state with **one** driver. The
+    original `SdL_example` SDE has one `W`, and the thermostat clock has no
+    noise. So the 1-D fresh model (`SHP_Fresh_Model`) is unchanged for A.
+  - SdL changes (after Ito MD.6). Generalise rather than duplicate.
+    - [ ] MS.1 `SdL_SDE`: `SDE x b σ H` with `x :: 'v ⟹ 's`,
+      `'v::euclidean_space`, `b :: 's ⇒ 'v`, `σ :: 's ⇒ 'i ⇒ 'v`
+      (columns; `'i = unit` in A). `sde_coeffs` uses norms on slices, and
+      the generator is `Df(b) + ½ Σ_i D2f(σ_i, σ_i)`. Scalar abbreviation `SDE1`,
+      so existing examples change only by `SDE ↦ SDE1`.
+    - [ ] MS.2 `SdL_SDE_sem`, `SdL_Dense_SDE`, `SdL_Dense_Fresh_SDE`: build on the
+      vector `ito_lsde_*`, parametric and regularised flows (Ito MD.6). The proofs
+      should go through by type generalisation; `diff`/Ville use the vector
+      Dynkin (MD.4).
+    - [ ] MS.3 `SdL_example`, `SdL_Dense_example`, `SdL_Dense_Fresh_example`:
+      restore `dx = -x/2 dt - y dW, dy = -y/2 dt + x dW` on the lens `x +⇩L y`.
+      The generator of `x² + y²` is 0.
+    - [ ] MS.4 Thermostat with clock: lens `temp +⇩L clock`, drift
+      `(drift, 1)`, diffusion `(σ, 0)`, guard `clock ≤ T`. Target
+      `P(c < ⟨system⟩ temp) ≤ p(T)` with a true time horizon (Decision 11).
+      Record the change of statement in SOUNDNESS.md, under a new entry that
+      references #33.
+    - [ ] MS.5 (Milestone B) matrix diffusion with several noises; d-dim fresh
+      model (Ito MD.8).
 - Probabilistic choice `⊕` rules: first fix the known gap (independent
   randomness per choice, not one global `U`), then prove the rules.
 
@@ -957,3 +983,221 @@ segment, right-continuity on `[0, tr_dur j)` (value ⊥ where undefined). The di
     `fdia_frand_assign` and `SdL_example` are restated (witnesses in Phase 7), with
     their old content moved to the end modality `dfend`. Representation: dTL trace of
     segments (`'s trace`, `dshp`).
+
+## Appendix: Multidimensional Itô calculus (Ito_Integral work)
+
+Design written 2026-12-06 for Isabelle-SdL Phase 6, "Multidimensional state"
+(SdL PLAN.md, Decision 11, SOUNDNESS.md #33). Everything here belongs to this
+library, apart from the multi-dimensional Wiener space, which belongs to
+Brownian_Motion (see MD.B5). SdL only uses it.
+
+### Survey (what exists)
+
+- **Brownian_Motion** already has the vector process:
+  `Euclidean_Brownian_Motion.thy` constructs `euclidean_brownian_process ::
+  (real, 'd ⇒ real ⇒ real, real^'d) stochastic_process` on the product space
+  `euclidean_brownian_source = PiM UNIV (λ_. proc_source brownian_process)`.
+  It proves the locale `euclidean_brownian_motion` (start 0, `indep_increments`,
+  increments `euclidean_centered_normal`, continuous paths), and has
+  `indep_vars_PiM_finite_family` and `borel_measurable_vec_lambda`. There is no
+  filtration and no `d`-dimensional Wiener space or shift (`Wiener_Shift` is
+  scalar).
+- **Ito_Integral** is scalar throughout. The integral is parametric in a scalar
+  driver `ito_driver M F X A`. The local integral `local_ito_integral_rep` has
+  existence (`ito_bracket.local_ito_integral_rep_exists`), uniqueness and
+  linearity (`local_ito_integral_rep_linear`). There are cross brackets and
+  cross quadratic variation only between integrals against the **same**
+  driver (`Ito_Covariation`: `ito_cross_prefix`, `ito_integral_product_rule`,
+  `ito_cross_qvar_uniform_in_probability`). The Itô formula is scalar
+  (`scalar_ito_formula_finite`, `scalar_ito_formula_local`; `Ito_Formula.thy`,
+  6.3k lines). The SDE layer is scalar: `ito_strong_solution`
+  (`Ito_SDE`), Picard and S² (`Ito_Brownian_Picard`, `Ito_S2`),
+  `ito_lsde_*` (`Ito_Local_Lipschitz_SDE`), flows `ito_flow`, `ito_lsde_flow`
+  (continuous in the initial value, through 1-D Kolmogorov chaining in
+  `Dyadic_Extras`), parametric flows (`Ito_Param_Flow`,
+  `Ito_Param_Integral` Stricker–Yor, `Param_Limit`, `Indep_Freeze`), the
+  regularised parametric flow (`Ito_Param_Flow_Regular`: `pflow_cert`,
+  `pflow_reg`), Dynkin/Ville (`Ito_Dynkin`: `ito_generator`, `ito_c2_on`,
+  `dynkin_supermartingale`, `ville_lsde`) and strong Markov
+  (`Ito_Strong_Markov`, `Shift_Strong_Markov`, `Wiener_Shift_Markov`).
+  `Ito_Exit_Time` (`ito_hitting_time`, `ito_exit_time`) already works for any
+  metric space.
+- **AFP / HOL** (searched with find_theorems/find_consts on the `ito_md`
+  server, Ito_Integral heap): no multivariate normal law beyond
+  `prob_space.sum_indep_normal` (sum of independent normals),
+  `indep_vars_lebesgue_integral`, `indep_vars_subset`,
+  `prob_space.cond_exp_indep`, AFP Martingales (`martingale.add`,
+  `martingale.scaleR_const`, `progressive_process.add_progressive`). There is
+  no finite-sum martingale lemma; `martingale_sum` is now in
+  `Ito_Multi_Brownian`. No AFP entry provides Euclidean-space stochastic
+  calculus. `Ordinary_Differential_Equations` and `Smooth_Manifolds` (not
+  loaded here) have multivariate derivatives. The multivariate Itô formula
+  needs only HOL-Analysis `has_derivative`, plus scalar Taylor along segments.
+
+### Representation (decision)
+
+**Components, not a vector-valued process.** A `d`-dimensional Brownian
+motion relative to `F` is a family `W :: 'i::finite ⇒ (real, 'a, real)
+stochastic_process` (locale `relative_multi_brownian M F W`) with:
+each `W i` a scalar `relative_brownian_motion (W i) F` on the common source
+`M`; the vector increment `λw i. X i t w - X i s w` (into `PiM UNIV (λ_.
+borel)`) independent of `F s`; and its coordinates `indep_vars`. This is
+exactly an `F`-Brownian motion in `ℝ^'i`. It reuses the scalar library most:
+
+- every scalar result (integral, formula, S², local SDEs, strong Markov) applies to
+  each component without change;
+- the vector integral is a finite sum of scalar integrals (below);
+- the only new probabilistic fact needed for calculus is orthogonality:
+  `X i * X j` is a martingale for `i ≠ j` (`cross_martingale`, proved).
+
+The generic interface is the locale **`ito_orthogonal_drivers M F X A`**: scalar
+drivers `ito_driver M F (X i) (A i)` on one filtration with `X i * X j` a
+martingale for `i ≠ j`. With `'i = unit` it is exactly one scalar driver
+(`ito_orthogonal_drivers_single`). `relative_multi_brownian` is a sublocale
+with `A i t = t`. All multidimensional calculus is stated in
+`ito_orthogonal_drivers`, so the scalar case is the `unit` instance, not a
+second copy. Correlated noise is `C · W`, a linear image: general matrix
+brackets are not needed.
+
+**State space.** The state space is `'v::euclidean_space` (`real`, `real × real`,
+`real^'n` are instances). The diffusion is a matrix given by columns,
+`σ :: 'i ⇒ 'v ⇒ 'v` (one column per driver), and the drift is `b :: 'v ⇒ 'v`.
+Scalar theorems are kept as corollaries with their current names
+(`'v = real`, `'i = unit`) so SdL keeps compiling at every step.
+
+**Generalise in place where the proof is coordinate-free; never duplicate.** Where
+a scalar proof only uses the metric/normed structure (exit times, gluing,
+regular hitting, path regularisation, parametric limits), change `real` to
+`'v::euclidean_space` (or `metric_space`) in the existing theory and keep the
+`real` statement as an instance. Where it uses order or `abs` essentially (Taylor
+in one variable, McShane extension, Kolmogorov chaining on an interval), add an
+`_MD` theory that reduces to the scalar result coordinatewise or along
+segments.
+
+### Generalisation table
+
+Sizes are estimates of new or changed lines. R = reduces componentwise to scalar
+results; G = generalise the existing theory in place; N = new proof.
+
+| Item | How | Size | Where |
+|---|---|---|---|
+| d-dim relative BM, orthogonality, linear combinations are drivers, scalar instance | N (done) | 310 | `Ito_Multi_Brownian` |
+| Canonical instance: components of `euclidean_brownian_process` with their joint natural filtration; bridge to/from `euclidean_brownian_motion` | N | 400–600 | `Ito_Multi_Brownian` |
+| Vector integral = sums of scalar local integrals: existence, uniqueness, `J 0 = 0`, continuity, progressive, linearity | R (done) | 235 | `Ito_Vector_Integral` |
+| Horizon cut, stopping, `ito_integral_at` (L²) form, local martingale of each coordinate | R | 200 | `Ito_Vector_Integral` |
+| Cross bracket of integrals against distinct orthogonal drivers is 0 (`(H·X_i)(G·X_j)` local martingale; cross qvar → 0) | N: elementary integrands by conditioning (`cross_martingale`), then L² extension via `Ito_L2` isometry, then localisation | 800–1200 | `Ito_Multi_Covariation` |
+| Vector isometry `E‖∫σ dW‖² = Σ_i E∫‖σ_i‖² dA_i` | R + cross term 0 from the row above | 200 | same |
+| Multivariate Itô formula (finite horizon, bounded weights) for `Y = y + V + Σ_i ∫ H_i dX_i` in `'v`, `f` C² (Fréchet, Hessian continuous) | N: redo the Taylor/dyadic argument of `Ito_Formula` with second-order Taylor along segments; quadratic terms from `capped_dyadic_qvar` (diagonal, existing) and `ito_cross_qvar` (same driver, existing) plus the new distinct-driver cross qvar | 3000–4500 | `Ito_Formula_MD` |
+| Local multivariate formula (stages as in `scalar_ito_formula_local`) | R (reuses stage machinery) | 800 | `Ito_Formula_MD` |
+| Vector S² space and Picard: global Lipschitz, linear growth | G of `Ito_S2` to `'v` (norm for `abs`); Picard estimate via the vector isometry | 2000–3000 | `Ito_S2`, `Ito_Brownian_Picard` (generalised) |
+| Locally Lipschitz vector SDE up to explosion (`ito_lsde_*`) | G: exhaustion by compacts in `'v`, cut-off by coordinatewise McShane (constant √n L) or Kirszbraun-free radial cut-off; gluing and exit already generic | 1500–2500 | `Ito_Local_Lipschitz_SDE` (generalised) |
+| Measurable (parametric) flow with the initial value as part of the parameter | G of `Ito_Param_Flow`/`Ito_Param_Integral`/`Param_Limit` to `'v`; no continuity in x needed | 1000–1500 | in place |
+| Flow continuous in the initial value (d ≥ 2) | N: Kolmogorov in d parameters needs L^p bounds with p > d (BDG or Itô on ‖x‖^p) and chaining on dyadic cubes (`Dyadic_Extras` is 1-D) | 2000–3000 | `Ito_Flow_MD` (later; not needed by SdL if SdL uses the parametric flow) |
+| Regularised parametric flow (`pflow_cert`, `pflow_reg`, joint measurability with lifetime and left limit) | G: time-dyadic certification only uses the metric of the state space | 600–900 | `Ito_Param_Flow_Regular`, `Ito_Regular_Hitting` (generalised) |
+| Strong Markov in d dims (restart of all components at τ; jointly independent of `F_τ`) | R per component (`restarted_relative_brownian_motion`) + N for the joint part (grid approximation `ito_grid_above` with vector increments) | 400–600 | `Ito_Strong_Markov_MD` |
+| d-dim Wiener space, shift, measure preservation; fresh model `Wiener^d × uniform stream` | N (product of scalar Wiener spaces, product shift) | 400–700 | Brownian_Motion `Wiener_Shift` (generalise) + `Wiener_Shift_Markov` |
+| Dynkin/Ville for vector diffusions: generator `b·∇f + ½ Σ_i D²f(σ_i, σ_i)`, C² cut-offs in `'v`, Dynkin super/martingale, `ville_lsde` | R once the formula exists; cut-off: `ito_c2_step ∘ ‖·‖²` | 1000–1500 | `Ito_Dynkin` (generalised) |
+
+Total: about 15–22k lines; the scalar library is 43k.
+
+### Milestones
+
+- **A: vector state, one driver** (`'i = unit`, one Brownian motion). Both SdL
+  payoffs need only this. The original `SdL_example` SDE
+  `dx = -x/2 dt - y dW, dy = -y/2 dt + x dW` has one `W`, and the thermostat
+  clock `dc = dt` has no noise. With one driver the vector integral, its
+  isometry and all cross brackets come from existing same-driver results
+  (`ito_cross_prefix`, `ito_cross_qvar_uniform_in_probability`): the
+  distinct-driver row and the d-dim strong Markov/Wiener rows are not needed.
+  The fresh-randomness model (1-D Wiener × uniform stream) is unchanged.
+- **B: several drivers** (orthogonal family, d-dim Brownian motion). This adds the
+  distinct-driver cross bracket, the multi-driver formula and Picard, d-dim
+  strong Markov and the d-dim fresh model.
+- Statements are made for `ito_orthogonal_drivers` from the start. A proves them
+  with the extra premise `card UNIV = 1` where the distinct-driver row is used;
+  B removes that premise. No statement is restated.
+
+### Migration steps (each landing point sorry-free)
+
+- [x] MD.0 `thys/Ito_Multi_Brownian.thy` (not in ROOT, 2026-12-06):
+  `relative_multi_brownian` (assumptions `source`, `component`,
+  `joint_future`, `indep_components`), `X_measurable`, `X_adapted_at`,
+  `component_driver`, `X_continuous`, `X_moment_integrable`,
+  `increment_mean`, `conditional_increment_zero`, `increment_product_mean`,
+  **`cross_martingale`** (`X i * X j` martingale, `i ≠ j`),
+  `compensated_product_martingale` (`X i X j - δ_ij t`),
+  `filtered_probability_space.martingale_sum`, `martingale_scale`,
+  **`linear_combination_driver`** (`Σ c_i X_i` is an `ito_driver` with bracket
+  `(Σ c_i²) t`), locale `ito_orthogonal_drivers`,
+  `ito_orthogonal_drivers_single`, `relative_multi_brownian_single` (a scalar
+  `relative_brownian_motion W F` is the `'i = unit` instance), sublocale `relative_multi_brownian ⊆
+  orthogonal: ito_orthogonal_drivers M F X (λ_ t _. t)`. IC2 `ok`, 0 sorry.
+- [x] MD.0b `thys/Ito_Vector_Integral.thy` (not in ROOT, 2026-12-06):
+  `local_ito_integral_rep_exists_local_driver` (scalar, from
+  `ito_local_driver`; belongs in `Ito_Local_SDE` when it lands),
+  `ito_vec_integral_rep M F X A H J` (`J = Σ_b (Σ_i I i b) *R b`, with `I i b` the
+  local integral of `H i • b` against `X i`), `ito_vec_integrable`,
+  `ito_vec_integral_repE` (coordinates `J t w • b = Σ_i I i b t w`),
+  `ito_vec_integral_rep_exists`, `_unique` (indistinguishable), `_zero`,
+  `_continuous`, `_progressive`, `_linear`; in `relative_multi_brownian`:
+  `component_local_driver`, `brownian_vec_integral_exists`, `_unique`.
+  IC2 `ok`, 0 sorry.
+- [ ] MD.1 Canonical instance. Components `W i` = `process_of` of
+  `λt w. process brownian_process t (w i)` on `euclidean_brownian_source`,
+  `F t` = joint natural filtration (σ of all `X i s`, `s ≤ t`). Proof sketch:
+  each component is a `borel_brownian_motion` (law of a coordinate of `PiM`);
+  `indep_components` from `indep_vars_PiM_finite_family`; `joint_future` by the
+  π-system of finite past cylinders of all components (template
+  `natural_filtration_increment_independent`, Ito_Brownian.thy). The past
+  cylinder and the future increment depend on independent blocks
+  (`indep_increments` of the vector process, `euclidean_brownian_process_indep_increments`).
+  Then a bridge: `relative_multi_brownian M F W ⟹ euclidean_brownian_motion`
+  of `λt w. χ i. X i t w` with `F`-independence, and the converse for any
+  `euclidean_brownian_motion` with a filtration. Then add `Ito_Multi_Brownian` and
+  `Ito_Vector_Integral` to ROOT; rebuild; README line.
+- [ ] MD.2 Vector integral, rest: horizon cut and `ito_integral_at` form;
+  stopping commutes; each coordinate is a local martingale. (Milestone A:
+  isometry from same-driver results.)
+- [ ] MD.3 (A) Multivariate Itô formula, one driver, finite horizon, bounded
+  weights: `f :: real ⇒ 'v ⇒ real` with `ft`, `Df :: 'v ⇒L real`,
+  `D2f :: 'v ⇒L 'v ⇒L real` continuous; conclusion
+  `f t (Y t) - f 0 (Y 0) = ∫ ft + ∫ Df dV + ∫ Df(H) dX + ½ ∫ D2f(H, H) dA`.
+  Proof: copy the structure of `scalar_ito_formula_finite`. Use second-order Taylor
+  of `θ ↦ f(Y_s + θ ΔY)` (scalar `Taylor`); the remainder is controlled by uniform
+  continuity of `D2f` on compacts; the quadratic sums
+  `Σ D2f(Y_k)(ΔY_k, ΔY_k)` are expanded on `Basis × Basis` into
+  same-driver cross qvars (`ito_cross_qvar_uniform_AE_subsequence`).
+- [ ] MD.4 (A) Local formula (stages), then Dynkin/Ville generalised
+  (`ito_generator_md b σ Df D2f x = Df x (b x) + ½ D2f x (σ x) (σ x)`;
+  `ito_c2_on` for `'v`). The scalar `ito_generator` stays as an instance.
+- [ ] MD.5 (A) Vector S²/Picard (generalise `Ito_S2` to `'v`, then
+  `brownian_picard` with vector coefficients) → `ito_strong_solution_md`;
+  pathwise uniqueness.
+- [ ] MD.6 (A) Locally Lipschitz vector SDE (`ito_lsde_*` over `'v`;
+  `ito_lsde_exists_deterministic`), then parametric flow with the initial value as
+  parameter and the regularised flow (`pflow_*` over `'v`).
+  Then SdL Phase 6 MD-SdL (below) for Milestone A.
+- [ ] MD.7 (B) Distinct-driver cross bracket (`Ito_Multi_Covariation`): elementary
+  integrands (`cross_martingale` + conditioning as in `Ito_Isometry`), L² extension,
+  localisation; cross qvar → 0. Remove the `card UNIV = 1` premises from MD.3–MD.6.
+- [ ] MD.8 (B) d-dim strong Markov; d-dim Wiener space and shift (Brownian_Motion);
+  d-dim fresh model (`Wiener_Shift_Markov`).
+- [ ] MD.9 (later) Continuous flow in the initial value for d ≥ 2 (L^p estimates,
+  Kolmogorov on cubes).
+
+### SdL side (summary; details in SdL PLAN.md Phase 6)
+
+- `SDE x b σ H` with `x :: 'v ⟹ 's`, `'v::euclidean_space`, `b :: 's ⇒ 'v`,
+  `σ :: 's ⇒ 'i ⇒ 'v`. The scalar form is the instance `'v = real`,
+  `'i = unit` (abbreviation `SDE1`). Lens products `x +⇩L y` give
+  `real × real`.
+- `sde_coeffs` (local Lipschitz on slices, in norm), `sde_open`, the generator and
+  `sde_c2` take Fréchet derivatives. Changed theories: `SdL_SDE`,
+  `SdL_SDE_sem`, `SdL_Dense_SDE`, `SdL_Dense_Fresh_SDE`, `SHP_Fresh_Model`
+  (B only), `SdL_example`/`SdL_Dense_example` (original 2-D SDE),
+  thermostat theories and `SdL_Dense_Fresh_loop` (clock). The SHP/SdL core and
+  the measurability theories are unaffected: they are generic in the state.
+- Payoff: the original `SdL_example` (`L(x² + y²) = 0`), and the thermostat
+  with a clock `(temp, clock)`, `dclock = dt`, guard `clock ≤ T`, so
+  `P(temp ≥ c within T) ≤ p` as Decision 11 intended (closing the restatement in
+  SOUNDNESS.md #33).
