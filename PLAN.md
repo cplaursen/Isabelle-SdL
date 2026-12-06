@@ -765,7 +765,7 @@ segment, right-continuity on `[0, tr_dur j)` (value ⊥ where undefined). The di
   `dfdia_discrete`, `dcond`, `dfdia_pow`, `states_dstar`, `dind`, `dfdia_dflow`,
   `dfdia_dSDE`, `dfdia_foplus`, `dfdia_frand_assign`. Sorry (14): `dfdia_star_SUP`,
   `dSDE_mon`, `ddiff`, measurability (4), projection (7).
-- [ ] 7.1 (all done except `dproj_star`, 2026-12-05) Prove the remaining pathwise sorries
+- [x] 7.1 (2026-12-06) Prove the remaining pathwise sorries
   (`dfdia_star_SUP`, `dSDE_mon`) and the projection lemmas in `SHP_Dense`, plus
   `dseq_assoc` (exact).
 - [ ] 7.2 `SdL_Dense_measurable.thy` (outside ROOT): `dfdia_borel_measurable` (reuse
