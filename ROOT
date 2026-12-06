@@ -21,3 +21,11 @@ session SdL = SdL_Base +
     SHP_Fresh
     SHP_Fresh_Star
     SHP_Fresh_Model
+    SHP_Dense
+    SdL_Dense_measurable
+    SdL_Dense_SDE
+    SHP_Dense_Fresh
+    SdL_Dense_box
+    SdL_Dense_example
+    SdL_Dense_thermostat
+    SdL_Dense_Platzer

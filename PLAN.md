@@ -795,18 +795,25 @@ segment, right-continuity on `[0, tr_dur j)` (value ⊥ where undefined). The di
   `phi_dproj_*` for every constructor (discrete, test, assign, rand_assign, seq, cond (exact), pow,
   star (hypothesis of `dproj_star`), dflow), `fdia_agree` and `fdia_dproj_*`, bridge
   `platzer_fdia_le` (and `dproj_le`), strictness witness `platzer_strict` (`x := 30 ; x := 20`: 20 < 30).
-- [ ] 7.6 Switch: move the new core into `SHP.thy`/`SdL.thy` names (`shp` becomes the
+- [ ] 7.6 (2026-12-06: the eight superdense theories are in ROOT; full SdL build passes,
+  sorry-free. Remaining: the rename below and the deletions) Switch: move the new core into `SHP.thy`/`SdL.thy` names (`shp` becomes the
   trace type; the old type survives as `shp_time` for the SDE solution layer,
   `SdL_SDE_sem` keeps defining the old `SDE`, and `dflow` lifts it), add the new
   theories to ROOT, delete `SHP_star_orig`/`loop_last`/`SHP_starts`; full IC2 check of
   ROOT and `ic2 query sorry` (none); then the release build.
-- [ ] 7.6b Boxes by duality (decided 2026-12-06, user): `dfbox α f = −⟨α⟩(−f)` (inf over
+- [x] 7.6b (2026-12-06, `SdL_Dense_box.thy`, outside ROOT, IC2 `ok`, sorry-free) Boxes by duality (decided 2026-12-06, user): `dfbox α f = −⟨α⟩(−f)` (inf over
   visited states; exact because every trace contains the initial state) and the
   final-state box `dfend_box α f = −dfend α (−f)` (f at the end, ⊤ if no end: partial
   correctness beside `dfend`'s total correctness). No new semantic primitive; derive
   `mon`, `seq` (from `dseq_eq`), `ind` as an invariant rule and the box form of `diff`
   (lower bound) from the diamond rules. Express safety specs as `P([α]safe) ≥ 1 − p`.
-- [ ] 7.7 SOUNDNESS.md, in the switching change: one entry for the semantic change
+  Done: `dfbox`, `dfend_box`; `dfbox_app` (inf over `tr_states`), `dfend_box_app`; duality both ways;
+  `dfbox_le`, `dfbox_mono`, `dfend_box_mono`, `dfbox_le_end_box`; `dfbox_seq` (`[α;β]f = [α]f ⊓ dfend_box α ([β]f)`),
+  `dfend_box_seq`; test, discrete, assign, cond; `dfbox_pow_Suc/_antimono/_inv`, `dfbox_star` (inf over powers),
+  `dfbox_ind` (no sign condition); `dfbox_sdl_measurable`/`dfbox_borel_measurable` (premises on `-f`);
+  `dbox_diff` (`1 − p ≤ P(−k < [α;SDE](−φ))`) and `dbox_diff_safe` (`1 − p ≤ P(every visited state safe)`),
+  both with the measurability of the bad event as an explicit premise (needed to pass to the complement).
+- [x] 7.7 (2026-12-06, entries #24-#27) SOUNDNESS.md, in the switching change: one entry for the semantic change
   (superdense traces, initial state visible), entries for each rule that became false
   (`test`, `assign`, `fdia_discrete`/`fdia_seq_discrete`, `fdia_foplus`,
   `fdia_frand_assign`, `example`/`example_step`) with the witnesses above and the

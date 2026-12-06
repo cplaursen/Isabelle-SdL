@@ -19,7 +19,9 @@ The session contains no `sorry` and builds without `quick_and_dirty`.
 
 ## Design note: superdense time
 
-SdL is moving to superdense time (PLAN.md, Decision 13 and Phase 7). A
+SdL uses superdense time (PLAN.md, Decisions 13 and 14, Phase 7). The superdense
+core is in the `SHP_Dense` and `SdL_Dense_*` theories; the time-indexed theories
+(`SHP`, `SdL`, …) remain as the layer it lifts and as Platzer's projection. A
 program's run is indexed by pairs `(t, j)` of real time and micro-step, so each
 zero-time step is a separate state of the run. The advantages for SdL:
 
