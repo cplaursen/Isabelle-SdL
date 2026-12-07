@@ -38,6 +38,9 @@ session SdL = SdL_Base +
     SdL_Dense_Fresh_SDE
     SdL_SDE_Fresh_MD
     SdL_SDE_Rules_MD
+    SdL_example_2D
+    SdL_Dense_example_2D
+    SdL_Dense_Fresh_example_2D
     SdL_Dense_Fresh_example
     SdL_Dense_Fresh_thermostat
     SdL_Dense_Fresh_loop

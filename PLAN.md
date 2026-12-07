@@ -386,7 +386,7 @@ Per the user (2026-12-03), every item here is part of the target, not optional.
       statements, and the md wrappers and rules (`SdL_SDE_Rules_MD`). T12 (the
       `SDE ↦ SDE1` switch) is skipped, so the plan stays non-breaking. The Isabelle2026
       release builds passed for Ito_Integral and then SdL (2026-12-07).
-    - [ ] MS.3 `SdL_example`, `SdL_Dense_example`, `SdL_Dense_Fresh_example`:
+    - [x] MS.3 (done 2026-12-07: `SdL_example_2D`, `SdL_Dense_example_2D`, `SdL_Dense_Fresh_example_2D`; SOUNDNESS #40) `SdL_example`, `SdL_Dense_example`, `SdL_Dense_Fresh_example`:
       restore `dx = -x/2 dt - y dW, dy = -y/2 dt + x dW` on the lens `x +⇩L y`.
       The generator of `x² + y²` is 0.
     - [ ] MS.4 Thermostat with clock: lens `temp +⇩L clock`, drift

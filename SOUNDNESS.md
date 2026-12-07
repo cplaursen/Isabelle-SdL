@@ -645,3 +645,27 @@ outcome. A positive finite endpoint is still observed only at a left limit.
   type, and the fact labels of `sde_run_md_measurable_at` are renamed (`good_at`, …)
   to avoid a duplicate-fact clash in the `fresh_model` interpretation. `SDE_fresh_mon`
   and `dSDE_mon` keep an `sde_open` premise that is no longer used.
+
+### 40. The original 2-D example is restored (MS.3)
+- Original (`d38c2e7`, `SdL_example.example`): the 2-D SDE `dx = -x/2 dt - y dW`,
+  `dy = -y/2 dt + x dW`, with coefficients given as substitutions on the whole state. The
+  generator computation was a `sorry`.
+- Since Phase 3, `SdL_example` has used a scalar stand-in, `dx = -x/2 dt + x dW`, chosen so
+  that the generator of `x² + y²` is still 0. No entry recorded this until now. The scalar
+  examples stay as regressions.
+- Now `SdL_example_2D.example_2d` is proved for `SDE (x +⇩L y)` with `b = (-x/2, -y/2)`,
+  `σ = (-y, x)` and one driver. It has the original statement; `prob_space M` is no longer
+  a hypothesis, because the locale supplies it. The generator of `x² + y²` is exactly 0 on
+  `H` (`example_2d_generator_eq`), and `sde_c2_md` comes from `ito_c2_on_md_dist_sq`.
+- The dense and fresh versions, `dexample_2d` (`SdL_Dense_example_2D`) and `dfexample_2d`
+  (`SdL_Dense_Fresh_example_2D`), have the preconditions of #24/#25 (the precondition holds
+  at `Z`) and of #32 (`Z ∈ space S`). `dexample_2d_fails` and `dfexample_2d_fails` show that
+  the precondition cannot be dropped, as in the scalar versions.
+- The fresh version adds one locale assumption, `put_y_meas` (`SdL_example_fresh_2d`), as
+  #32 did for `put⇘x⇙`. It is needed for `put⇘x +⇩L y⇙` and does not follow from the
+  dataspace (see the trivial-sigma-algebra witness of #28).
+- Representation: the coefficients are vectors on the lens `x +⇩L y` instead of
+  substitutions on the whole state. The dynamics are the same.
+- Non-vacuity: the vector rules have no coefficient premise, so a bound would also hold
+  trivially for a program that stops at once. `example_2d_ok` shows `sde_ok_md` on `H`,
+  so the SDE genuinely runs.
