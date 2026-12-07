@@ -16,6 +16,10 @@ session SdL = SdL_Base +
     SdL_SDE
     SdL_SDE_MD
     SdL_SDE_sem
+    SdL_SDE_Kernel_MD
+    SdL_SDE_Sem_MD
+    SdL_SDE_Measurable_MD
+    SdL_SDE_Ville_MD
     SdL_Platzer_Equiv
     SdL_example
     SdL_thermostat
@@ -31,6 +35,8 @@ session SdL = SdL_Base +
     SdL_Dense_thermostat
     SdL_Dense_Platzer
     SdL_Dense_Fresh_SDE
+    SdL_SDE_Fresh_MD
+    SdL_SDE_Rules_MD
     SdL_Dense_Fresh_example
     SdL_Dense_Fresh_thermostat
     SdL_Dense_Fresh_loop

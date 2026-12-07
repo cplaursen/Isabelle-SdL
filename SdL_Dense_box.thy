@@ -184,6 +184,63 @@ text \<open> Safety statements. The premises are those of @{text ddiff}, plus th
 context sdl_brownian
 begin
 
+text \<open> Generic versions, for any program started in its initial state whose Ville property holds at the
+  end state of the prefix. \<close>
+
+theorem dbox_diff_gen:
+  assumes st: "SHP_starts \<beta>" and va: "ville_at \<beta> \<phi> Z'"
+    and k0: "0 < k" and bd: "\<And>\<omega>. app_sdl (dfdia \<alpha> (SdL_fun \<phi>)) Z \<omega> \<le> ereal (k * p)" and fnn0: "0 \<le> SdL_fun \<phi>"
+    and de: "\<And>\<omega> Z''. tr_fin (dtr \<alpha> Z \<omega>) = Some Z'' \<Longrightarrow> Z'' = Z'"
+    and ev: "{\<omega>\<in>space M. ereal k \<le> app_sdl (dfdia (\<alpha> ;\<^sub>D dflow \<beta>) (SdL_fun \<phi>)) Z \<omega>} \<in> sets M"
+  shows "1 - p \<le> \<P>(\<omega> in M. - ereal k < app_sdl (dfbox (\<alpha> ;\<^sub>D dflow \<beta>) (- SdL_fun \<phi>)) Z \<omega>)"
+proof -
+  have h: "(ereal (- k) < - a) = (a < ereal k)" for a by (cases a) simp_all
+  have "\<P>(\<omega> in M. ereal k \<le> app_sdl (dfdia (\<alpha> ;\<^sub>D dflow \<beta>) (SdL_fun \<phi>)) Z \<omega>) \<le> p"
+    by (rule ddiff_gen[OF st va k0 bd fnn0 de])
+  moreover have "{\<omega>\<in>space M. - ereal k < app_sdl (dfbox (\<alpha> ;\<^sub>D dflow \<beta>) (- SdL_fun \<phi>)) Z \<omega>}
+      = space M - {\<omega>\<in>space M. ereal k \<le> app_sdl (dfdia (\<alpha> ;\<^sub>D dflow \<beta>) (SdL_fun \<phi>)) Z \<omega>}"
+    by (auto simp: dfbox_def uminus_app h not_le)
+  ultimately show ?thesis
+    using prob_space.prob_compl[OF sdl_prob_space ev] by (simp add: not_le)
+qed
+
+theorem dbox_diff_safe_gen:
+  assumes st: "SHP_starts \<beta>" and va: "ville_at \<beta> \<phi> Z'"
+    and k0: "0 < k" and bd: "\<And>\<omega>. app_sdl (dfdia \<alpha> (SdL_fun \<phi>)) Z \<omega> \<le> ereal (k * p)" and fnn0: "0 \<le> SdL_fun \<phi>"
+    and de: "\<And>\<omega> Z''. tr_fin (dtr \<alpha> Z \<omega>) = Some Z'' \<Longrightarrow> Z'' = Z'"
+    and ev: "{\<omega>\<in>space M. ereal k \<le> app_sdl (dfdia (\<alpha> ;\<^sub>D dflow \<beta>) (SdL_fun \<phi>)) Z \<omega>} \<in> sets M"
+    and unsafe: "\<And>s. \<not> safe s \<Longrightarrow> k \<le> \<phi> s"
+    and evs: "{\<omega>\<in>space M. \<forall>v \<in> tr_states (dtr (\<alpha> ;\<^sub>D dflow \<beta>) Z \<omega>). safe v} \<in> sets M"
+  shows "1 - p \<le> \<P>(\<omega> in M. \<forall>v \<in> tr_states (dtr (\<alpha> ;\<^sub>D dflow \<beta>) Z \<omega>). safe v)"
+proof -
+  have sub: "{\<omega>\<in>space M. - ereal k < app_sdl (dfbox (\<alpha> ;\<^sub>D dflow \<beta>) (- SdL_fun \<phi>)) Z \<omega>}
+      \<subseteq> {\<omega>\<in>space M. \<forall>v \<in> tr_states (dtr (\<alpha> ;\<^sub>D dflow \<beta>) Z \<omega>). safe v}"
+  proof
+    fix \<omega> assume om: "\<omega> \<in> {\<omega>\<in>space M. - ereal k < app_sdl (dfbox (\<alpha> ;\<^sub>D dflow \<beta>) (- SdL_fun \<phi>)) Z \<omega>}"
+    then have oM: "\<omega> \<in> space M"
+      and w: "- ereal k < app_sdl (dfbox (\<alpha> ;\<^sub>D dflow \<beta>) (- SdL_fun \<phi>)) Z \<omega>" by simp_all
+    have "\<forall>v \<in> tr_states (dtr (\<alpha> ;\<^sub>D dflow \<beta>) Z \<omega>). safe v"
+    proof (rule ballI, rule ccontr)
+      fix v assume v: "v \<in> tr_states (dtr (\<alpha> ;\<^sub>D dflow \<beta>) Z \<omega>)" "\<not> safe v"
+      have "app_sdl (dfbox (\<alpha> ;\<^sub>D dflow \<beta>) (- SdL_fun \<phi>)) Z \<omega> \<le> - ereal (\<phi> v)"
+      proof -
+        have e: "app_sdl (- SdL_fun \<phi>) v \<omega> = - ereal (\<phi> v)" by (simp add: uminus_app SdL_fun.rep_eq)
+        show ?thesis unfolding dfbox_app using INF_lower[OF v(1), of "\<lambda>v. app_sdl (- SdL_fun \<phi>) v \<omega>"] e by simp
+      qed
+      then have "ereal (- k) < ereal (- \<phi> v)" using w by (metis less_le_trans uminus_ereal.simps(1))
+      with unsafe[OF v(2)] show False by simp
+    qed
+    then show "\<omega> \<in> {\<omega>\<in>space M. \<forall>v \<in> tr_states (dtr (\<alpha> ;\<^sub>D dflow \<beta>) Z \<omega>). safe v}" using oM by simp
+  qed
+  have fm: "finite_measure M" by (rule prob_space.finite_measure[OF sdl_prob_space])
+  have "\<P>(\<omega> in M. - ereal k < app_sdl (dfbox (\<alpha> ;\<^sub>D dflow \<beta>) (- SdL_fun \<phi>)) Z \<omega>)
+      \<le> \<P>(\<omega> in M. \<forall>v \<in> tr_states (dtr (\<alpha> ;\<^sub>D dflow \<beta>) Z \<omega>). safe v)"
+    by (rule finite_measure.finite_measure_mono[OF fm sub evs])
+  moreover have "1 - p \<le> \<P>(\<omega> in M. - ereal k < app_sdl (dfbox (\<alpha> ;\<^sub>D dflow \<beta>) (- SdL_fun \<phi>)) Z \<omega>)"
+    by (rule dbox_diff_gen[OF st va k0 bd fnn0 de ev])
+  ultimately show ?thesis by linarith
+qed
+
 theorem dbox_diff:
   assumes "vwb_lens x" "sde_coeffs x b \<sigma> H" "sde_open x H" "sde_c2 x H \<phi>"
     and "0 < k" "\<And>\<omega>. app_sdl (dfdia \<alpha> (SdL_fun \<phi>)) Z \<omega> \<le> ereal (k * p)" "0 \<le> SdL_fun \<phi>"

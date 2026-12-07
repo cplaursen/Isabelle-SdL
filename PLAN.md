@@ -369,12 +369,23 @@ Per the user (2026-12-03), every item here is part of the target, not optional.
       `Ito_Multi_Formula_Local` supplies the bounded-linear derivative selector
       and the converse scalar C² bridge. Both Isabelle2026 sessions (`Ito_Integral`,
       `SdL`) passed after registration.
-      The scalar program and locale are unchanged. The vector program signature,
-      `SDE1` and its dense/fresh adapters wait for the vector semantics.
-    - [ ] MS.2 `SdL_SDE_sem`, `SdL_Dense_SDE`, `SdL_Dense_Fresh_SDE`: build on the
-      vector `ito_lsde_*`, parametric and regularised flows (Ito MD.6). The proofs
-      should go through by type generalisation; `diff`/Ville use the vector
-      Dynkin (MD.4).
+      `SdL_SDE_Kernel_MD` adds `sde_meas_md` and the real/unit bridge. The
+      concrete program takes a Euclidean coordinate and one `unit` column
+      (`SdL_SDE_Sem_MD.SDE_md`). The scalar program and locale are unchanged;
+      the generalised abstract signature and scalar/dense/fresh adapters remain.
+    - [x] MS.2 path semantics: `SdL_SDE_Kernel_MD` selects one pair with joint
+      natural progressivity and joint stopping in each branch, including for a
+      single slice without state measurability. `SdL_SDE_Sem_MD` guards the
+      regularised path and lifetime, represents the pathwise program and
+      compares it with a genuine reference for each fixed start. No uniform
+      null-set statement is used (SOUNDNESS #36–37).
+      T1–T11 of `notes/ms2_design.md` pass Isabelle2025-2 IC2 checks (2026-12-07):
+      joint measurability (`SdL_SDE_Measurable_MD`), deterministic and random-start
+      Ville by freezing (`SdL_SDE_Ville_MD`, SOUNDNESS #38), fresh ends
+      (`SdL_SDE_Fresh_MD`), program-generic `_gen` rules with unchanged scalar
+      statements, and the md wrappers and rules (`SdL_SDE_Rules_MD`). T12 (the
+      `SDE ↦ SDE1` switch) is skipped, so the plan stays non-breaking. The Isabelle2026
+      release builds passed for Ito_Integral and then SdL (2026-12-07).
     - [ ] MS.3 `SdL_example`, `SdL_Dense_example`, `SdL_Dense_Fresh_example`:
       restore `dx = -x/2 dt - y dW, dy = -y/2 dt + x dW` on the lens `x +⇩L y`.
       The generator of `x² + y²` is 0.

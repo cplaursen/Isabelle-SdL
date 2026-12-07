@@ -144,6 +144,13 @@ definition sde_reach :: "(real \<Rightarrow> 'a \<Rightarrow> real) \<Rightarrow
 "sde_reach Y \<zeta> t \<omega> \<longleftrightarrow> 0 \<le> t \<and> (ennreal t < \<zeta> \<omega> \<or>
    (ennreal t = \<zeta> \<omega> \<and> ((\<lambda>s. Y s \<omega>) \<longlongrightarrow> Y t \<omega>) (at_left t)))"
 
+definition sde_reach_md :: "(real \<Rightarrow> 'a \<Rightarrow> 'v::euclidean_space) \<Rightarrow> ('a \<Rightarrow> ennreal) \<Rightarrow> real \<Rightarrow> 'a \<Rightarrow> bool" where
+  "sde_reach_md Y T t w \<longleftrightarrow> 0 \<le> t \<and> (ennreal t < T w \<or>
+    (ennreal t = T w \<and> ((\<lambda>s. Y s w) \<longlongrightarrow> Y t w) (at_left t)))"
+
+lemma sde_reach_md_real: "sde_reach_md Y T t w \<longleftrightarrow> sde_reach Y T t w"
+  by (simp only: sde_reach_md_def sde_reach_def)
+
 text \<open> With admissible data, the trajectory is the solution before the exit time and, when
   reached, at the exit time; it is undefined afterwards, and the stop time is the exit time
   (@{term \<infinity>} if the solution neither leaves nor explodes). Otherwise the program stops
@@ -707,13 +714,12 @@ proof -
   qed
 qed
 
-lemma sde_path_measurable:
-  assumes "sde_ok x b \<sigma> H k"
-  shows "(\<lambda>(t, \<omega>). sde_path x b \<sigma> H k (max 0 t) \<omega>) \<in> borel_measurable ((borel :: real measure) \<Otimes>\<^sub>M M)"
+lemma progressive_path_measurable:
+  fixes Y :: "real \<Rightarrow> 'a \<Rightarrow> 'v::euclidean_space"
+  assumes pr: "progressive_process M (ito_augment M F) 0 Y"
+  shows "(\<lambda>(t, \<omega>). Y (max 0 t) \<omega>) \<in> borel_measurable ((borel :: real measure) \<Otimes>\<^sub>M M)"
 proof -
-  let ?G = "ito_augment M F" and ?Y = "sde_path x b \<sigma> H k"
-  have pr: "progressive_process M ?G 0 ?Y"
-    using sde_ok_props[OF assms] by (simp add: sde_sol_props_def)
+  let ?G = "ito_augment M F"
   have sub: "subalgebra M (?G t)" if "0 \<le> t" for t
     using filtered_measure.subalgebras[OF progressive_process.axioms(1)[OF pr] that] .
   show ?thesis
@@ -723,7 +729,7 @@ proof -
     show "space (borel \<Otimes>\<^sub>M M) = (\<Union>n. {..real n} \<times> space M)"
       by (auto simp: space_pair_measure intro: real_arch_simple)
     fix n :: nat
-    have Yn: "(\<lambda>(i, w). ?Y i w) \<in> borel_measurable (restrict_space borel {0..real n} \<Otimes>\<^sub>M ?G (real n))"
+    have Yn: "(\<lambda>(i, w). Y i w) \<in> borel_measurable (restrict_space borel {0..real n} \<Otimes>\<^sub>M ?G (real n))"
       using progressive_process.progressive[OF pr, of "real n"] by simp
     have snd: "snd \<in> (borel :: real measure) \<Otimes>\<^sub>M M \<rightarrow>\<^sub>M ?G (real n)"
     proof -
@@ -740,13 +746,18 @@ proof -
         by (rule measurable_restrict_space2) auto
     qed (rule snd)
     show "\<exists>h\<in>borel \<Otimes>\<^sub>M M \<rightarrow>\<^sub>M borel. \<forall>p\<in>{..real n} \<times> space M.
-        (\<lambda>(t, \<omega>). ?Y (max 0 t) \<omega>) p = h p"
+        (\<lambda>(t, \<omega>). Y (max 0 t) \<omega>) p = h p"
       using measurable_comp[OF inner Yn]
-      by (intro bexI[of _ "(\<lambda>(i, w). ?Y i w) \<circ> (\<lambda>p. (min (real n) (max 0 (fst p)), snd p))"])
+      by (intro bexI[of _ "(\<lambda>(i, w). Y i w) \<circ> (\<lambda>p. (min (real n) (max 0 (fst p)), snd p))"])
          (auto simp: min_def max_def)
   qed
 qed
 
+
+lemma sde_path_measurable:
+  assumes "sde_ok x b \<sigma> H k"
+  shows "(\<lambda>(t, \<omega>). sde_path x b \<sigma> H k (max 0 t) \<omega>) \<in> borel_measurable ((borel :: real measure) \<Otimes>\<^sub>M M)"
+  by (rule progressive_path_measurable) (use sde_ok_props[OF assms] in \<open>simp add: sde_sol_props_def\<close>)
 
 text \<open> Reaching the exit time is a measurable event: with continuous paths before the
   exit time, the left limit can be tested along rational times. \<close>
@@ -1520,6 +1531,157 @@ proof -
     using Hs by (simp add: SdL_imp_def times_sdl.rep_eq iverson.rep_eq zero_sdl.rep_eq)
 qed
 
+subsection \<open> Ville's property of a program, and the generic differential rule \<close>
+
+text \<open> The property of the program after the prefix that the differential rule needs:
+  Ville's inequality at a start state @{term Z}, in superset form (the event of the diamond
+  need not be measurable), and its version at a random start @{term "put\<^bsub>x\<^esub> Z (R \<omega>)"}
+  with @{term R} measurable at time 0, on an initial event @{term A} where @{term "\<phi>"} is
+  bounded by @{term B}. Neither mentions the domain or the coefficients. The rules
+  @{text diff_gen} and @{text diff_random_gen} are generic in the program. \<close>
+
+definition ville_at :: "('a, 's) shp \<Rightarrow> ('s \<Rightarrow> real) \<Rightarrow> 's \<Rightarrow> bool" where
+  "ville_at \<beta> \<phi> Z \<longleftrightarrow> (\<forall>c>0. \<exists>B\<in>sets M.
+     {\<omega>\<in>space M. ereal c \<le> (\<langle>\<beta>\<rangle> (SdL_fun \<phi>)) Z \<omega>} \<subseteq> B \<and> c * measure M B \<le> \<phi> Z)"
+
+abbreviation ville_all :: "('a, 's) shp \<Rightarrow> ('s \<Rightarrow> real) \<Rightarrow> bool" where
+  "ville_all \<beta> \<phi> \<equiv> \<forall>Z. ville_at \<beta> \<phi> Z"
+
+definition ville_random :: "('a, 's) shp \<Rightarrow> ('v::topological_space \<Longrightarrow> 's) \<Rightarrow> ('s \<Rightarrow> real) \<Rightarrow> 's \<Rightarrow> bool" where
+  "ville_random \<beta> x \<phi> Z \<longleftrightarrow> (\<forall>c B A R. 0 < c \<longrightarrow> 0 \<le> B \<longrightarrow> B < c \<longrightarrow>
+     R \<in> borel_measurable (ito_augment M F 0) \<longrightarrow> A \<in> sets (ito_augment M F 0) \<longrightarrow>
+     (\<forall>\<omega>\<in>A. \<phi> (put\<^bsub>x\<^esub> Z (R \<omega>)) \<le> B) \<longrightarrow>
+     (\<exists>E\<in>sets M. {\<omega>\<in>space M. \<omega> \<in> A \<and> ereal c \<le> (\<langle>\<beta>\<rangle> (SdL_fun \<phi>)) (put\<^bsub>x\<^esub> Z (R \<omega>)) \<omega>} \<subseteq> E \<and>
+        c * measure M E \<le> B * measure M A))"
+
+text \<open> Scalar SDE: Ville's property at every state. In a state that is not admissible the
+  program stops at once, and the diamond is the value of @{term \<phi>} there. \<close>
+
+lemma SDE_ville_at:
+  assumes c2: "sde_c2 x H \<phi>" and nn: "\<And>s. 0 \<le> \<phi> s"
+    and gen: "\<And>s \<omega>. H s \<Longrightarrow> app_sdl (L x b \<sigma> (SdL_fun \<phi>)) s \<omega> \<le> 0"
+  shows "ville_at (SDE x b \<sigma> H) \<phi> Z"
+  unfolding ville_at_def
+proof (intro allI impI)
+  fix c :: real assume c: "0 < c"
+  show "\<exists>B\<in>sets M. {\<omega>\<in>space M. ereal c \<le> (\<langle>SDE x b \<sigma> H\<rangle> (SdL_fun \<phi>)) Z \<omega>} \<subseteq> B \<and> c * measure M B \<le> \<phi> Z"
+  proof (cases "sde_ok x b \<sigma> H Z")
+    case True
+    show ?thesis by (rule SDE_ville_aux[OF True c2 c nn]) (use gen in blast)
+  next
+    case nok: False
+    have le: "(\<langle>SDE x b \<sigma> H\<rangle> (SdL_fun \<phi>)) Z \<omega> \<le> ereal (\<phi> Z)" for \<omega>
+      unfolding fdia_app[of "SDE x b \<sigma> H" "SdL_fun \<phi>" Z \<omega>] using nok
+      by (intro Sup_least) (auto simp: SDE_rep SdL_fun.rep_eq split: if_splits)
+    have m1: "measure M (space M) = 1"
+      using prob_space.emeasure_space_1[OF sdl_prob_space] by (simp add: measure_def one_ennreal_def)
+    show ?thesis
+    proof (cases "c \<le> \<phi> Z")
+      case True
+      then show ?thesis using m1 by (intro bexI[of _ "space M"]) auto
+    next
+      case False
+      have "{\<omega>\<in>space M. ereal c \<le> (\<langle>SDE x b \<sigma> H\<rangle> (SdL_fun \<phi>)) Z \<omega>} = {}"
+      proof (intro equals0I, elim CollectE conjE)
+        fix \<omega> assume "ereal c \<le> (\<langle>SDE x b \<sigma> H\<rangle> (SdL_fun \<phi>)) Z \<omega>"
+        then have "ereal c \<le> ereal (\<phi> Z)" using le[of \<omega>] by (rule order_trans)
+        then show False using False by simp
+      qed
+      then show ?thesis using c nn[of Z] by (intro bexI[of _ "{}"]) auto
+    qed
+  qed
+qed
+
+theorem diff_gen:
+  assumes va: "ville_at \<beta> \<phi> Z'"
+    and k0: "0 < k" and bd: "\<And>\<omega>. (\<langle>\<alpha>\<rangle> (SdL_fun \<phi>)) Z \<omega> \<le> ereal (k * p)" and fnn0: "0 \<le> SdL_fun \<phi>"
+    and de: "SHP_det_end \<alpha> Z Z'"
+  shows "\<P>(\<omega> in M. ereal k \<le> (\<langle>\<alpha> ; \<beta>\<rangle> (SdL_fun \<phi>)) Z \<omega>) \<le> p"
+proof -
+  let ?f = "SdL_fun \<phi> :: ('a, 's) sdl"
+  have fm: "finite_measure M" by (rule prob_space.finite_measure[OF sdl_prob_space])
+  have nn': "0 \<le> \<phi> s" for s
+    using fnn0 by (auto simp add: less_eq_sdl.rep_eq zero_sdl.rep_eq le_fun_def SdL_fun.rep_eq)
+  obtain w0 where w0: "w0 \<in> space M"
+    using prob_space.emeasure_space_1[OF sdl_prob_space] by fastforce
+  have fnn: "\<And>s \<omega>. 0 \<le> app_sdl ?f s \<omega>" using nn' by (simp add: SdL_fun.rep_eq)
+  have dia0: "0 \<le> (\<langle>\<alpha>\<rangle> ?f) Z w0"
+  proof -
+    have t0: "0 \<le> snd (dest_SHP \<alpha> Z w0)"
+      using SHP_time_nonneg[of \<alpha> Z w0] by (simp add: SHP_time.rep_eq)
+    have "(case fst (dest_SHP \<alpha> Z w0) 0 of Some v \<Rightarrow> app_sdl ?f v w0 | None \<Rightarrow> 0)
+        \<le> (\<langle>\<alpha>\<rangle> ?f) Z w0"
+      unfolding fdia_app[of \<alpha> ?f Z w0] using t0 by (intro Sup_upper) (auto intro!: exI[of _ 0] simp: zero_ereal_def)
+    then show ?thesis using fnn by (auto split: option.splits intro: order_trans)
+  qed
+  have p0: "0 \<le> p"
+  proof -
+    have "0 \<le> ereal (k * p)" using dia0 bd[of w0] by (rule order_trans)
+    then show ?thesis using k0 by (simp add: zero_le_mult_iff)
+  qed
+  show ?thesis
+  proof (cases "1 \<le> p")
+    case True
+    have "\<P>(\<omega> in M. ereal k \<le> (\<langle>\<alpha> ; \<beta>\<rangle> ?f) Z \<omega>) \<le> 1"
+      by (rule prob_space.prob_le_1[OF sdl_prob_space])
+    also have "\<dots> \<le> p" using True .
+    finally show ?thesis .
+  next
+    case False
+    then have p1: "p < 1" by simp
+    have kp: "k * p < k" using p1 k0 by simp
+    let ?E = "{\<omega>\<in>space M. ereal k \<le> (\<langle>\<alpha> ; \<beta>\<rangle> ?f) Z \<omega>}"
+    have inE: "SHP_ends_in \<alpha> Z \<omega> Z' \<and> ereal k \<le> (\<langle>\<beta>\<rangle> ?f) Z' \<omega>" if "\<omega> \<in> ?E" for \<omega>
+    proof -
+      from that have le: "ereal k \<le> (\<langle>\<alpha> ; \<beta>\<rangle> ?f) Z \<omega>" by simp
+      note sp = fdia_seq_ends[of \<alpha> "\<beta>" ?f Z \<omega>]
+      have a1: "(\<langle>\<alpha>\<rangle> ?f) Z \<omega> < ereal k"
+        by (rule le_less_trans[OF bd]) (simp add: kp)
+      show ?thesis
+      proof (cases "SHP_ends_in \<alpha> Z \<omega> Z'")
+        case True
+        have eq: "{(\<langle>\<beta>\<rangle> ?f) Z'' \<omega> | Z''. SHP_ends_in \<alpha> Z \<omega> Z''} = {(\<langle>\<beta>\<rangle> ?f) Z' \<omega>}"
+          using True de unfolding SHP_det_end_def by blast
+        then have "ereal k \<le> sup ((\<langle>\<alpha>\<rangle> ?f) Z \<omega>) ((\<langle>\<beta>\<rangle> ?f) Z' \<omega>)"
+          using order_trans[OF le sp] by (simp add: eq)
+        then show ?thesis using a1 True unfolding le_sup_iff by (auto dest: leD)
+      next
+        case False
+        have eq: "{(\<langle>\<beta>\<rangle> ?f) Z'' \<omega> | Z''. SHP_ends_in \<alpha> Z \<omega> Z''} = {}"
+          using False de unfolding SHP_det_end_def by blast
+        then have "ereal k \<le> sup ((\<langle>\<alpha>\<rangle> ?f) Z \<omega>) (-\<infinity>)"
+          using order_trans[OF le sp] by (simp add: eq)
+        then show ?thesis using a1 by simp
+      qed
+    qed
+    show ?thesis
+    proof (cases "?E = {}")
+      case True
+      have e: "{\<omega>\<in>space M. ereal k \<le> (\<langle>\<alpha> ; \<beta>\<rangle> ?f) Z \<omega>} = {}" using True by blast
+      show ?thesis by (simp only: e) (simp add: p0)
+    next
+      case False
+      then obtain w1 where w1: "w1 \<in> ?E" by blast
+      have e1: "SHP_ends_in \<alpha> Z w1 Z'" using inE[OF w1] by blast
+      have fZ': "\<phi> Z' \<le> k * p"
+      proof -
+        have "ereal (\<phi> Z') \<le> (\<langle>\<alpha>\<rangle> ?f) Z w1"
+          using fdia_ends_in[OF e1, of ?f] by (simp add: SdL_fun.rep_eq)
+        also have "\<dots> \<le> ereal (k * p)" by (rule bd)
+        finally show ?thesis by simp
+      qed
+      obtain B where B: "B \<in> sets M"
+        "{\<omega>\<in>space M. ereal k \<le> (\<langle>\<beta>\<rangle> ?f) Z' \<omega>} \<subseteq> B" "k * measure M B \<le> \<phi> Z'"
+        using va[unfolded ville_at_def, rule_format, OF k0] by blast
+      have "?E \<subseteq> B" using inE B(2) by auto
+      then have "measure M ?E \<le> measure M B" by (rule finite_measure.finite_measure_mono[OF fm _ B(1)])
+      moreover have "k * measure M B \<le> k * p" using B(3) fZ' by linarith
+      ultimately show ?thesis using k0 by (simp add: mult_le_cancel_left_pos)
+    qed
+  qed
+qed
+
+
 subsection \<open> The differential rule \<close>
 
 text \<open> The differential rule (Platzer Thm 4), for an SDE run after a program with a
@@ -1542,104 +1704,10 @@ text_raw \<open>}%EndSnippet\<close>
     k \<cdot> P(k \<le> \<langle>SDE\<rangle> f Z') \<le> F Z' \<le> k p; transfer to the event by monotonicity (measure 0 if the
     event is not measurable). If not sde_ok: \<langle>SDE\<rangle> f Z' \<omega> = F Z' \<le> k p < k, so E is empty.\<close>
 proof -
-  note vwb = assms(1)
-  let ?f = "SdL_fun \<phi> :: ('a, 's) sdl"
-  have fm: "finite_measure M" by (rule prob_space.finite_measure[OF sdl_prob_space])
-  have nn': "0 \<le> \<phi> s" for s
+  have nn': "\<And>s. 0 \<le> \<phi> s"
     using assms(7) by (auto simp add: less_eq_sdl.rep_eq zero_sdl.rep_eq le_fun_def SdL_fun.rep_eq)
-  obtain w0 where w0: "w0 \<in> space M"
-    using prob_space.emeasure_space_1[OF sdl_prob_space] by fastforce
-  have fnn: "\<And>s \<omega>. 0 \<le> app_sdl ?f s \<omega>" using nn' by (simp add: SdL_fun.rep_eq)
-  have dia0: "0 \<le> (\<langle>\<alpha>\<rangle> ?f) Z w0"
-  proof -
-    have t0: "0 \<le> snd (dest_SHP \<alpha> Z w0)"
-      using SHP_time_nonneg[of \<alpha> Z w0] by (simp add: SHP_time.rep_eq)
-    have "(case fst (dest_SHP \<alpha> Z w0) 0 of Some v \<Rightarrow> app_sdl ?f v w0 | None \<Rightarrow> 0)
-        \<le> (\<langle>\<alpha>\<rangle> ?f) Z w0"
-      unfolding fdia_app[of \<alpha> ?f Z w0] using t0 by (intro Sup_upper) (auto intro!: exI[of _ 0] simp: zero_ereal_def)
-    then show ?thesis using fnn by (auto split: option.splits intro: order_trans)
-  qed
-  have p0: "0 \<le> p"
-  proof -
-    have "0 \<le> ereal (k * p)" using dia0 assms(6)[of w0] by (rule order_trans)
-    then show ?thesis using assms(5) by (simp add: zero_le_mult_iff)
-  qed
   show ?thesis
-  proof (cases "1 \<le> p")
-    case True
-    have "\<P>(\<omega> in M. ereal k \<le> (\<langle>\<alpha> ; SDE x b \<sigma> H\<rangle> ?f) Z \<omega>) \<le> 1"
-      by (rule prob_space.prob_le_1[OF sdl_prob_space])
-    also have "\<dots> \<le> p" using True .
-    finally show ?thesis .
-  next
-    case False
-    then have p1: "p < 1" by simp
-    have kp: "k * p < k" using p1 assms(5) by simp
-    let ?E = "{\<omega>\<in>space M. ereal k \<le> (\<langle>\<alpha> ; SDE x b \<sigma> H\<rangle> ?f) Z \<omega>}"
-    have inE: "SHP_ends_in \<alpha> Z \<omega> Z' \<and> ereal k \<le> (\<langle>SDE x b \<sigma> H\<rangle> ?f) Z' \<omega>" if "\<omega> \<in> ?E" for \<omega>
-    proof -
-      from that have le: "ereal k \<le> (\<langle>\<alpha> ; SDE x b \<sigma> H\<rangle> ?f) Z \<omega>" by simp
-      note sp = fdia_seq_ends[of \<alpha> "SDE x b \<sigma> H" ?f Z \<omega>]
-      have a1: "(\<langle>\<alpha>\<rangle> ?f) Z \<omega> < ereal k"
-        by (rule le_less_trans[OF assms(6)]) (simp add: kp)
-      show ?thesis
-      proof (cases "SHP_ends_in \<alpha> Z \<omega> Z'")
-        case True
-        have eq: "{(\<langle>SDE x b \<sigma> H\<rangle> ?f) Z'' \<omega> | Z''. SHP_ends_in \<alpha> Z \<omega> Z''} = {(\<langle>SDE x b \<sigma> H\<rangle> ?f) Z' \<omega>}"
-          using True assms(9) unfolding SHP_det_end_def by blast
-        then have "ereal k \<le> sup ((\<langle>\<alpha>\<rangle> ?f) Z \<omega>) ((\<langle>SDE x b \<sigma> H\<rangle> ?f) Z' \<omega>)"
-          using order_trans[OF le sp] by (simp add: eq)
-        then show ?thesis using a1 True unfolding le_sup_iff by (auto dest: leD)
-      next
-        case False
-        have eq: "{(\<langle>SDE x b \<sigma> H\<rangle> ?f) Z'' \<omega> | Z''. SHP_ends_in \<alpha> Z \<omega> Z''} = {}"
-          using False assms(9) unfolding SHP_det_end_def by blast
-        then have "ereal k \<le> sup ((\<langle>\<alpha>\<rangle> ?f) Z \<omega>) (-\<infinity>)"
-          using order_trans[OF le sp] by (simp add: eq)
-        then show ?thesis using a1 by simp
-      qed
-    qed
-    show ?thesis
-    proof (cases "?E = {}")
-      case True
-      have e: "{\<omega>\<in>space M. ereal k \<le> (\<langle>\<alpha> ; SDE x b \<sigma> H\<rangle> ?f) Z \<omega>} = {}" using True by blast
-      show ?thesis by (simp only: e) (simp add: p0)
-    next
-      case False
-      then obtain w1 where w1: "w1 \<in> ?E" by blast
-      have e1: "SHP_ends_in \<alpha> Z w1 Z'" using inE[OF w1] by blast
-      have fZ': "\<phi> Z' \<le> k * p"
-      proof -
-        have "ereal (\<phi> Z') \<le> (\<langle>\<alpha>\<rangle> ?f) Z w1"
-          using fdia_ends_in[OF e1, of ?f] by (simp add: SdL_fun.rep_eq)
-        also have "\<dots> \<le> ereal (k * p)" by (rule assms(6))
-        finally show ?thesis by simp
-      qed
-      show ?thesis
-      proof (cases "sde_ok x b \<sigma> H Z'")
-        case ok: True
-        obtain B where B: "B \<in> sets M"
-          "{\<omega>\<in>space M. ereal k \<le> (\<langle>SDE x b \<sigma> H\<rangle> ?f) Z' \<omega>} \<subseteq> B" "k * measure M B \<le> \<phi> Z'"
-          using SDE_ville_aux[OF ok assms(4) assms(5) nn' SdL_imp_L_le_0[OF assms(8)]] by blast
-        have "?E \<subseteq> B" using inE B(2) by auto
-        then have "measure M ?E \<le> measure M B" by (rule finite_measure.finite_measure_mono[OF fm _ B(1)])
-        moreover have "k * measure M B \<le> k * p" using B(3) fZ' by linarith
-        ultimately show ?thesis using assms(5) by (simp add: mult_le_cancel_left_pos)
-      next
-        case nok: False
-        have "False"
-        proof -
-          from w1 have "ereal k \<le> (\<langle>SDE x b \<sigma> H\<rangle> ?f) Z' w1" using inE by blast
-          also have "(\<langle>SDE x b \<sigma> H\<rangle> ?f) Z' w1 \<le> ereal (\<phi> Z')"
-            unfolding fdia_app[of "SDE x b \<sigma> H" ?f Z' w1] using nok
-            by (intro Sup_least) (auto simp: SDE_rep SdL_fun.rep_eq split: if_splits)
-          finally have "k \<le> \<phi> Z'" by simp
-          then show False using fZ' kp by linarith
-        qed
-        then show ?thesis ..
-      qed
-    qed
-  qed
+    by (rule diff_gen[OF SDE_ville_at[OF assms(4) nn' SdL_imp_L_le_0[OF assms(8)]] assms(5,6,7,9)])
 qed
 
 subsection \<open> The differential rule for a random end state on the slice \<close>
@@ -1884,6 +1952,176 @@ qed
 
 
 
+lemma SDE_ville_random:
+  assumes c2: "sde_c2 x H \<phi>" and nn: "\<And>s. 0 \<le> \<phi> s"
+    and gen: "\<And>s \<omega>. H s \<Longrightarrow> app_sdl (L x b \<sigma> (SdL_fun \<phi>)) s \<omega> \<le> 0"
+  shows "ville_random (SDE x b \<sigma> H) x \<phi> Z'"
+  unfolding ville_random_def
+proof (intro allI impI)
+  fix c B :: real and A R
+  assume c: "0 < c" and B0: "0 \<le> B" and Bc: "B < c"
+    and R: "R \<in> borel_measurable (ito_augment M F 0)" and A: "A \<in> sets (ito_augment M F 0)"
+    and bd: "\<forall>\<omega>\<in>A. \<phi> (put\<^bsub>x\<^esub> Z' (R \<omega>)) \<le> B"
+  interpret Aug: filtered_probability_space M "ito_augment M F"
+    by (rule ito_augment_filtered_probability_space)
+  have fm: "finite_measure M" by (rule prob_space.finite_measure[OF sdl_prob_space])
+  have AM: "A \<in> sets M" using A Aug.subalgebra_F unfolding subalgebra_def by blast
+  have mAnn: "0 \<le> measure M A" by simp
+  let ?S = "{\<omega>\<in>space M. \<omega> \<in> A \<and> ereal c \<le> (\<langle>SDE x b \<sigma> H\<rangle> (SdL_fun \<phi>)) (put\<^bsub>x\<^esub> Z' (R \<omega>)) \<omega>}"
+  have nokS: "False" if "\<omega> \<in> A" and nok: "\<not> sde_ok x b \<sigma> H (put\<^bsub>x\<^esub> Z' (R \<omega>))"
+    and le: "ereal c \<le> (\<langle>SDE x b \<sigma> H\<rangle> (SdL_fun \<phi>)) (put\<^bsub>x\<^esub> Z' (R \<omega>)) \<omega>" for \<omega>
+  proof -
+    have "ereal c \<le> \<phi> (put\<^bsub>x\<^esub> Z' (R \<omega>))"
+      using le SDE_not_ok_fdia[OF nok] by (simp add: SdL_fun.rep_eq)
+    then show False using bd that(1) Bc by (force dest: bspec)
+  qed
+  show "\<exists>E\<in>sets M. ?S \<subseteq> E \<and> c * measure M E \<le> B * measure M A"
+  proof (cases "vwb_lens x \<and> sde_coeffs x b \<sigma> H \<and> sde_open x H")
+    case False
+    have "?S = {}"
+      using False nokS by (auto simp: sde_ok_def)
+    then show ?thesis using B0 by (intro bexI[of _ "{}"]) auto
+  next
+    case True
+    then have vwb: "vwb_lens x" and co: "sde_coeffs x b \<sigma> H" and op: "sde_open x H" by blast+
+    define AH where "AH = {\<omega>\<in>A. H (put\<^bsub>x\<^esub> Z' (R \<omega>))}"
+    have AHm: "AH \<in> sets (ito_augment M F 0)"
+    proof -
+      have "R -` {v. H (put\<^bsub>x\<^esub> Z' v)} \<inter> space (ito_augment M F 0) \<in> sets (ito_augment M F 0)"
+        by (rule measurable_sets[OF R]) (use op in \<open>auto simp: sde_open_def intro: borel_open\<close>)
+      then have "A \<inter> (R -` {v. H (put\<^bsub>x\<^esub> Z' v)} \<inter> space (ito_augment M F 0)) \<in> sets (ito_augment M F 0)"
+        using A by blast
+      moreover have "A \<inter> (R -` {v. H (put\<^bsub>x\<^esub> Z' v)} \<inter> space (ito_augment M F 0)) = AH"
+        using sets.sets_into_space[OF A] unfolding AH_def by auto
+      ultimately show ?thesis by simp
+    qed
+    have AHM: "AH \<in> sets M" using AHm Aug.subalgebra_F unfolding subalgebra_def by blast
+    have inAH: "\<omega> \<in> AH \<and> ereal c \<le> (\<langle>SDE x b \<sigma> H\<rangle> (SdL_fun \<phi>)) (put\<^bsub>x\<^esub> Z' (R \<omega>)) \<omega>" if "\<omega> \<in> ?S" for \<omega>
+    proof -
+      from that have wA: "\<omega> \<in> A" and le: "ereal c \<le> (\<langle>SDE x b \<sigma> H\<rangle> (SdL_fun \<phi>)) (put\<^bsub>x\<^esub> Z' (R \<omega>)) \<omega>" by blast+
+      have "H (put\<^bsub>x\<^esub> Z' (R \<omega>))"
+      proof (rule ccontr)
+        assume nH: "\<not> H (put\<^bsub>x\<^esub> Z' (R \<omega>))"
+        then have "\<not> sde_ok x b \<sigma> H (put\<^bsub>x\<^esub> Z' (R \<omega>))" unfolding sde_ok_def by blast
+        then show False using nokS wA le by blast
+      qed
+      then show ?thesis using wA le unfolding AH_def by blast
+    qed
+    have AHH: "\<And>\<omega>. \<omega> \<in> AH \<Longrightarrow> H (put\<^bsub>x\<^esub> Z' (R \<omega>))" unfolding AH_def by simp
+    have AHb: "\<And>\<omega>. \<omega> \<in> AH \<Longrightarrow> \<phi> (put\<^bsub>x\<^esub> Z' (R \<omega>)) \<le> B" using bd unfolding AH_def by blast
+    obtain E' where E': "E' \<in> sets M"
+      "{\<omega>\<in>space M. \<omega> \<in> AH \<and> ereal c \<le> (\<langle>SDE x b \<sigma> H\<rangle> (SdL_fun \<phi>)) (put\<^bsub>x\<^esub> Z' (R \<omega>)) \<omega>} \<subseteq> E'"
+      "c * measure M E' \<le> (\<integral>\<omega>. indicator AH \<omega> * \<phi> (put\<^bsub>x\<^esub> Z' (R \<omega>)) \<partial>M)"
+      using SDE_ville_random_aux[OF vwb co op c2 c nn gen R AHm AHH AHb] by blast
+    have AHA: "measure M AH \<le> measure M A"
+      by (rule finite_measure.finite_measure_mono[OF fm _ AM]) (auto simp: AH_def)
+    have ibound: "(\<integral>\<omega>. indicator AH \<omega> * \<phi> (put\<^bsub>x\<^esub> Z' (R \<omega>)) \<partial>M) \<le> B * measure M A"
+    proof (cases "integrable M (\<lambda>\<omega>. indicator AH \<omega> * \<phi> (put\<^bsub>x\<^esub> Z' (R \<omega>)))")
+      case True
+      have ib: "integrable M (\<lambda>\<omega>. B * indicator AH \<omega>)"
+        by (rule integrable_real_mult_indicator[OF AHM finite_measure.integrable_const[OF fm, of B]])
+      have "(\<integral>\<omega>. indicator AH \<omega> * \<phi> (put\<^bsub>x\<^esub> Z' (R \<omega>)) \<partial>M) \<le> (\<integral>\<omega>. B * indicator AH \<omega> \<partial>M)"
+        by (rule integral_mono[OF True ib]) (use B0 in \<open>auto simp: indicator_def AH_def bd\<close>)
+      also have "\<dots> = B * measure M AH" using AHM by simp
+      also have "\<dots> \<le> B * measure M A" using AHA B0 by (rule mult_left_mono)
+      finally show ?thesis .
+    next
+      case False
+      then show ?thesis using B0 mAnn by (simp add: not_integrable_integral_eq)
+    qed
+    have "?S \<subseteq> E'" using inAH E'(2) by auto
+    then show ?thesis using E'(1,3) ibound by (intro bexI[of _ E']) auto
+  qed
+qed
+
+theorem diff_random_gen:
+  assumes vr: "ville_random \<beta> x \<phi> Z'"
+    and k0: "0 < k" and bd: "\<And>\<omega>. (\<langle>\<alpha>\<rangle> (SdL_fun \<phi>)) Z \<omega> \<le> ereal (k * p)" and fnn0: "0 \<le> SdL_fun \<phi>"
+    and R: "R \<in> borel_measurable (ito_augment M F 0)" and A: "A \<in> sets (ito_augment M F 0)"
+    and ends: "\<And>\<omega> Z''. SHP_ends_in \<alpha> Z \<omega> Z'' \<longleftrightarrow> \<omega> \<in> A \<and> Z'' = put\<^bsub>x\<^esub> Z' (R \<omega>)"
+  shows "\<P>(\<omega> in M. ereal k \<le> (\<langle>\<alpha> ; \<beta>\<rangle> (SdL_fun \<phi>)) Z \<omega>) \<le> p"
+proof -
+  interpret Aug: filtered_probability_space M "ito_augment M F"
+    by (rule ito_augment_filtered_probability_space)
+  let ?f = "SdL_fun \<phi> :: ('a, 's) sdl"
+  have fm: "finite_measure M" by (rule prob_space.finite_measure[OF sdl_prob_space])
+  have nn': "0 \<le> \<phi> s" for s
+    using fnn0 by (auto simp add: less_eq_sdl.rep_eq zero_sdl.rep_eq le_fun_def SdL_fun.rep_eq)
+  obtain w0 where w0: "w0 \<in> space M"
+    using prob_space.emeasure_space_1[OF sdl_prob_space] by fastforce
+  have fnn: "\<And>s \<omega>. 0 \<le> app_sdl ?f s \<omega>" using nn' by (simp add: SdL_fun.rep_eq)
+  have dia0: "0 \<le> (\<langle>\<alpha>\<rangle> ?f) Z w0"
+  proof -
+    have t0: "0 \<le> snd (dest_SHP \<alpha> Z w0)"
+      using SHP_time_nonneg[of \<alpha> Z w0] by (simp add: SHP_time.rep_eq)
+    have "(case fst (dest_SHP \<alpha> Z w0) 0 of Some v \<Rightarrow> app_sdl ?f v w0 | None \<Rightarrow> 0)
+        \<le> (\<langle>\<alpha>\<rangle> ?f) Z w0"
+      unfolding fdia_app[of \<alpha> ?f Z w0] using t0 by (intro Sup_upper) (auto intro!: exI[of _ 0] simp: zero_ereal_def)
+    then show ?thesis using fnn by (auto split: option.splits intro: order_trans)
+  qed
+  have p0: "0 \<le> p"
+  proof -
+    have "0 \<le> ereal (k * p)" using dia0 bd[of w0] by (rule order_trans)
+    then show ?thesis using k0 by (simp add: zero_le_mult_iff)
+  qed
+  show ?thesis
+  proof (cases "1 \<le> p")
+    case True
+    have "\<P>(\<omega> in M. ereal k \<le> (\<langle>\<alpha> ; \<beta>\<rangle> ?f) Z \<omega>) \<le> 1"
+      by (rule prob_space.prob_le_1[OF sdl_prob_space])
+    also have "\<dots> \<le> p" using True .
+    finally show ?thesis .
+  next
+    case False
+    then have p1: "p < 1" by simp
+    have kp: "k * p < k" using p1 k0 by simp
+    let ?E = "{\<omega>\<in>space M. ereal k \<le> (\<langle>\<alpha> ; \<beta>\<rangle> ?f) Z \<omega>}"
+    have inE: "\<omega> \<in> A \<and> ereal k \<le> (\<langle>\<beta>\<rangle> ?f) (put\<^bsub>x\<^esub> Z' (R \<omega>)) \<omega>" if "\<omega> \<in> ?E" for \<omega>
+    proof -
+      from that have le: "ereal k \<le> (\<langle>\<alpha> ; \<beta>\<rangle> ?f) Z \<omega>" by simp
+      note sp = fdia_seq_ends[of \<alpha> "\<beta>" ?f Z \<omega>]
+      have a1: "(\<langle>\<alpha>\<rangle> ?f) Z \<omega> < ereal k"
+        by (rule le_less_trans[OF bd]) (simp add: kp)
+      show ?thesis
+      proof (cases "\<omega> \<in> A")
+        case True
+        have eq: "{(\<langle>\<beta>\<rangle> ?f) Z'' \<omega> | Z''. SHP_ends_in \<alpha> Z \<omega> Z''}
+            = {(\<langle>\<beta>\<rangle> ?f) (put\<^bsub>x\<^esub> Z' (R \<omega>)) \<omega>}"
+          using True ends by auto
+        then have "ereal k \<le> sup ((\<langle>\<alpha>\<rangle> ?f) Z \<omega>) ((\<langle>\<beta>\<rangle> ?f) (put\<^bsub>x\<^esub> Z' (R \<omega>)) \<omega>)"
+          using order_trans[OF le sp] by (simp add: eq)
+        then show ?thesis using a1 True unfolding le_sup_iff by (auto dest: leD)
+      next
+        case False
+        have eq: "{(\<langle>\<beta>\<rangle> ?f) Z'' \<omega> | Z''. SHP_ends_in \<alpha> Z \<omega> Z''} = {}"
+          using False ends by auto
+        then have "ereal k \<le> sup ((\<langle>\<alpha>\<rangle> ?f) Z \<omega>) (-\<infinity>)"
+          using order_trans[OF le sp] by (simp add: eq)
+        then show ?thesis using a1 by simp
+      qed
+    qed
+    have fA: "\<phi> (put\<^bsub>x\<^esub> Z' (R \<omega>)) \<le> k * p" if "\<omega> \<in> A" for \<omega>
+    proof -
+      have "ereal (\<phi> (put\<^bsub>x\<^esub> Z' (R \<omega>))) \<le> (\<langle>\<alpha>\<rangle> ?f) Z \<omega>"
+        using fdia_ends_in[of \<alpha> Z \<omega> "put\<^bsub>x\<^esub> Z' (R \<omega>)" ?f] ends that by (simp add: SdL_fun.rep_eq)
+      also have "\<dots> \<le> ereal (k * p)" by (rule bd)
+      finally show ?thesis by simp
+    qed
+    have kp0: "0 \<le> k * p" using p0 k0 by simp
+    obtain E where E: "E \<in> sets M"
+      "{\<omega>\<in>space M. \<omega> \<in> A \<and> ereal k \<le> (\<langle>\<beta>\<rangle> ?f) (put\<^bsub>x\<^esub> Z' (R \<omega>)) \<omega>} \<subseteq> E"
+      "k * measure M E \<le> (k * p) * measure M A"
+      using vr[unfolded ville_random_def, rule_format, OF k0 kp0 kp R A fA] by blast
+    have sub: "?E \<subseteq> E" using inE E(2) by auto
+    have mle: "measure M ?E \<le> measure M E" by (rule finite_measure.finite_measure_mono[OF fm sub E(1)])
+    have mA: "measure M A \<le> 1" by (rule prob_space.prob_le_1[OF sdl_prob_space])
+    have "(k * p) * measure M A \<le> (k * p) * 1" by (rule mult_left_mono[OF mA kp0])
+    then have "k * measure M ?E \<le> k * p"
+      using E(3) mult_left_mono[OF mle k0[THEN less_imp_le]] by linarith
+    then show ?thesis using k0 by (simp add: mult_le_cancel_left_pos)
+  qed
+qed
+
 text \<open> The differential rule when the prefix ends, on an initial event @{term A}, at a
   random point @{term "put\<^bsub>x\<^esub> Z' (R \<omega>)"} of one slice, and does not end otherwise. This
   covers random assignments to the moving coordinate followed by tests. \<close>
@@ -1902,119 +2140,10 @@ theorem diff_random:
     \<phi> \<le> k p < k (SDE_not_ok_fdia). On A_H apply SDE_ville_random_aux with B = k p:
     k \<cdot> measure \<le> \<integral> indicator A_H \<cdot> \<phi> \<le> k p.\<close>
 proof -
-  note vwb = assms(1)
-  let ?f = "SdL_fun \<phi> :: ('a, 's) sdl"
-  have fm: "finite_measure M" by (rule prob_space.finite_measure[OF sdl_prob_space])
-  have nn': "0 \<le> \<phi> s" for s
+  have nn': "\<And>s. 0 \<le> \<phi> s"
     using assms(7) by (auto simp add: less_eq_sdl.rep_eq zero_sdl.rep_eq le_fun_def SdL_fun.rep_eq)
-  obtain w0 where w0: "w0 \<in> space M"
-    using prob_space.emeasure_space_1[OF sdl_prob_space] by fastforce
-  have fnn: "\<And>s \<omega>. 0 \<le> app_sdl ?f s \<omega>" using nn' by (simp add: SdL_fun.rep_eq)
-  have dia0: "0 \<le> (\<langle>\<alpha>\<rangle> ?f) Z w0"
-  proof -
-    have t0: "0 \<le> snd (dest_SHP \<alpha> Z w0)"
-      using SHP_time_nonneg[of \<alpha> Z w0] by (simp add: SHP_time.rep_eq)
-    have "(case fst (dest_SHP \<alpha> Z w0) 0 of Some v \<Rightarrow> app_sdl ?f v w0 | None \<Rightarrow> 0)
-        \<le> (\<langle>\<alpha>\<rangle> ?f) Z w0"
-      unfolding fdia_app[of \<alpha> ?f Z w0] using t0 by (intro Sup_upper) (auto intro!: exI[of _ 0] simp: zero_ereal_def)
-    then show ?thesis using fnn by (auto split: option.splits intro: order_trans)
-  qed
-  have p0: "0 \<le> p"
-  proof -
-    have "0 \<le> ereal (k * p)" using dia0 assms(6)[of w0] by (rule order_trans)
-    then show ?thesis using assms(5) by (simp add: zero_le_mult_iff)
-  qed
   show ?thesis
-  proof (cases "1 \<le> p")
-    case True
-    have "\<P>(\<omega> in M. ereal k \<le> (\<langle>\<alpha> ; SDE x b \<sigma> H\<rangle> ?f) Z \<omega>) \<le> 1"
-      by (rule prob_space.prob_le_1[OF sdl_prob_space])
-    also have "\<dots> \<le> p" using True .
-    finally show ?thesis .
-  next
-    case False
-    then have p1: "p < 1" by simp
-    have kp: "k * p < k" using p1 assms(5) by simp
-    let ?E = "{\<omega>\<in>space M. ereal k \<le> (\<langle>\<alpha> ; SDE x b \<sigma> H\<rangle> ?f) Z \<omega>}"
-    have inE: "\<omega> \<in> A \<and> ereal k \<le> (\<langle>SDE x b \<sigma> H\<rangle> ?f) (put\<^bsub>x\<^esub> Z' (R \<omega>)) \<omega>" if "\<omega> \<in> ?E" for \<omega>
-    proof -
-      from that have le: "ereal k \<le> (\<langle>\<alpha> ; SDE x b \<sigma> H\<rangle> ?f) Z \<omega>" by simp
-      note sp = fdia_seq_ends[of \<alpha> "SDE x b \<sigma> H" ?f Z \<omega>]
-      have a1: "(\<langle>\<alpha>\<rangle> ?f) Z \<omega> < ereal k"
-        by (rule le_less_trans[OF assms(6)]) (simp add: kp)
-      show ?thesis
-      proof (cases "\<omega> \<in> A")
-        case True
-        have eq: "{(\<langle>SDE x b \<sigma> H\<rangle> ?f) Z'' \<omega> | Z''. SHP_ends_in \<alpha> Z \<omega> Z''}
-            = {(\<langle>SDE x b \<sigma> H\<rangle> ?f) (put\<^bsub>x\<^esub> Z' (R \<omega>)) \<omega>}"
-          using True ends by auto
-        then have "ereal k \<le> sup ((\<langle>\<alpha>\<rangle> ?f) Z \<omega>) ((\<langle>SDE x b \<sigma> H\<rangle> ?f) (put\<^bsub>x\<^esub> Z' (R \<omega>)) \<omega>)"
-          using order_trans[OF le sp] by (simp add: eq)
-        then show ?thesis using a1 True unfolding le_sup_iff by (auto dest: leD)
-      next
-        case False
-        have eq: "{(\<langle>SDE x b \<sigma> H\<rangle> ?f) Z'' \<omega> | Z''. SHP_ends_in \<alpha> Z \<omega> Z''} = {}"
-          using False ends by auto
-        then have "ereal k \<le> sup ((\<langle>\<alpha>\<rangle> ?f) Z \<omega>) (-\<infinity>)"
-          using order_trans[OF le sp] by (simp add: eq)
-        then show ?thesis using a1 by simp
-      qed
-    qed
-    have fA: "\<phi> (put\<^bsub>x\<^esub> Z' (R \<omega>)) \<le> k * p" if "\<omega> \<in> A" for \<omega>
-    proof -
-      have "ereal (\<phi> (put\<^bsub>x\<^esub> Z' (R \<omega>))) \<le> (\<langle>\<alpha>\<rangle> ?f) Z \<omega>"
-        using fdia_ends_in[of \<alpha> Z \<omega> "put\<^bsub>x\<^esub> Z' (R \<omega>)" ?f] ends that by (simp add: SdL_fun.rep_eq)
-      also have "\<dots> \<le> ereal (k * p)" by (rule assms(6))
-      finally show ?thesis by simp
-    qed
-    define AH where "AH = {\<omega>\<in>A. H (put\<^bsub>x\<^esub> Z' (R \<omega>))}"
-    have AHm: "AH \<in> sets (ito_augment M F 0)"
-    proof -
-      have "R -` {v. H (put\<^bsub>x\<^esub> Z' v)} \<inter> space (ito_augment M F 0) \<in> sets (ito_augment M F 0)"
-        by (rule measurable_sets[OF R]) (use assms(3) in \<open>auto simp: sde_open_def intro: borel_open\<close>)
-      then have "A \<inter> (R -` {v. H (put\<^bsub>x\<^esub> Z' v)} \<inter> space (ito_augment M F 0)) \<in> sets (ito_augment M F 0)"
-        using A by blast
-      moreover have "A \<inter> (R -` {v. H (put\<^bsub>x\<^esub> Z' v)} \<inter> space (ito_augment M F 0)) = AH"
-        using sets.sets_into_space[OF A] unfolding AH_def by auto
-      ultimately show ?thesis by simp
-    qed
-    have inAH: "\<omega> \<in> AH \<and> ereal k \<le> (\<langle>SDE x b \<sigma> H\<rangle> ?f) (put\<^bsub>x\<^esub> Z' (R \<omega>)) \<omega>" if "\<omega> \<in> ?E" for \<omega>
-    proof -
-      note e = inE[OF that]
-      have "H (put\<^bsub>x\<^esub> Z' (R \<omega>))"
-      proof (rule ccontr)
-        assume nH: "\<not> H (put\<^bsub>x\<^esub> Z' (R \<omega>))"
-        have nok: "\<not> sde_ok x b \<sigma> H (put\<^bsub>x\<^esub> Z' (R \<omega>))" using nH unfolding sde_ok_def by blast
-        have "ereal k \<le> \<phi> (put\<^bsub>x\<^esub> Z' (R \<omega>))"
-          using e SDE_not_ok_fdia[OF nok] by (simp add: SdL_fun.rep_eq)
-        then show False using fA[of \<omega>] e kp by (auto dest!: ereal_less_eq(3)[THEN iffD1] simp: linorder_not_le)
-      qed
-      then show ?thesis using e unfolding AH_def by blast
-    qed
-    have AHH: "\<And>\<omega>. \<omega> \<in> AH \<Longrightarrow> H (put\<^bsub>x\<^esub> Z' (R \<omega>))" unfolding AH_def by simp
-    have AHb: "\<And>\<omega>. \<omega> \<in> AH \<Longrightarrow> \<phi> (put\<^bsub>x\<^esub> Z' (R \<omega>)) \<le> k * p" using fA unfolding AH_def by blast
-    obtain E' where E': "E' \<in> sets M"
-      "{\<omega>\<in>space M. \<omega> \<in> AH \<and> ereal k \<le> (\<langle>SDE x b \<sigma> H\<rangle> ?f) (put\<^bsub>x\<^esub> Z' (R \<omega>)) \<omega>} \<subseteq> E'"
-      "k * measure M E' \<le> (\<integral>\<omega>. indicator AH \<omega> * \<phi> (put\<^bsub>x\<^esub> Z' (R \<omega>)) \<partial>M)"
-      using SDE_ville_random_aux[OF vwb assms(2,3,4,5) nn' SdL_imp_L_le_0[OF assms(8)] R AHm AHH AHb] by blast
-    have m1: "measure M (space M) = 1"
-      using prob_space.emeasure_space_1[OF sdl_prob_space] by (simp add: measure_def one_ennreal_def)
-    have ibound: "(\<integral>\<omega>. indicator AH \<omega> * \<phi> (put\<^bsub>x\<^esub> Z' (R \<omega>)) \<partial>M) \<le> k * p"
-    proof (cases "integrable M (\<lambda>\<omega>. indicator AH \<omega> * \<phi> (put\<^bsub>x\<^esub> Z' (R \<omega>)))")
-      case True
-      have "(\<integral>\<omega>. indicator AH \<omega> * \<phi> (put\<^bsub>x\<^esub> Z' (R \<omega>)) \<partial>M) \<le> (\<integral>\<omega>. k * p \<partial>M)"
-        by (rule integral_mono[OF True finite_measure.integrable_const[OF fm]]) (use p0 assms(5) in \<open>auto simp: indicator_def AH_def fA\<close>)
-      also have "\<dots> = k * p" using m1 by simp
-      finally show ?thesis .
-    next
-      case False
-      then show ?thesis using p0 assms(5) by (simp add: not_integrable_integral_eq)
-    qed
-    have "?E \<subseteq> E'" using inAH E'(2) by auto
-    then have "measure M ?E \<le> measure M E'" by (rule finite_measure.finite_measure_mono[OF fm _ E'(1)])
-    moreover have "k * measure M E' \<le> k * p" using E'(3) ibound by linarith
-    ultimately show ?thesis using assms(5) by (simp add: mult_le_cancel_left_pos)
-  qed
+    by (rule diff_random_gen[OF SDE_ville_random[OF assms(4) nn' SdL_imp_L_le_0[OF assms(8)]] assms(5,6,7) R A ends])
 qed
 
 subsection \<open> Agreement with the reference run \<close>

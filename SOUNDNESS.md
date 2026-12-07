@@ -550,3 +550,69 @@ provides natural joint measurability for the **same** total pair used in the
 ambient solution theorem. `ito_natural_future_indep_initial` gives the
 independent outcome algebra. MS.2 must freeze a jointly measurable crossing
 event against this algebra; the flow theorem alone proves no random-start bound.
+
+### 37. The vector SDE uses a selected natural kernel even without state measurability (MS.2)
+The scalar `SDE` of #28 is pointwise `SDE_ref` when `sde_regb` is false, and
+`sde_run_flow` supplies a single almost-sure event for all starts on the slice.
+Neither scalar theorem changes. The distinct vector program `SDE_md` instead
+uses `sde_slice_kernel_md`: when the state-parametric branch is unavailable,
+it selects a unit-parameter family from the sliced domain and coefficients.
+Under the lens, coefficient and openness hypotheses of
+`sde_slice_kernel_md_natural`, the raw selected pair (in either branch,
+including the fallback) has joint natural progressivity and stopping in the
+moving coordinate and outcome, without assuming measurability across states.
+This is not an unconditional kernel property: invalid data are handled by the
+program's zero-stop guard. Masking the lifetime by whole-path goodness is not
+claimed to preserve the stopping-time property. Its choice is invariant under putting
+another value into the same lens (`sde_slice_kernel_md_put`). On its own this
+does not give joint program measurability across separately selected slices
+(#27). Under `sde_meas_md`, however, the parametric branch is available and
+`SDE_md_measurable` (`SdL_SDE_Measurable_MD`) proves `shp_measurable (SDE_md
+x b σ H)`. The quantifiers are not exchanged; the joint measurability comes
+from the parametric kernel. Together with `SDE_md_rcont`,
+`SDE_md_defined_before_stop` and `fresh_end_SDE_md` (`SdL_SDE_Fresh_MD`), it
+discharges the fresh-rule premises of #29 for the vector program.
+
+The selected family gives only sectionwise almost-sure agreement
+(`sde_slice_kernel_md_good_AE`; the diagonal example in #36 rules out upgrading
+this by quantifier exchange). `SDE_md_ae_ref` compares the vector program, for
+each fixed start, with a genuine reference solution from that start. There is
+no pointwise identity with the scalar fallback: for instance, when a selected
+path fails the time-zero certificate on a null outcome, `SDE_md` stops there
+at zero while the admissible reference solution has positive lifetime on every
+outcome. A positive finite endpoint is still observed only at a left limit.
+
+### 38. Random-start Ville for the vector SDE by freezing the start (MS.2)
+- Statement: `SDE_md_ville_random` (`SdL_SDE_Ville_MD`) gives `ville_random (SDE_md x b σ H)
+  x φ Z`: for a start `put⇘x⇙ Z (R ω)` with `R` and `A` measurable at time 0 and `φ ≤ B < c`
+  on that start over `A`, the event `{ω ∈ A. c ≤ ⟨SDE_md⟩φ (put⇘x⇙ Z (R ω)) ω}` lies in an event
+  of measure at most `B · P(A) / c`. `SDE_md_ville_at`/`SDE_md_ville_all` give the
+  deterministic-start form.
+- Route: the per-start bound is taken with the start fixed, and the random start is
+  substituted only through independence, never into `∀x. AE ω. …` (#36). The inclusion
+  `SDE_md_dia_hit` holds for every outcome, not almost everywhere. Its target is the hit
+  event `sde_hit_md`: the start already meets `c`, or for every `n` the path crosses
+  `c - 1/Suc n`. The crossing event is jointly measurable in the start and the future
+  noise (`sde_hit_md_measurable`, against `ito_natural_future`). The per-start bound
+  (`ville_natural_kernel_md_random`, Ito_Integral `Ito_Param_Ville_Random`) is then
+  integrated over the law of the time-0 start by `indep_freeze_event_le`
+  (`Indep_Freeze`).
+- Threshold witness: the non-strict event `∃t. c ≤ φ (Y t)` misses outcomes where `c` is an
+  unattained supremum of `φ` along the path, while the diamond reaches `c`. So the hit event
+  uses the thresholds `c - 1/Suc n`.
+- Split witness: bounding the time-zero part and the crossing part separately on all of
+  `A` and adding them is unsound. With `φ (start) = c` and a positive crossing probability,
+  Markov and Ville each contribute `φ`, giving `2φ`. The proof therefore uses the single hit
+  event, whose time-zero disjunct is inside the frozen per-start bound.
+- Strengthened: `SDE_md_ville_random`, `SDE_md_ville_at` and `SDE_md_ville_all` have no
+  `vwb_lens`, `sde_coeffs_md` or `sde_open` premise. When the data are invalid,
+  `sde_ok_md` fails and the program stops at once (`SDE_md_not_ok_fdia`), so the bound is
+  trivial.
+- Rules (`SdL_SDE_Rules_MD`): `diff_md`, `diff_random_md`, `ddiff_md`, `ddiff_random_md`,
+  `dbox_diff_md`, `dbox_diff_safe_md` and the seven `dfresh_*_md` rules are the scalar statements
+  with `SDE ↦ SDE_md`, `dSDE ↦ dSDE_md`, `dSDE_fresh ↦ dSDE_fresh_md`, `L ↦ L_md`,
+  `sde_c2 ↦ sde_c2_md`, `sde_meas ↦ sde_meas_md`. They drop the premises `vwb_lens x`,
+  `sde_coeffs` and `sde_open`, which is a strengthening for the reason above. Each is an
+  instance of the program-generic `_gen` rule. Only the monotonicity adapters `dSDE_md_mon`
+  and `dSDE_fresh_md_mon` keep `vwb_lens x`.
+- No proved statement changed. The scalar `SDE`, its rules and #28 are untouched.
