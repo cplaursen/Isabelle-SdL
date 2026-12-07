@@ -351,7 +351,7 @@ Per the user (2026-12-03), every item here is part of the target, not optional.
     uniqueness, `Ito_Local_Lipschitz_SDE_Vector`) is done. MD.6b part 1 is done
     (`ito_lsde_props_md`, locale `ito_lsde_process_md`, vector Dynkin and
     `ville_lsde_event_md`/`ville_lsde_md` in `Ito_Dynkin_Vector`). Next: MD.6b
-    part 2 (vector parametric and regularised flows; see the appendix hand-over).
+    part 2 (vector parametric and regularised flows), partly drafted but UNCHECKED and uncommitted in the Ito_Integral working tree: see "Session hand-over (2026-12-07)" under MD.6b in the appendix.
   - Both payoffs need only Milestone A: vector state with **one** driver. The
     original `SdL_example` SDE has one `W`, and the thermostat clock has no
     noise. So the 1-D fresh model (`SHP_Fresh_Model`) is unchanged for A.
@@ -1445,6 +1445,34 @@ Total: about 15–22k lines; the scalar library is 43k.
        `ito_lsde_process_md.ville_lsde_event_md` (already available) once the
        state is vector.
   - `ito_lsde_flow` (continuous in `x`) for d ≥ 2 stays MD.9.
+  - **Session hand-over (2026-12-07): UNCOMMITTED, UNCHECKED work in the
+    Ito_Integral working tree.** An agent working on items 1–2 was stopped
+    mid-edit (last action: "generalise `ito_lsde_param_coeffs` and the exhaust
+    measurability lemma in place"). Ito_Integral HEAD `df6e1f3` is the last
+    verified state (both builds passed). The working tree contains:
+    - new `thys/Ito_Param_Flow_Vector.thy` (547 lines, not in ROOT, no sorry
+      text): `ito_param_progressive_inner/_Basis`, `ito_param_S2v_continuous`,
+      `ito_eq_on_rat_vec`, `lip_growth_const`, `ito_param_picard_step_md`,
+      `theorem ito_lipschitz_solution_param_md` (the per-`(p,x)` Lipschitz
+      parametric solution; item 1's core);
+    - in-place generalisation of `Ito_Param_Flow_Regular.thy` to `'v` (~400 lines
+      changed): `pflow_cert/_reg/_good/_left/_has_left` now over
+      `'v::euclidean_space`, new time-only certification `time_certified`,
+      `time_ext` (+ `_down`, `_uniformly_continuous`, `_cert`, `_of_continuous`,
+      `_param_measurable`), `closure_Rats_Icc`, `pflow_cert_continuous`;
+      `pflow_Z_measurable` removed/rewritten (item 2);
+    - smaller edits to `Ito_Param_Flow.thy` (52 lines), `Ito_Param_Integral.thy`
+      (1 line), `Ito_Local_Lipschitz_SDE_Vector.thy` (104 lines).
+    None of this has a confirmed IC2 verdict. Next session: start `ito_md`
+    (`-l Brownian_Motion -d Brownian_Motion -d Ito_Integral`), check
+    `Ito_Param_Flow_Regular`, `Ito_Param_Flow_Regular_Hitting`, `Ito_Param_Flow`
+    and downstream (SdL `SdL_SDE_reg`, `SdL_Dense_*SDE*` consume `pflow_*`), fix,
+    then finish `Ito_Param_Flow_Vector` (lsde-level param flow via
+    `ito_lsde_extend_md` + exhaustion, `ito_lsde_param_exhaust_measurable` over
+    `'v`), add it to ROOT/README, run both builds, commit. If the in-place
+    `pflow_*` generalisation proves too costly, `git checkout` those files and use
+    the coordinate trick instead. Remember to check which SdL proofs (if any) use
+    flow continuity in `x` before designing MS.2.
   Then SdL Phase 6 MD-SdL (below) for Milestone A.
 - [ ] MD.7 (B) Distinct-driver cross bracket (`Ito_Multi_Covariation`): elementary
   integrands (`cross_martingale` + conditioning as in `Ito_Isometry`), L² extension,
