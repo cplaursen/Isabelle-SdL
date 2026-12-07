@@ -164,11 +164,11 @@ text \<open> If the data are not admissible at @{term k}, the SDE stops at once 
 lemma dSDE_ville_all:
   assumes x: "vwb_lens x" and c2: "sde_c2 x H \<phi>" and c: "0 < c" and nn: "\<And>s. 0 \<le> \<phi> s"
     and gen: "\<And>s \<omega>. H s \<Longrightarrow> app_sdl (L x b \<sigma> (SdL_fun \<phi>)) s \<omega> \<le> 0"
-  shows "ennreal c * emeasure M {\<omega>\<in>space M. ereal c \<le> app_sdl (dfdia (dSDE x b \<sigma> H) (SdL_fun \<phi>)) k \<omega>}
+  shows "ennreal c * emeasure M {\<omega>\<in>space M. ereal c \<le> app_sdl (dfdia (dSDE1 x b \<sigma> H) (SdL_fun \<phi>)) k \<omega>}
     \<le> ennreal (\<phi> k)"
 proof -
   have fm: "finite_measure M" by (rule prob_space.finite_measure[OF sdl_prob_space])
-  let ?E = "{\<omega>\<in>space M. ereal c \<le> app_sdl (dfdia (dSDE x b \<sigma> H) (SdL_fun \<phi>)) k \<omega>}"
+  let ?E = "{\<omega>\<in>space M. ereal c \<le> app_sdl (dfdia (dSDE1 x b \<sigma> H) (SdL_fun \<phi>)) k \<omega>}"
   show ?thesis
   proof (cases "sde_ok x b \<sigma> H k")
     case True
@@ -181,8 +181,8 @@ proof -
     case False
     have fnn: "0 \<le> (SdL_fun \<phi> :: ('a, 's) sdl)"
       using nn by (simp add: less_eq_sdl.rep_eq zero_sdl.rep_eq le_fun_def SdL_fun.rep_eq)
-    have v: "app_sdl (dfdia (dSDE x b \<sigma> H) (SdL_fun \<phi>)) k \<omega> = ereal (\<phi> k)" for \<omega>
-      using SDE_not_ok_fdia[OF False] by (simp add: dfdia_dSDE[OF x fnn] SdL_fun.rep_eq)
+    have v: "app_sdl (dfdia (dSDE1 x b \<sigma> H) (SdL_fun \<phi>)) k \<omega> = ereal (\<phi> k)" for \<omega>
+      using SDE1_not_ok_fdia[OF False] by (simp add: dfdia_dSDE[OF x fnn] SdL_fun.rep_eq)
     show ?thesis
     proof (cases "c \<le> \<phi> k")
       case True
@@ -254,16 +254,8 @@ qed
 
 lemma SDE_rcont_c2:
   assumes c2: "sde_c2 x H \<phi>"
-  shows "shp_rcont (SDE x b \<sigma> H) (SdL_fun \<phi>)"
-proof (rule SDE_rcont)
-  fix k \<omega> assume Hk: "H k"
-  have "continuous_on (closure {v. H (put\<^bsub>x\<^esub> k v)}) (\<lambda>v. \<phi> (put\<^bsub>x\<^esub> k v))"
-    using c2 Hk by (simp add: sde_c2_def)
-  then have "continuous_on {v. H (put\<^bsub>x\<^esub> k v)} (\<lambda>v. \<phi> (put\<^bsub>x\<^esub> k v))"
-    by (rule continuous_on_subset) (rule closure_subset)
-  then show "continuous_on {v. H (put\<^bsub>x\<^esub> k v)} (\<lambda>v. app_sdl (SdL_fun \<phi>) (put\<^bsub>x\<^esub> k v) \<omega>)"
-    by (simp add: SdL_fun.rep_eq continuous_on_ereal)
-qed
+  shows "shp_rcont (SDE1 x b \<sigma> H) (SdL_fun \<phi>)"
+  by (rule SDE_md_rcont_c2[OF sde_c2_md_real[THEN iffD2, OF c2]])
 
 lemma dshp_rcont_dclocked:
   assumes rc: "shp_rcont \<beta> (SdL_fun \<phi>)"
@@ -284,7 +276,7 @@ qed
 
 lemma dshp_rcont_dSDE_fresh:
   assumes x: "vwb_lens x" and c2: "sde_c2 x H \<phi>"
-  shows "dshp_rcont (dSDE_fresh x b \<sigma> H) (lift_sdl (SdL_fun \<phi>))"
+  shows "dshp_rcont (dSDE_fresh1 x b \<sigma> H) (lift_sdl (SdL_fun \<phi>))"
   unfolding dSDE_fresh_def
   by (rule dshp_rcont_dclocked[OF SDE_rcont_c2[OF c2] SDE_defined_before_stop])
 
@@ -320,11 +312,11 @@ lemma dfresh_diff_events:
     and \<phi>m: "\<phi> \<in> borel_measurable S" and \<alpha>: "dfresh_meas \<alpha>"
     and r: "dshp_rcont \<alpha> (lift_sdl (SdL_fun \<phi>))" and Z: "Z \<in> space S"
   shows "{\<omega>\<in>space M. c \<le> app_sdl (dfdia \<alpha> (lift_sdl (SdL_fun \<phi>))) (Z, \<omega>) ()} \<in> sets M"
-    and "{\<omega>\<in>space M. c \<le> app_sdl (dfdia (\<alpha> ;\<^sub>D dSDE_fresh x b \<sigma> H) (lift_sdl (SdL_fun \<phi>))) (Z, \<omega>) ()} \<in> sets M"
+    and "{\<omega>\<in>space M. c \<le> app_sdl (dfdia (\<alpha> ;\<^sub>D dSDE_fresh1 x b \<sigma> H) (lift_sdl (SdL_fun \<phi>))) (Z, \<omega>) ()} \<in> sets M"
   unfolding dSDE_fresh_def
-  by (rule dfresh_diff_events_gen(1)[OF SDE_starts[OF x] SDE_measurable[OF sm] SDE_rcont_c2[OF c2]
+  by (rule dfresh_diff_events_gen(1)[OF SDE_md_starts SDE_md_measurable[OF sde_meas_md_real[THEN iffD2, OF sm]] SDE_rcont_c2[OF c2]
         SDE_defined_before_stop \<phi>m \<alpha> r Z],
-      (assumption | rule dfresh_diff_events_gen(2)[OF SDE_starts[OF x] SDE_measurable[OF sm]
+      (assumption | rule dfresh_diff_events_gen(2)[OF SDE_md_starts SDE_md_measurable[OF sde_meas_md_real[THEN iffD2, OF sm]]
         SDE_rcont_c2[OF c2] SDE_defined_before_stop \<phi>m \<alpha> r Z])+)
 
 text \<open> Generic versions of the rules of this section, for a program @{term \<beta>} started in its
@@ -494,15 +486,15 @@ theorem dfresh_diff_split:
     and gen: "H \<longrightarrow>\<^sub>S L x b \<sigma> (SdL_fun \<phi>) \<le> 0"
     and c: "0 < c" and fe: "dfresh_end P \<alpha> Z"
   shows "\<exists>B\<in>sets M.
-      {\<omega>\<in>space M. ereal c \<le> app_sdl (dfdia (\<alpha> ;\<^sub>D dSDE_fresh x b \<sigma> H) (lift_sdl (SdL_fun \<phi>))) (Z, \<omega>) ()}
+      {\<omega>\<in>space M. ereal c \<le> app_sdl (dfdia (\<alpha> ;\<^sub>D dSDE_fresh1 x b \<sigma> H) (lift_sdl (SdL_fun \<phi>))) (Z, \<omega>) ()}
         \<subseteq> {\<omega>\<in>space M. ereal c \<le> app_sdl (dfdia \<alpha> (lift_sdl (SdL_fun \<phi>))) (Z, \<omega>) ()} \<union> B
       \<and> ennreal c * emeasure M B \<le>
         (\<integral>\<^sup>+\<omega>. indicator {\<omega>\<in>space M. dends \<alpha> Z \<omega>} \<omega> * ennreal (\<phi> (dend_state \<alpha> Z \<omega>)) \<partial>M)"
 proof -
-  have nn': "ville_all (SDE x b \<sigma> H) \<phi>"
-    by (intro allI SDE_ville_at[OF c2 nn SdL_imp_L_le_0[OF gen]])
+  have nn': "ville_all (SDE1 x b \<sigma> H) \<phi>"
+    by (intro allI SDE1_ville_at[OF c2 nn SdL_imp_L_le_0[OF gen]])
   show ?thesis unfolding dSDE_fresh_def
-    by (rule dfresh_diff_split_gen[OF SDE_starts[OF x] SDE_measurable[OF sm] SDE_rcont_c2[OF c2]
+    by (rule dfresh_diff_split_gen[OF SDE_md_starts SDE_md_measurable[OF sde_meas_md_real[THEN iffD2, OF sm]] SDE_rcont_c2[OF c2]
           SDE_defined_before_stop nn' \<phi>m nn c fe])
 qed
 
@@ -517,13 +509,13 @@ lemma dfresh_diff_split_q:
     and c: "0 < c" and fe: "dfresh_end P \<alpha> Z" and q: "0 \<le> q"
     and exp: "(\<integral>\<^sup>+\<omega>. indicator {\<omega>\<in>space M. dends \<alpha> Z \<omega>} \<omega> * ennreal (\<phi> (dend_state \<alpha> Z \<omega>)) \<partial>M) \<le> ennreal (c * q)"
   shows "\<exists>B\<in>sets M.
-      {\<omega>\<in>space M. ereal c \<le> app_sdl (dfdia (\<alpha> ;\<^sub>D dSDE_fresh x b \<sigma> H) (lift_sdl (SdL_fun \<phi>))) (Z, \<omega>) ()}
+      {\<omega>\<in>space M. ereal c \<le> app_sdl (dfdia (\<alpha> ;\<^sub>D dSDE_fresh1 x b \<sigma> H) (lift_sdl (SdL_fun \<phi>))) (Z, \<omega>) ()}
         \<subseteq> {\<omega>\<in>space M. ereal c \<le> app_sdl (dfdia \<alpha> (lift_sdl (SdL_fun \<phi>))) (Z, \<omega>) ()} \<union> B
       \<and> measure M B \<le> q"
 proof -
   have fm: "finite_measure M" by (rule prob_space.finite_measure[OF sdl_prob_space])
   obtain B where B: "B \<in> sets M"
-    "{\<omega>\<in>space M. ereal c \<le> app_sdl (dfdia (\<alpha> ;\<^sub>D dSDE_fresh x b \<sigma> H) (lift_sdl (SdL_fun \<phi>))) (Z, \<omega>) ()}
+    "{\<omega>\<in>space M. ereal c \<le> app_sdl (dfdia (\<alpha> ;\<^sub>D dSDE_fresh1 x b \<sigma> H) (lift_sdl (SdL_fun \<phi>))) (Z, \<omega>) ()}
         \<subseteq> {\<omega>\<in>space M. ereal c \<le> app_sdl (dfdia \<alpha> (lift_sdl (SdL_fun \<phi>))) (Z, \<omega>) ()} \<union> B"
     "ennreal c * emeasure M B \<le> (\<integral>\<^sup>+\<omega>. indicator {\<omega>\<in>space M. dends \<alpha> Z \<omega>} \<omega> * ennreal (\<phi> (dend_state \<alpha> Z \<omega>)) \<partial>M)"
     using dfresh_diff_split[OF x c2 sm \<phi>m nn gen c fe] by blast
@@ -547,10 +539,10 @@ theorem dfresh_diff_prob:
     and pre: "{\<omega>\<in>space M. ereal c \<le> app_sdl (dfdia \<alpha> (lift_sdl (SdL_fun \<phi>))) (Z, \<omega>) ()} \<in> sets M"
     and q: "0 \<le> q"
     and exp: "(\<integral>\<^sup>+\<omega>. indicator {\<omega>\<in>space M. dends \<alpha> Z \<omega>} \<omega> * ennreal (\<phi> (dend_state \<alpha> Z \<omega>)) \<partial>M) \<le> ennreal (c * q)"
-  shows "\<P>(\<omega> in M. ereal c \<le> app_sdl (dfdia (\<alpha> ;\<^sub>D dSDE_fresh x b \<sigma> H) (lift_sdl (SdL_fun \<phi>))) (Z, \<omega>) ())
+  shows "\<P>(\<omega> in M. ereal c \<le> app_sdl (dfdia (\<alpha> ;\<^sub>D dSDE_fresh1 x b \<sigma> H) (lift_sdl (SdL_fun \<phi>))) (Z, \<omega>) ())
     \<le> \<P>(\<omega> in M. ereal c \<le> app_sdl (dfdia \<alpha> (lift_sdl (SdL_fun \<phi>))) (Z, \<omega>) ()) + q"
 proof -
-  let ?Ev = "{\<omega>\<in>space M. ereal c \<le> app_sdl (dfdia (\<alpha> ;\<^sub>D dSDE_fresh x b \<sigma> H) (lift_sdl (SdL_fun \<phi>))) (Z, \<omega>) ()}"
+  let ?Ev = "{\<omega>\<in>space M. ereal c \<le> app_sdl (dfdia (\<alpha> ;\<^sub>D dSDE_fresh1 x b \<sigma> H) (lift_sdl (SdL_fun \<phi>))) (Z, \<omega>) ()}"
   let ?Pre = "{\<omega>\<in>space M. ereal c \<le> app_sdl (dfdia \<alpha> (lift_sdl (SdL_fun \<phi>))) (Z, \<omega>) ()}"
   have fm: "finite_measure M" by (rule prob_space.finite_measure[OF sdl_prob_space])
   obtain B where B: "B \<in> sets M" "?Ev \<subseteq> ?Pre \<union> B" and mB: "measure M B \<le> q"
@@ -622,14 +614,14 @@ theorem dfresh_diff:
     and gen: "H \<longrightarrow>\<^sub>S L x b \<sigma> (SdL_fun \<phi>) \<le> 0"
     and k: "0 < k" and fe: "dfresh_end P \<alpha> Z"
     and pre: "\<And>\<omega>. \<omega> \<in> space M \<Longrightarrow> app_sdl (dfdia \<alpha> (lift_sdl (SdL_fun \<phi>))) (Z, \<omega>) () \<le> ereal (k * p)"
-  shows "\<P>(\<omega> in M. ereal k \<le> app_sdl (dfdia (\<alpha> ;\<^sub>D dSDE_fresh x b \<sigma> H) (lift_sdl (SdL_fun \<phi>))) (Z, \<omega>) ()) \<le> p"
+  shows "\<P>(\<omega> in M. ereal k \<le> app_sdl (dfdia (\<alpha> ;\<^sub>D dSDE_fresh1 x b \<sigma> H) (lift_sdl (SdL_fun \<phi>))) (Z, \<omega>) ()) \<le> p"
 proof (cases "1 \<le> p")
   case True
   then show ?thesis using prob_space.prob_le_1[OF sdl_prob_space] order_trans by blast
 next
   case False
   note e = dfresh_prefix_empty[OF nn k pre]
-  have "\<P>(\<omega> in M. ereal k \<le> app_sdl (dfdia (\<alpha> ;\<^sub>D dSDE_fresh x b \<sigma> H) (lift_sdl (SdL_fun \<phi>))) (Z, \<omega>) ())
+  have "\<P>(\<omega> in M. ereal k \<le> app_sdl (dfdia (\<alpha> ;\<^sub>D dSDE_fresh1 x b \<sigma> H) (lift_sdl (SdL_fun \<phi>))) (Z, \<omega>) ())
       \<le> \<P>(\<omega> in M. ereal k \<le> app_sdl (dfdia \<alpha> (lift_sdl (SdL_fun \<phi>))) (Z, \<omega>) ()) + p"
     by (rule dfresh_diff_prob[OF x c2 sm \<phi>m nn gen k fe _ dfresh_prefix_p0[OF nn k pre] dfresh_prefix_exp[OF nn k pre]])
        (use False e in \<open>simp only: not_le sets.empty_sets\<close>)
@@ -687,21 +679,21 @@ theorem dfresh_box_diff_safe_prob:
     and q: "0 \<le> q"
     and exp: "(\<integral>\<^sup>+\<omega>. indicator {\<omega>\<in>space M. dends \<alpha> Z \<omega>} \<omega> * ennreal (\<phi> (dend_state \<alpha> Z \<omega>)) \<partial>M) \<le> ennreal (c * q)"
     and unsafe: "\<And>s. \<not> safe s \<Longrightarrow> c \<le> \<phi> s"
-    and evs: "{\<omega>\<in>space M. \<forall>v \<in> tr_states (dtr (\<alpha> ;\<^sub>D dSDE_fresh x b \<sigma> H) (Z, \<omega>) ()). safe (fst v)} \<in> sets M"
+    and evs: "{\<omega>\<in>space M. \<forall>v \<in> tr_states (dtr (\<alpha> ;\<^sub>D dSDE_fresh1 x b \<sigma> H) (Z, \<omega>) ()). safe (fst v)} \<in> sets M"
   shows "1 - (\<P>(\<omega> in M. ereal c \<le> app_sdl (dfdia \<alpha> (lift_sdl (SdL_fun \<phi>))) (Z, \<omega>) ()) + q)
-    \<le> \<P>(\<omega> in M. \<forall>v \<in> tr_states (dtr (\<alpha> ;\<^sub>D dSDE_fresh x b \<sigma> H) (Z, \<omega>) ()). safe (fst v))"
+    \<le> \<P>(\<omega> in M. \<forall>v \<in> tr_states (dtr (\<alpha> ;\<^sub>D dSDE_fresh1 x b \<sigma> H) (Z, \<omega>) ()). safe (fst v))"
 proof -
-  let ?Safe = "{\<omega>\<in>space M. \<forall>v \<in> tr_states (dtr (\<alpha> ;\<^sub>D dSDE_fresh x b \<sigma> H) (Z, \<omega>) ()). safe (fst v)}"
+  let ?Safe = "{\<omega>\<in>space M. \<forall>v \<in> tr_states (dtr (\<alpha> ;\<^sub>D dSDE_fresh1 x b \<sigma> H) (Z, \<omega>) ()). safe (fst v)}"
   let ?Pre = "{\<omega>\<in>space M. ereal c \<le> app_sdl (dfdia \<alpha> (lift_sdl (SdL_fun \<phi>))) (Z, \<omega>) ()}"
   have fm: "finite_measure M" by (rule prob_space.finite_measure[OF sdl_prob_space])
   obtain B where B: "B \<in> sets M"
-    "{\<omega>\<in>space M. ereal c \<le> app_sdl (dfdia (\<alpha> ;\<^sub>D dSDE_fresh x b \<sigma> H) (lift_sdl (SdL_fun \<phi>))) (Z, \<omega>) ()}
+    "{\<omega>\<in>space M. ereal c \<le> app_sdl (dfdia (\<alpha> ;\<^sub>D dSDE_fresh1 x b \<sigma> H) (lift_sdl (SdL_fun \<phi>))) (Z, \<omega>) ()}
         \<subseteq> ?Pre \<union> B" and mB: "measure M B \<le> q"
     using dfresh_diff_split_q[OF x c2 sm \<phi>m nn gen c fe q exp] by blast
   have sub: "space M - ?Safe \<subseteq> ?Pre \<union> B"
   proof
     fix \<omega> assume "\<omega> \<in> space M - ?Safe"
-    then obtain v where \<omega>: "\<omega> \<in> space M" and v: "v \<in> tr_states (dtr (\<alpha> ;\<^sub>D dSDE_fresh x b \<sigma> H) (Z, \<omega>) ())"
+    then obtain v where \<omega>: "\<omega> \<in> space M" and v: "v \<in> tr_states (dtr (\<alpha> ;\<^sub>D dSDE_fresh1 x b \<sigma> H) (Z, \<omega>) ())"
       "\<not> safe (fst v)" by blast
     from dfresh_unsafe_reaches[where safe=safe and \<phi>=\<phi>, OF unsafe v] \<omega> B(2) show "\<omega> \<in> ?Pre \<union> B" by blast
   qed
@@ -723,18 +715,18 @@ theorem dfresh_box_diff_safe:
     and k: "0 < k" and fe: "dfresh_end P \<alpha> Z"
     and pre: "\<And>\<omega>. \<omega> \<in> space M \<Longrightarrow> app_sdl (dfdia \<alpha> (lift_sdl (SdL_fun \<phi>))) (Z, \<omega>) () \<le> ereal (k * p)"
     and unsafe: "\<And>s. \<not> safe s \<Longrightarrow> k \<le> \<phi> s"
-    and evs: "{\<omega>\<in>space M. \<forall>v \<in> tr_states (dtr (\<alpha> ;\<^sub>D dSDE_fresh x b \<sigma> H) (Z, \<omega>) ()). safe (fst v)} \<in> sets M"
-  shows "1 - p \<le> \<P>(\<omega> in M. \<forall>v \<in> tr_states (dtr (\<alpha> ;\<^sub>D dSDE_fresh x b \<sigma> H) (Z, \<omega>) ()). safe (fst v))"
+    and evs: "{\<omega>\<in>space M. \<forall>v \<in> tr_states (dtr (\<alpha> ;\<^sub>D dSDE_fresh1 x b \<sigma> H) (Z, \<omega>) ()). safe (fst v)} \<in> sets M"
+  shows "1 - p \<le> \<P>(\<omega> in M. \<forall>v \<in> tr_states (dtr (\<alpha> ;\<^sub>D dSDE_fresh1 x b \<sigma> H) (Z, \<omega>) ()). safe (fst v))"
 proof (cases "1 \<le> p")
   case True
-  have "0 \<le> \<P>(\<omega> in M. \<forall>v \<in> tr_states (dtr (\<alpha> ;\<^sub>D dSDE_fresh x b \<sigma> H) (Z, \<omega>) ()). safe (fst v))"
+  have "0 \<le> \<P>(\<omega> in M. \<forall>v \<in> tr_states (dtr (\<alpha> ;\<^sub>D dSDE_fresh1 x b \<sigma> H) (Z, \<omega>) ()). safe (fst v))"
     by (rule measure_nonneg)
   then show ?thesis using True by linarith
 next
   case False
   note e = dfresh_prefix_empty[OF nn k pre]
   have "1 - (\<P>(\<omega> in M. ereal k \<le> app_sdl (dfdia \<alpha> (lift_sdl (SdL_fun \<phi>))) (Z, \<omega>) ()) + p)
-      \<le> \<P>(\<omega> in M. \<forall>v \<in> tr_states (dtr (\<alpha> ;\<^sub>D dSDE_fresh x b \<sigma> H) (Z, \<omega>) ()). safe (fst v))"
+      \<le> \<P>(\<omega> in M. \<forall>v \<in> tr_states (dtr (\<alpha> ;\<^sub>D dSDE_fresh1 x b \<sigma> H) (Z, \<omega>) ()). safe (fst v))"
     by (rule dfresh_box_diff_safe_prob[OF x c2 sm \<phi>m nn gen k fe _ dfresh_prefix_p0[OF nn k pre]
           dfresh_prefix_exp[OF nn k pre] unsafe evs])
        (use False e in \<open>simp only: not_le sets.empty_sets\<close>)
@@ -750,14 +742,14 @@ theorem dfresh_box_diff:
     and gen: "H \<longrightarrow>\<^sub>S L x b \<sigma> (SdL_fun \<phi>) \<le> 0"
     and k: "0 < k" and fe: "dfresh_end P \<alpha> Z"
     and pre: "\<And>\<omega>. \<omega> \<in> space M \<Longrightarrow> app_sdl (dfdia \<alpha> (lift_sdl (SdL_fun \<phi>))) (Z, \<omega>) () \<le> ereal (k * p)"
-    and ev: "{\<omega>\<in>space M. ereal k \<le> app_sdl (dfdia (\<alpha> ;\<^sub>D dSDE_fresh x b \<sigma> H) (lift_sdl (SdL_fun \<phi>))) (Z, \<omega>) ()} \<in> sets M"
-  shows "1 - p \<le> \<P>(\<omega> in M. - ereal k < app_sdl (dfbox (\<alpha> ;\<^sub>D dSDE_fresh x b \<sigma> H) (- lift_sdl (SdL_fun \<phi>))) (Z, \<omega>) ())"
+    and ev: "{\<omega>\<in>space M. ereal k \<le> app_sdl (dfdia (\<alpha> ;\<^sub>D dSDE_fresh1 x b \<sigma> H) (lift_sdl (SdL_fun \<phi>))) (Z, \<omega>) ()} \<in> sets M"
+  shows "1 - p \<le> \<P>(\<omega> in M. - ereal k < app_sdl (dfbox (\<alpha> ;\<^sub>D dSDE_fresh1 x b \<sigma> H) (- lift_sdl (SdL_fun \<phi>))) (Z, \<omega>) ())"
 proof -
   have h: "(ereal (- k) < - a) = (a < ereal k)" for a by (cases a) simp_all
-  have "\<P>(\<omega> in M. ereal k \<le> app_sdl (dfdia (\<alpha> ;\<^sub>D dSDE_fresh x b \<sigma> H) (lift_sdl (SdL_fun \<phi>))) (Z, \<omega>) ()) \<le> p"
+  have "\<P>(\<omega> in M. ereal k \<le> app_sdl (dfdia (\<alpha> ;\<^sub>D dSDE_fresh1 x b \<sigma> H) (lift_sdl (SdL_fun \<phi>))) (Z, \<omega>) ()) \<le> p"
     by (rule dfresh_diff[OF x c2 sm \<phi>m nn gen k fe pre])
-  moreover have "{\<omega>\<in>space M. - ereal k < app_sdl (dfbox (\<alpha> ;\<^sub>D dSDE_fresh x b \<sigma> H) (- lift_sdl (SdL_fun \<phi>))) (Z, \<omega>) ()}
-      = space M - {\<omega>\<in>space M. ereal k \<le> app_sdl (dfdia (\<alpha> ;\<^sub>D dSDE_fresh x b \<sigma> H) (lift_sdl (SdL_fun \<phi>))) (Z, \<omega>) ()}"
+  moreover have "{\<omega>\<in>space M. - ereal k < app_sdl (dfbox (\<alpha> ;\<^sub>D dSDE_fresh1 x b \<sigma> H) (- lift_sdl (SdL_fun \<phi>))) (Z, \<omega>) ()}
+      = space M - {\<omega>\<in>space M. ereal k \<le> app_sdl (dfdia (\<alpha> ;\<^sub>D dSDE_fresh1 x b \<sigma> H) (lift_sdl (SdL_fun \<phi>))) (Z, \<omega>) ()}"
     by (auto simp: dfbox_def uminus_app h not_le)
   ultimately show ?thesis
     using prob_space.prob_compl[OF sdl_prob_space ev] by (simp add: not_le)

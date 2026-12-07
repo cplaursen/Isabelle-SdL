@@ -616,3 +616,32 @@ outcome. A positive finite endpoint is still observed only at a left limit.
   instance of the program-generic `_gen` rule. Only the monotonicity adapters `dSDE_md_mon`
   and `dSDE_fresh_md_mon` keep `vwb_lens x`.
 - No proved statement changed. The scalar `SDE`, its rules and #28 are untouched.
+
+### 39. The program `SDE` is now the Euclidean program (T12; PLAN Decision 15)
+- Change: `SDE` (and `dSDE`, `SDE_fresh`, `dSDE_fresh`) is now the vector program of #37
+  (formerly `SDE_md`), with `x :: 'v ⟹ 's`, `'v::euclidean_space` and one `unit` column.
+  The abbreviations `SDE1`, `dSDE1`, `SDE_fresh1`, `dSDE_fresh1` are the scalar instance
+  `SDE x b (λk _. σ k) H`. The wrappers `SDE_md`, `dSDE_md`, `SDE_fresh_md` and
+  `dSDE_fresh_md` are deleted.
+- Semantics: on per-start null sets the pointwise behaviour differs from #28. For example,
+  the vector program stops at time 0 on a null set even when its data are valid (#37).
+  The uniform null set over the starts of a slice (`sde_run_flow`) has no counterpart.
+  No statement depends on it: the rules use the per-start reference (`SDE_md_ae_ref`)
+  and random-start Ville by freezing (#38).
+- The old scalar program is kept as `SDE_sc` in `SdL_SDE_sem`, as a reference, with its
+  lemmas (`sde_run_flow`, `sde_regb`, `sde_pflow`, `SDE_reach_approx`). The rules there
+  are renamed `diff_sc` and `diff_random_sc`. `SdL_SDE_sem` is no longer a sublocale of
+  `sdl_sde`; the sublocale now lives in `SdL_SDE_Scalar`.
+- Locale `sdl_sde` (`SdL_SDE`): the program is polymorphic in `'v`, and `SDE_starts` loses
+  its `vwb_lens x` premise. This is a strengthening.
+- Every other lemma keeps its name, and its statement is the old text with `SDE ↦ SDE1`
+  (etc.) substituted. This was checked mechanically against c3477bd. The scalar rules
+  (`diff`, `diff_random`, `ddiff`, `dfresh_diff`, …) keep their premises, some of which
+  are now unused (`vwb_lens`, `sde_coeffs`, `sde_open`). They are proved from the
+  vector rules through the bridges `sde_ok_md_real`, `sde_c2_md_real`, `L_md_real`,
+  `sde_meas_md_real`, `SDE1_ville_at`, `SDE1_ville_random` and `SDE1_not_ok_fdia`.
+  `dfsystem_upto_bound` is byte-identical.
+- Exceptions to the substitution rule: `dSDE_fresh_eq` is now stated at the general
+  type, and the fact labels of `sde_run_md_measurable_at` are renamed (`good_at`, …)
+  to avoid a duplicate-fact clash in the `fresh_model` interpretation. `SDE_fresh_mon`
+  and `dSDE_mon` keep an `sde_open` premise that is no longer used.

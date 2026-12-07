@@ -128,19 +128,19 @@ subsection \<open> SDE programs \<close>
 text \<open> @{term "SDE x b \<sigma> H"} evolves the coordinate @{term x} by
   @{text "dx = b dt + \<sigma> dW"} while the state stays in @{term H}, and stops at the exit
   time. The locale @{text sdl_sde} states the pathwise facts that the SDE semantics
-  satisfies, for an arbitrary program. The concrete program is defined in
-  @{text SdL_SDE_sem}, where @{locale sdl_brownian} is shown to be a sublocale of
-  @{text sdl_sde}. \<close>
+  satisfies, for an arbitrary program with a Euclidean coordinate. The concrete program is defined in
+  @{text SdL_SDE_Sem_MD}, and @{locale sdl_brownian} is shown to be a sublocale of
+  @{text sdl_sde} in @{text SdL_SDE_Scalar}. \<close>
 
 locale sdl_sde = sdl_brownian W F S
   for W :: "(real, 'a, real) stochastic_process" and F :: "real \<Rightarrow> 'a measure"
     and S :: "'s measure" +
-  fixes SDE :: "(real \<Longrightarrow> 's) \<comment> \<open> Moving coordinate \<close>
-             \<Rightarrow> ('s \<Rightarrow> real) \<comment> \<open> Drift \<close>
-             \<Rightarrow> ('s \<Rightarrow> real) \<comment> \<open> Diffusion \<close>
+  fixes SDE :: "('v::euclidean_space \<Longrightarrow> 's) \<comment> \<open> Moving coordinate \<close>
+             \<Rightarrow> ('s \<Rightarrow> 'v) \<comment> \<open> Drift \<close>
+             \<Rightarrow> ('s \<Rightarrow> unit \<Rightarrow> 'v) \<comment> \<open> Diffusion \<close>
              \<Rightarrow> ('s \<Rightarrow> bool) \<comment> \<open> Domain \<close>
              \<Rightarrow> ('a, 's) shp"
-  assumes SDE_starts: "vwb_lens x \<Longrightarrow> SHP_starts (SDE x b \<sigma> H)"
+  assumes SDE_starts: "SHP_starts (SDE x b \<sigma> H)"
     and mon': "\<lbrakk>vwb_lens x; sde_open x H;
                \<And>v. v \<in> closure {v. H (put\<^bsub>x\<^esub> k v)} \<Longrightarrow> app_sdl f (put\<^bsub>x\<^esub> k v) \<omega> \<le> l;
                H k; 0 \<le> l\<rbrakk>

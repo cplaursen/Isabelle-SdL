@@ -59,7 +59,7 @@ text \<open> The example in a probabilistic setting with SDE semantics. \<close>
 context SdL_example_sde
 begin
 
-definition "dSHP_example \<equiv> ((dtest (x\<^sup>2 + y\<^sup>2 \<le> 1/3)\<^sub>e ;\<^sub>D dassign [x \<leadsto> x/2]) ;\<^sub>D dSDE x (- $x / 2)\<^sub>e ($x)\<^sub>e H)"
+definition "dSHP_example \<equiv> ((dtest (x\<^sup>2 + y\<^sup>2 \<le> 1/3)\<^sub>e ;\<^sub>D dassign [x \<leadsto> x/2]) ;\<^sub>D dSDE1 x (- $x / 2)\<^sub>e ($x)\<^sub>e H)"
 
 definition "dSdL_system \<equiv> dfdia dSHP_example (SdL_fun (x\<^sup>2 + y\<^sup>2)\<^sub>e)"
 

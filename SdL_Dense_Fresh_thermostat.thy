@@ -24,9 +24,9 @@ declare [[literal_variables]]
 locale thermostat_fresh = thermostat_sde + sdl_fresh
 begin
 
-definition "dfOn_SDE \<equiv> dSDE_fresh temp (temp + increase_rate)\<^sub>e (0.1)\<^sub>e (temp < 25)\<^sub>e"
+definition "dfOn_SDE \<equiv> dSDE_fresh1 temp (temp + increase_rate)\<^sub>e (0.1)\<^sub>e (temp < 25)\<^sub>e"
 
-definition "dfOff_SDE \<equiv> dSDE_fresh temp (temp - decrease_rate)\<^sub>e (0.1)\<^sub>e (temp > 20)\<^sub>e"
+definition "dfOff_SDE \<equiv> dSDE_fresh1 temp (temp - decrease_rate)\<^sub>e (0.1)\<^sub>e (temp > 20)\<^sub>e"
 
 definition "dfupdate_state \<equiv>
   dcond (\<lambda>z. (temp \<le> 20)\<^sub>e (fst z)) (dfassign [state \<leadsto> On]) (dfassign [state \<leadsto> Off])"
@@ -57,15 +57,21 @@ next
   have x: "vwb_lens temp" by simp
   from False have nok: "\<not> sde_ok temp (temp + increase_rate)\<^sub>e (0.1)\<^sub>e (temp < 25)\<^sub>e k"
     by (simp add: sde_ok_def)
+  have nokm: "\<not> sde_good_md temp (temp + increase_rate)\<^sub>e (\<lambda>k _. (0.1)\<^sub>e k) (temp < 25)\<^sub>e k \<omega>'" for \<omega>'
+  proof -
+    have "\<not> sde_ok_md temp (temp + increase_rate)\<^sub>e (\<lambda>k _. (0.1)\<^sub>e k) (temp < 25)\<^sub>e k"
+      using nok sde_ok_md_real by metis
+    then show ?thesis by (simp add: sde_good_md_def)
+  qed
   show ?thesis
-    unfolding dfdia_app dfOn_SDE_def dSDE_fresh_eq states_dflow[OF SDE_fresh_starts[OF x]]
+    unfolding dfdia_app dfOn_SDE_def dSDE_fresh_eq states_dflow[OF SDE_fresh_md_starts]
   proof (rule SUP_least, safe)
     fix t v
-    assume "SHP_process (SDE_fresh temp (temp + increase_rate)\<^sub>e (0.1)\<^sub>e (temp < 25)\<^sub>e) (k, \<omega>) t () = Some v"
-    then obtain v1 where v1: "SHP_process (SDE temp (temp + increase_rate)\<^sub>e (0.1)\<^sub>e (temp < 25)\<^sub>e) k t \<omega> = Some v1"
+    assume "SHP_process (SDE_fresh1 temp (temp + increase_rate)\<^sub>e (0.1)\<^sub>e (temp < 25)\<^sub>e) (k, \<omega>) t () = Some v"
+    then obtain v1 where v1: "SHP_process (SDE1 temp (temp + increase_rate)\<^sub>e (0.1)\<^sub>e (temp < 25)\<^sub>e) k t \<omega> = Some v1"
       "v = (v1, \<theta> t \<omega>)"
       by (auto simp: SDE_fresh_def SHP_process_clocked)
-    then have "v1 = k" using nok by (simp add: SHP_process_SDE split: if_splits)
+    then have "v1 = k" using nokm by (simp add: SHP_process_SDE_md split: if_splits)
     then show "app_sdl (lift_sdl (SdL_fun (temp)\<^sup>e)) v () \<le> 25"
       using assms v1 by (simp add: SdL_fun.rep_eq)
   qed

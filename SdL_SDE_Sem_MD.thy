@@ -4,7 +4,13 @@ begin
 
 section \<open>The one-driver Euclidean SDE program\<close>
 
-text \<open>The selected pair is regularised only in time. Invalid data and bad paths stop
+text \<open>This is the program @{text SDE} of the logic, after the switch to the Euclidean
+  program (SOUNDNESS #39). Its lemma names keep the earlier suffix: the lemmas with the prefix SDE_md_, the suffix _md
+  and @{text SHP_process_SDE_md} now talk about @{text SDE}. The scalar
+  program of @{text SdL_SDE_sem} is @{text SDE_sc}. The abbreviation @{text SDE1} restricts
+  @{text SDE} to a real coordinate with a scalar diffusion.
+
+  The selected pair is regularised only in time. Invalid data and bad paths stop
   immediately in the initial state. A positive finite lifetime is reached only when
   the trajectory has a left limit there.\<close>
 
@@ -122,44 +128,47 @@ proof -
   qed
 qed
 
-definition SDE_md :: "('v::euclidean_space \<Longrightarrow> 's) \<Rightarrow> ('s \<Rightarrow> 'v) \<Rightarrow>
+definition SDE :: "('v::euclidean_space \<Longrightarrow> 's) \<Rightarrow> ('s \<Rightarrow> 'v) \<Rightarrow>
     ('s \<Rightarrow> unit \<Rightarrow> 'v) \<Rightarrow> ('s \<Rightarrow> bool) \<Rightarrow> ('a, 's) shp" where
-  "SDE_md x b \<sigma> H = mk_SHP (\<lambda>k w.
+  "SDE x b \<sigma> H = mk_SHP (\<lambda>k w.
     ((\<lambda>t. if sde_good_md x b \<sigma> H k w then
       if sde_reach_md (sde_Y_md x b \<sigma> H k) (sde_T_md x b \<sigma> H k) t w
       then Some (put\<^bsub>x\<^esub> k (sde_Y_md x b \<sigma> H k t w)) else None
       else if t = 0 then Some k else None), enn2ereal (sde_T_md x b \<sigma> H k w)))"
+
+abbreviation SDE1 :: "(real \<Longrightarrow> 's) \<Rightarrow> ('s \<Rightarrow> real) \<Rightarrow> ('s \<Rightarrow> real) \<Rightarrow> ('s \<Rightarrow> bool) \<Rightarrow> ('a, 's) shp" where
+  "SDE1 x b \<sigma> H \<equiv> SDE x b (\<lambda>k _. \<sigma> k) H"
 
 lemma SDE_md_rep:
-  "dest_SHP (SDE_md x b \<sigma> H) = (\<lambda>k w.
+  "dest_SHP (SDE x b \<sigma> H) = (\<lambda>k w.
     ((\<lambda>t. if sde_good_md x b \<sigma> H k w then
       if sde_reach_md (sde_Y_md x b \<sigma> H k) (sde_T_md x b \<sigma> H k) t w
       then Some (put\<^bsub>x\<^esub> k (sde_Y_md x b \<sigma> H k t w)) else None
       else if t = 0 then Some k else None), enn2ereal (sde_T_md x b \<sigma> H k w)))"
-  unfolding SDE_md_def by (rule mk_SHP_inverse) (auto simp: wb_SHP_def)
+  unfolding SDE_def by (rule mk_SHP_inverse) (auto simp: wb_SHP_def)
 
 lemma SHP_process_SDE_md:
-  "SHP_process (SDE_md x b \<sigma> H) k t w = (if sde_good_md x b \<sigma> H k w then
+  "SHP_process (SDE x b \<sigma> H) k t w = (if sde_good_md x b \<sigma> H k w then
      if sde_reach_md (sde_Y_md x b \<sigma> H k) (sde_T_md x b \<sigma> H k) t w
      then Some (put\<^bsub>x\<^esub> k (sde_Y_md x b \<sigma> H k t w)) else None
      else if t = 0 then Some k else None)"
   by (simp add: SHP_process.rep_eq SDE_md_rep)
 
 lemma SHP_time_SDE_md:
-  "SHP_time (SDE_md x b \<sigma> H) k w = enn2ereal (sde_T_md x b \<sigma> H k w)"
+  "SHP_time (SDE x b \<sigma> H) k w = enn2ereal (sde_T_md x b \<sigma> H k w)"
   by (simp add: SHP_time.rep_eq SDE_md_rep)
 
 lemma SDE_md_stop_zero:
   assumes "\<not> sde_good_md x b \<sigma> H k w"
-  shows "SHP_time (SDE_md x b \<sigma> H) k w = 0"
-    and "SHP_process (SDE_md x b \<sigma> H) k t w = (if t = 0 then Some k else None)"
+  shows "SHP_time (SDE x b \<sigma> H) k w = 0"
+    and "SHP_process (SDE x b \<sigma> H) k t w = (if t = 0 then Some k else None)"
   using assms by (simp_all add: SHP_time_SDE_md SHP_process_SDE_md sde_T_md_def zero_ennreal.rep_eq)
 
-lemma SDE_md_starts: "SHP_starts (SDE_md x b \<sigma> H)"
+lemma SDE_md_starts: "SHP_starts (SDE x b \<sigma> H)"
   unfolding SHP_starts_def
 proof (intro allI)
   fix k w
-  show "SHP_process (SDE_md x b \<sigma> H) k 0 w = Some k"
+  show "SHP_process (SDE x b \<sigma> H) k 0 w = Some k"
   proof (cases "sde_good_md x b \<sigma> H k w")
     case True
     then have "vwb_lens x" by (simp add: sde_good_md_def sde_ok_md_def)
@@ -169,7 +178,7 @@ proof (intro allI)
 qed
 
 lemma SDE_md_process_closure:
-  assumes x: "vwb_lens x" and Hk: "H k" and Y: "SHP_process (SDE_md x b \<sigma> H) k t w = Some z"
+  assumes x: "vwb_lens x" and Hk: "H k" and Y: "SHP_process (SDE x b \<sigma> H) k t w = Some z"
   shows "\<exists>v\<in>closure {u. H (put\<^bsub>x\<^esub> k u)}. z = put\<^bsub>x\<^esub> k v"
 proof (cases "sde_good_md x b \<sigma> H k w")
   case True
@@ -187,23 +196,23 @@ qed
 lemma SDE_md_mon:
   assumes x: "vwb_lens x" and Hk: "H k" and l: "0 \<le> l"
     and f: "\<And>v. v \<in> closure {u. H (put\<^bsub>x\<^esub> k u)} \<Longrightarrow> app_sdl f (put\<^bsub>x\<^esub> k v) w \<le> l"
-  shows "(\<langle>SDE_md x b \<sigma> H\<rangle> f) k w \<le> l"
+  shows "(\<langle>SDE x b \<sigma> H\<rangle> f) k w \<le> l"
   unfolding fdia_eq_Sup_val
 proof (rule Sup_least, safe)
   fix t :: real
-  assume "0 \<le> t" "ereal t \<le> SHP_time (SDE_md x b \<sigma> H) k w"
-  show "fdia_val (SDE_md x b \<sigma> H) f k t w \<le> l"
+  assume "0 \<le> t" "ereal t \<le> SHP_time (SDE x b \<sigma> H) k w"
+  show "fdia_val (SDE x b \<sigma> H) f k t w \<le> l"
     using l SDE_md_process_closure[where H = H, OF x Hk, of b \<sigma> t w] f
-    by (cases "SHP_process (SDE_md x b \<sigma> H) k t w") (auto simp: fdia_val_def)
+    by (cases "SHP_process (SDE x b \<sigma> H) k t w") (auto simp: fdia_val_def)
 qed
 
 lemma SDE_md_rcont:
   assumes f: "\<And>k \<omega>. H k \<Longrightarrow> continuous_on {v. H (put\<^bsub>x\<^esub> k v)} (\<lambda>v. app_sdl f (put\<^bsub>x\<^esub> k v) \<omega>)"
-  shows "shp_rcont (SDE_md x b \<sigma> H) f"
+  shows "shp_rcont (SDE x b \<sigma> H) f"
   unfolding shp_rcont_def
 proof (intro allI impI)
   fix k \<omega> and t :: real
-  assume t: "0 \<le> t" "ereal t < SHP_time (SDE_md x b \<sigma> H) k \<omega>"
+  assume t: "0 \<le> t" "ereal t < SHP_time (SDE x b \<sigma> H) k \<omega>"
   let ?\<zeta> = "sde_T_md x b \<sigma> H k \<omega>" and ?Y = "\<lambda>s. sde_Y_md x b \<sigma> H k s \<omega>"
   let ?G = "{v. H (put\<^bsub>x\<^esub> k v)}" and ?g = "\<lambda>v. app_sdl f (put\<^bsub>x\<^esub> k v) \<omega>"
   have tz: "ennreal t < ?\<zeta>"
@@ -237,11 +246,11 @@ proof (intro allI impI)
     using comp tD by (simp add: continuous_on_eq_continuous_within)
   then have c: "continuous (at_right t) (\<lambda>s. ?g (?Y s))"
     using le unfolding continuous_within by (rule tendsto_mono[rotated])
-  have E: "eventually (\<lambda>s. ?g (?Y s) = fdia_val (SDE_md x b \<sigma> H) f k s \<omega>) (at_right t)"
+  have E: "eventually (\<lambda>s. ?g (?Y s) = fdia_val (SDE x b \<sigma> H) f k s \<omega>) (at_right t)"
     using ev by (rule eventually_mono) (use good in \<open>auto simp: D_def fdia_val_def SHP_process_SDE_md sde_reach_md_def\<close>)
-  have V: "fdia_val (SDE_md x b \<sigma> H) f k t \<omega> = ?g (?Y t)"
+  have V: "fdia_val (SDE x b \<sigma> H) f k t \<omega> = ?g (?Y t)"
     using tD good by (auto simp: D_def fdia_val_def SHP_process_SDE_md sde_reach_md_def)
-  show "continuous (at_right t) (\<lambda>s. fdia_val (SDE_md x b \<sigma> H) f k s \<omega>)"
+  show "continuous (at_right t) (\<lambda>s. fdia_val (SDE x b \<sigma> H) f k s \<omega>)"
     unfolding continuous_within V using c E unfolding continuous_within by (rule Lim_transform_eventually)
 qed
 
@@ -332,8 +341,8 @@ lemma SDE_md_ae_ref:
   assumes ok: "sde_ok_md x b \<sigma> H k"
     and ref: "ito_lsde_props_md {v. H (put\<^bsub>x\<^esub> k v)} (\<lambda>v. b (put\<^bsub>x\<^esub> k v))
       (\<lambda>v. \<sigma> (put\<^bsub>x\<^esub> k v) ()) (\<lambda>_. get\<^bsub>x\<^esub> k) Y Z"
-  shows "AE w in M. SHP_time (SDE_md x b \<sigma> H) k w = enn2ereal (Z w) \<and>
-    (\<forall>t. SHP_process (SDE_md x b \<sigma> H) k t w =
+  shows "AE w in M. SHP_time (SDE x b \<sigma> H) k w = enn2ereal (Z w) \<and>
+    (\<forall>t. SHP_process (SDE x b \<sigma> H) k t w =
       (if sde_reach_md Y Z t w then Some (put\<^bsub>x\<^esub> k (Y t w)) else None))"
   using sde_run_md_ae_ref[OF ok ref]
 proof eventually_elim
@@ -343,7 +352,7 @@ proof eventually_elim
     and eq: "\<And>s. 0 \<le> s \<Longrightarrow> ennreal s < Z w \<Longrightarrow> ?Y s w = Y s w"
     using elim by blast+
   have pos: "0 < Z w" using ref unfolding ito_lsde_props_md_def by blast
-  have run: "SHP_process (SDE_md x b \<sigma> H) k t w =
+  have run: "SHP_process (SDE x b \<sigma> H) k t w =
       (if sde_reach_md Y Z t w then Some (put\<^bsub>x\<^esub> k (Y t w)) else None)" for t
   proof (cases "0 \<le> t \<and> ennreal t = Z w")
     case False

@@ -846,44 +846,44 @@ qed
 context sdl_brownian
 begin
 
-text \<open> The SDE is the embedding of the SDE of @{text SdL_SDE_sem}: one segment, which ends
-  at the exit time when the path has a left limit there. \<close>
+text \<open> The SDE is the embedding of the Euclidean SDE of @{text SdL_SDE_Sem_MD}: one segment, which
+  ends at the exit time when the path has a left limit there. \<close>
 
-definition dSDE :: "(real \<Longrightarrow> 's) \<Rightarrow> ('s \<Rightarrow> real) \<Rightarrow> ('s \<Rightarrow> real) \<Rightarrow> ('s \<Rightarrow> bool) \<Rightarrow> ('a, 's) dshp" where
+definition dSDE :: "('v::euclidean_space \<Longrightarrow> 's) \<Rightarrow> ('s \<Rightarrow> 'v) \<Rightarrow> ('s \<Rightarrow> unit \<Rightarrow> 'v) \<Rightarrow> ('s \<Rightarrow> bool) \<Rightarrow> ('a, 's) dshp" where
 "dSDE x b \<sigma> H = dflow (SDE x b \<sigma> H)"
 
-lemma dfdia_dSDE: "vwb_lens x \<Longrightarrow> 0 \<le> f \<Longrightarrow> dfdia (dSDE x b \<sigma> H) f = \<langle>SDE x b \<sigma> H\<rangle> f"
-  unfolding dSDE_def by (rule dfdia_dflow[OF SDE_starts])
+abbreviation dSDE1 :: "(real \<Longrightarrow> 's) \<Rightarrow> ('s \<Rightarrow> real) \<Rightarrow> ('s \<Rightarrow> real) \<Rightarrow> ('s \<Rightarrow> bool) \<Rightarrow> ('a, 's) dshp" where
+  "dSDE1 x b \<sigma> H \<equiv> dSDE x b (\<lambda>k _. \<sigma> k) H"
+
+lemma dfdia_dSDE_md: "0 \<le> f \<Longrightarrow> dfdia (dSDE x b \<sigma> H) f = \<langle>SDE x b \<sigma> H\<rangle> f"
+  unfolding dSDE_def by (rule dfdia_dflow[OF SDE_md_starts])
+
+lemma dfdia_dSDE: "vwb_lens x \<Longrightarrow> 0 \<le> f \<Longrightarrow> dfdia (dSDE1 x b \<sigma> H) f = \<langle>SDE1 x b \<sigma> H\<rangle> f"
+  by (rule dfdia_dSDE_md)
 
 text \<open> @{text "mon'"} without the condition on the sign of the bound: undefined times no
-  longer contribute 0. Sketch: the states are those of the SDE path up to the exit
+  longer contribute 0. The states are those of the SDE path up to the exit
   (@{thm [source] states_dflow}), all in the closure of the slice (as in
-  @{thm [source] SDE_mon}); if the data are not admissible the only state is k. \<close>
+  @{thm [source] SDE_md_mon}); a start outside the domain is the only state. \<close>
+
+lemma dSDE_md_mon:
+  assumes x: "vwb_lens x" and Hk: "H k"
+    and f: "\<And>v. v \<in> closure {v. H (put\<^bsub>x\<^esub> k v)} \<Longrightarrow> app_sdl f (put\<^bsub>x\<^esub> k v) \<omega> \<le> l"
+  shows "app_sdl (dfdia (dSDE x b \<sigma> H) f) k \<omega> \<le> l"
+  unfolding dfdia_app dSDE_def states_dflow[OF SDE_md_starts]
+proof (rule SUP_least, safe)
+  fix t v
+  assume t: "0 \<le> t" "SHP_process (SDE x b \<sigma> H) k t \<omega> = Some v"
+  obtain u where "u \<in> closure {v. H (put\<^bsub>x\<^esub> k v)}" "v = put\<^bsub>x\<^esub> k u"
+    using SDE_md_process_closure[OF x Hk t(2)] by blast
+  then show "app_sdl f v \<omega> \<le> l" using f by simp
+qed
 
 lemma dSDE_mon:
   assumes "vwb_lens x" "sde_open x H" "H k"
     and f: "\<And>v. v \<in> closure {v. H (put\<^bsub>x\<^esub> k v)} \<Longrightarrow> app_sdl f (put\<^bsub>x\<^esub> k v) \<omega> \<le> l"
-  shows "app_sdl (dfdia (dSDE x b \<sigma> H) f) k \<omega> \<le> l"
-  unfolding dfdia_app dSDE_def states_dflow[OF SDE_starts[OF assms(1)]]
-proof (rule SUP_least, safe)
-  fix t v
-  assume t: "0 \<le> t" "SHP_process (SDE x b \<sigma> H) k t \<omega> = Some v"
-  show "app_sdl f v \<omega> \<le> l"
-  proof (cases "sde_ok x b \<sigma> H k")
-    case True
-    obtain u where "u \<in> closure {v. H (put\<^bsub>x\<^esub> k v)}" "v = put\<^bsub>x\<^esub> k u"
-      using SDE_process_closure[OF True t(2)] by blast
-    then show ?thesis using f by simp
-  next
-    case False
-    have "get\<^bsub>x\<^esub> k \<in> closure {v. H (put\<^bsub>x\<^esub> k v)}"
-      using assms(1,3) by (intro closure_subset[THEN subsetD]) simp
-    then have "app_sdl f k \<omega> \<le> l"
-      using f[of "get\<^bsub>x\<^esub> k"] assms(1) by simp
-    then show ?thesis
-      using False t(2) by (auto simp: SHP_process_SDE split: if_splits)
-  qed
-qed
+  shows "app_sdl (dfdia (dSDE1 x b \<sigma> H) f) k \<omega> \<le> l"
+  by (rule dSDE_md_mon[where x = x and H = H and k = k, OF assms(1,3)]) (rule f)
 
 text \<open> The differential rule @{text ddiff} and its random-end version are in
   @{text SdL_Dense_SDE}. \<close>

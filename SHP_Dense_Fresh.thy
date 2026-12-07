@@ -323,13 +323,16 @@ begin
 text \<open> The fresh SDE: the embedding of @{const SDE_fresh}, one segment along which the
   outcome is shifted by the elapsed time. \<close>
 
-definition dSDE_fresh :: "(real \<Longrightarrow> 's) \<Rightarrow> ('s \<Rightarrow> real) \<Rightarrow> ('s \<Rightarrow> real) \<Rightarrow> ('s \<Rightarrow> bool) \<Rightarrow> ('a, 's) fdshp" where
+definition dSDE_fresh :: "('v::euclidean_space \<Longrightarrow> 's) \<Rightarrow> ('s \<Rightarrow> 'v) \<Rightarrow> ('s \<Rightarrow> unit \<Rightarrow> 'v) \<Rightarrow> ('s \<Rightarrow> bool) \<Rightarrow> ('a, 's) fdshp" where
 "dSDE_fresh x b \<sigma> H = dclocked \<theta> (SDE x b \<sigma> H)"
+
+abbreviation dSDE_fresh1 :: "(real \<Longrightarrow> 's) \<Rightarrow> ('s \<Rightarrow> real) \<Rightarrow> ('s \<Rightarrow> real) \<Rightarrow> ('s \<Rightarrow> bool) \<Rightarrow> ('a, 's) fdshp" where
+  "dSDE_fresh1 x b \<sigma> H \<equiv> dSDE_fresh x b (\<lambda>k _. \<sigma> k) H"
 
 lemma dSDE_fresh_eq: "dSDE_fresh x b \<sigma> H = dflow (SDE_fresh x b \<sigma> H)"
   by (simp add: dSDE_fresh_def SDE_fresh_def dclocked_eq)
 
-lemma dconsumes_dSDE_fresh: "dconsumes (dSDE_fresh x b \<sigma> H)"
+lemma dconsumes_dSDE_fresh: "dconsumes (dSDE_fresh1 x b \<sigma> H)"
   by (simp add: dSDE_fresh_def dconsumes_dclocked)
 
 subsubsection \<open> Fresh ends \<close>
@@ -573,11 +576,10 @@ text \<open> The fresh SDE has a fresh end: the strong Markov property of the sh
 
 lemma dfresh_end_dSDE:
   assumes ok: "sde_ok x b \<sigma> H k" and put: "put\<^bsub>x\<^esub> k \<in> borel \<rightarrow>\<^sub>M S"
-  shows "\<exists>P. dfresh_end P (dSDE_fresh x b \<sigma> H) k"
+  shows "\<exists>P. dfresh_end P (dSDE_fresh1 x b \<sigma> H) k"
 proof -
-  obtain P where P: "fresh_end P (SDE_fresh x b \<sigma> H) k" using fresh_end_SDE[OF ok put] by blast
-  have "vwb_lens x" using ok by (simp add: sde_ok_def)
-  then have "SHP_starts (SDE_fresh x b \<sigma> H)" by (rule SDE_fresh_starts)
+  obtain P where P: "fresh_end P (SDE_fresh1 x b \<sigma> H) k" using fresh_end_SDE[OF ok put] by blast
+  have "SHP_starts (SDE_fresh1 x b \<sigma> H)" by (rule SDE_fresh_md_starts)
   then show ?thesis unfolding dSDE_fresh_eq using dfresh_end_dflow P by blast
 qed
 
@@ -1869,8 +1871,8 @@ text \<open> As @{text fdia_SDE_fresh}: without a prefix, the fresh SDE is the S
 
 lemma dfdia_dSDE_fresh:
   assumes x: "vwb_lens x" and oi: "outcome_indep f" and f0: "0 \<le> f"
-  shows "dfdia (dSDE_fresh x b \<sigma> H) (lift_sdl f) = lift_sdl (dfdia (dSDE x b \<sigma> H) f)"
-  using dfdia_dclocked[OF SDE_starts[OF x] oi f0] dfdia_dSDE[OF x f0]
+  shows "dfdia (dSDE_fresh1 x b \<sigma> H) (lift_sdl f) = lift_sdl (dfdia (dSDE1 x b \<sigma> H) f)"
+  using dfdia_dclocked[OF SDE_md_starts oi f0] dfdia_dSDE[OF x f0]
   by (simp add: dSDE_fresh_def)
 
 text \<open> @{text mon'} for the fresh SDE (as @{text SDE_fresh_mon}); the sign condition on the
@@ -1879,28 +1881,16 @@ text \<open> @{text mon'} for the fresh SDE (as @{text SDE_fresh_mon}); the sign
 lemma dSDE_fresh_mon:
   assumes x: "vwb_lens x" and "sde_open x H" and Hk: "H k"
     and f: "\<And>v \<omega>'. v \<in> closure {v. H (put\<^bsub>x\<^esub> k v)} \<Longrightarrow> app_sdl f (put\<^bsub>x\<^esub> k v, \<omega>') () \<le> l"
-  shows "app_sdl (dfdia (dSDE_fresh x b \<sigma> H) f) (k, \<omega>) () \<le> l"
-  unfolding dfdia_app dSDE_fresh_eq states_dflow[OF SDE_fresh_starts[OF x]]
+  shows "app_sdl (dfdia (dSDE_fresh1 x b \<sigma> H) f) (k, \<omega>) () \<le> l"
+  unfolding dfdia_app dSDE_fresh_eq states_dflow[OF SDE_fresh_md_starts]
 proof (rule SUP_least, safe)
   fix t v
-  assume t: "0 \<le> t" "SHP_process (SDE_fresh x b \<sigma> H) (k, \<omega>) t () = Some v"
-  obtain v1 where v1: "SHP_process (SDE x b \<sigma> H) k t \<omega> = Some v1" "v = (v1, \<theta> t \<omega>)"
+  assume t: "0 \<le> t" "SHP_process (SDE_fresh1 x b \<sigma> H) (k, \<omega>) t () = Some v"
+  obtain v1 where v1: "SHP_process (SDE1 x b \<sigma> H) k t \<omega> = Some v1" "v = (v1, \<theta> t \<omega>)"
     using t(2) by (auto simp: SDE_fresh_def SHP_process_clocked)
-  show "app_sdl f v () \<le> l"
-  proof (cases "sde_ok x b \<sigma> H k")
-    case True
-    obtain u where "u \<in> closure {v. H (put\<^bsub>x\<^esub> k v)}" "v1 = put\<^bsub>x\<^esub> k u"
-      using SDE_process_closure[OF True v1(1)] by blast
-    then show ?thesis using v1(2) f[of u "\<theta> t \<omega>"] by simp
-  next
-    case False
-    have "get\<^bsub>x\<^esub> k \<in> closure {v. H (put\<^bsub>x\<^esub> k v)}"
-      using x Hk by (intro closure_subset[THEN subsetD]) simp
-    then have "app_sdl f (k, \<theta> t \<omega>) () \<le> l"
-      using f[of "get\<^bsub>x\<^esub> k" "\<theta> t \<omega>"] x by simp
-    then show ?thesis
-      using False v1 by (auto simp: SHP_process_SDE split: if_splits)
-  qed
+  obtain u where "u \<in> closure {v. H (put\<^bsub>x\<^esub> k v)}" "v1 = put\<^bsub>x\<^esub> k u"
+    using SDE_md_process_closure[OF x Hk v1(1)] by blast
+  then show "app_sdl f v () \<le> l" using v1(2) f[of u "\<theta> t \<omega>"] by simp
 qed
 
 end

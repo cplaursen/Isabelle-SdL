@@ -1,5 +1,5 @@
 theory SHP_Fresh
-  imports SdL_SDE_sem "Ito_Integral.Shift_Strong_Markov"
+  imports SdL_SDE_Scalar "Ito_Integral.Shift_Strong_Markov"
 begin
 
 section \<open> Fresh randomness: programs over state and remaining outcome (prototype) \<close>
@@ -461,19 +461,24 @@ locale sdl_fresh = sdl_brownian W F S + fresh_outcome \<theta> \<delta> U
         (\<forall>f\<in>\<F>. \<forall>\<omega>\<in>space M. \<forall>t\<ge>0. continuous (at_right t) (\<lambda>s. f (\<theta> s \<omega>)))"
 begin
 
-text \<open> The fresh SDE: the SDE of @{text SdL_SDE_sem}, run under the remaining outcome,
+text \<open> The fresh SDE: the Euclidean SDE of @{text SdL_SDE_Sem_MD}, run under the remaining outcome,
   which it shifts by the elapsed time. After a prefix that ends at time @{term s} in
   outcome @{term "\<theta> s \<omega>"}, it is driven by @{term "\<lambda>t. process W t (\<theta> s \<omega>)"}, the
   increments of @{term W} after @{term s} (@{thm W_\<theta>}). \<close>
 
-definition SDE_fresh :: "(real \<Longrightarrow> 's) \<Rightarrow> ('s \<Rightarrow> real) \<Rightarrow> ('s \<Rightarrow> real) \<Rightarrow> ('s \<Rightarrow> bool) \<Rightarrow> ('a, 's) fshp" where
+definition SDE_fresh :: "('v::euclidean_space \<Longrightarrow> 's) \<Rightarrow> ('s \<Rightarrow> 'v) \<Rightarrow> ('s \<Rightarrow> unit \<Rightarrow> 'v) \<Rightarrow> ('s \<Rightarrow> bool) \<Rightarrow> ('a, 's) fshp" where
 "SDE_fresh x b \<sigma> H = clocked \<theta> (SDE x b \<sigma> H)"
 
-lemma SDE_fresh_starts: "vwb_lens x \<Longrightarrow> SHP_starts (SDE_fresh x b \<sigma> H)"
-  using SDE_starts
-  by (auto simp: SHP_starts_def SDE_fresh_def SHP_process_clocked \<theta>_0)
+abbreviation SDE_fresh1 :: "(real \<Longrightarrow> 's) \<Rightarrow> ('s \<Rightarrow> real) \<Rightarrow> ('s \<Rightarrow> real) \<Rightarrow> ('s \<Rightarrow> bool) \<Rightarrow> ('a, 's) fshp" where
+  "SDE_fresh1 x b \<sigma> H \<equiv> SDE_fresh x b (\<lambda>k _. \<sigma> k) H"
 
-lemma consumes_SDE_fresh: "consumes (SDE_fresh x b \<sigma> H)"
+lemma SDE_fresh_md_starts: "SHP_starts (SDE_fresh x b \<sigma> H)"
+  using SDE_md_starts[of x b \<sigma> H] by (auto simp: SHP_starts_def SDE_fresh_def SHP_process_clocked \<theta>_0)
+
+lemma SDE_fresh_starts: "vwb_lens x \<Longrightarrow> SHP_starts (SDE_fresh1 x b \<sigma> H)"
+  by (rule SDE_fresh_md_starts)
+
+lemma consumes_SDE_fresh: "consumes (SDE_fresh1 x b \<sigma> H)"
   by (simp add: SDE_fresh_def consumes_clocked)
 
 text \<open> @{text "mon'"} for the fresh SDE. The bound must now hold at every outcome, since
@@ -483,34 +488,22 @@ text \<open> @{text "mon'"} for the fresh SDE. The bound must now hold at every 
 lemma SDE_fresh_mon:
   assumes "vwb_lens x" "sde_open x H" "H k" "0 \<le> l"
     and f: "\<And>v \<omega>'. v \<in> closure {v. H (put\<^bsub>x\<^esub> k v)} \<Longrightarrow> app_sdl f (put\<^bsub>x\<^esub> k v, \<omega>') () \<le> l"
-  shows "app_sdl (\<langle>SDE_fresh x b \<sigma> H\<rangle> f) (k, \<omega>) () \<le> l"
+  shows "app_sdl (\<langle>SDE_fresh1 x b \<sigma> H\<rangle> f) (k, \<omega>) () \<le> l"
   unfolding fdia_app
 proof (rule Sup_least, safe)
   fix t :: real
   assume t: "0 \<le> t"
-  have p: "fst (dest_SHP (SDE_fresh x b \<sigma> H) (k, \<omega>) ()) t =
-           map_option (\<lambda>k'. (k', \<theta> t \<omega>)) (SHP_process (SDE x b \<sigma> H) k t \<omega>)"
+  have p: "fst (dest_SHP (SDE_fresh1 x b \<sigma> H) (k, \<omega>) ()) t =
+           map_option (\<lambda>k'. (k', \<theta> t \<omega>)) (SHP_process (SDE1 x b \<sigma> H) k t \<omega>)"
     by (simp add: SDE_fresh_def clocked.rep_eq SHP_process.rep_eq)
-  show "(case fst (dest_SHP (SDE_fresh x b \<sigma> H) (k, \<omega>) ()) t of
+  show "(case fst (dest_SHP (SDE_fresh1 x b \<sigma> H) (k, \<omega>) ()) t of
            Some v \<Rightarrow> app_sdl f v () | None \<Rightarrow> 0) \<le> l"
-  proof (cases "sde_ok x b \<sigma> H k")
-    case True
-    show ?thesis
-    proof (cases "SHP_process (SDE x b \<sigma> H) k t \<omega>")
-      case (Some v)
-      then obtain u where "u \<in> closure {v. H (put\<^bsub>x\<^esub> k v)}" "v = put\<^bsub>x\<^esub> k u"
-        using SDE_process_closure[OF True] by blast
-      then show ?thesis using Some f[of u "\<theta> t \<omega>"] by (simp add: p)
-    qed (use assms(4) in \<open>simp add: p\<close>)
-  next
-    case False
-    have "get\<^bsub>x\<^esub> k \<in> closure {v. H (put\<^bsub>x\<^esub> k v)}"
-      using assms(1,3) by (intro closure_subset[THEN subsetD]) simp
-    then have "app_sdl f (k, \<theta> t \<omega>) () \<le> l"
-      using f[of "get\<^bsub>x\<^esub> k" "\<theta> t \<omega>"] assms(1) by simp
-    then show ?thesis
-      using False assms(4) by (auto simp: p SHP_process_SDE)
-  qed
+  proof (cases "SHP_process (SDE1 x b \<sigma> H) k t \<omega>")
+    case (Some v)
+    then obtain u where "u \<in> closure {v. H (put\<^bsub>x\<^esub> k v)}" "v = put\<^bsub>x\<^esub> k u"
+      using SDE_md_process_closure[OF assms(1,3) Some] by blast
+    then show ?thesis using Some f[of u "\<theta> t \<omega>"] by (simp add: p)
+  qed (use assms(4) in \<open>simp add: p\<close>)
 qed
 
 text \<open> The fresh semantics on SDEs without a prefix is the current one, for
@@ -518,7 +511,7 @@ text \<open> The fresh semantics on SDEs without a prefix is the current one, fo
   @{term SDE_fresh} when it runs first. \<close>
 
 lemma fdia_SDE_fresh:
-  "outcome_indep f \<Longrightarrow> \<langle>SDE_fresh x b \<sigma> H\<rangle> (lift_sdl f) = lift_sdl (\<langle>SDE x b \<sigma> H\<rangle> f)"
+  "outcome_indep f \<Longrightarrow> \<langle>SDE_fresh1 x b \<sigma> H\<rangle> (lift_sdl f) = lift_sdl (\<langle>SDE1 x b \<sigma> H\<rangle> f)"
   by (simp add: SDE_fresh_def fdia_clocked)
 
 subsubsection \<open> Fresh restarts \<close>
@@ -798,8 +791,9 @@ proof -
     using T P by (simp add: PM_def)
 qed
 
-lemma fresh_meas_SDE_fresh: "sde_meas S x b \<sigma> H \<Longrightarrow> fresh_meas (SDE_fresh x b \<sigma> H)"
-  unfolding SDE_fresh_def by (rule fresh_meas_clocked[OF SDE_measurable])
+lemma fresh_meas_SDE_fresh: "sde_meas S x b \<sigma> H \<Longrightarrow> fresh_meas (SDE_fresh1 x b \<sigma> H)"
+  unfolding SDE_fresh_def
+  by (rule fresh_meas_clocked[OF SDE_md_measurable[OF sde_meas_md_real[THEN iffD2]]])
 
 text \<open> The end point (state and outcome) of a jointly measurable program. \<close>
 
@@ -2015,25 +2009,6 @@ proof -
     by (rule fresh_end_clocked_run[OF st pr pos cont put])
       (simp_all add: ok SHP_time_SDE_ref SHP_process_SDE_ref sde_reach_md_real)
 qed
-
-text \<open> The same for the program @{const SDE}: it agrees with the reference program from
-  @{term k} outside a null set (@{thm [source] SDE_ae_ref}), and the past of the exit time in
-  the augmented filtration contains the null sets. \<close>
-
-lemma fresh_end_SDE:
-  assumes ok: "sde_ok x b \<sigma> H k" and put: "put\<^bsub>x\<^esub> k \<in> borel \<rightarrow>\<^sub>M S"
-  shows "\<exists>P. fresh_end P (SDE_fresh x b \<sigma> H) k"
-proof -
-  have vwb: "vwb_lens x" using ok by (simp add: sde_ok_def)
-  have st: "ito_stopping_time M (ito_augment M F) (sde_exit x b \<sigma> H k)"
-    using sde_ok_props[OF ok] by (simp add: sde_sol_props_def)
-  have "fresh_end (ito_pre_sigma M (ito_augment M F) (sde_exit x b \<sigma> H k)) (SDE_fresh x b \<sigma> H) k"
-    unfolding SDE_fresh_def
-    by (rule fresh_end_clocked_null[OF fresh_end_SDE_ref[OF ok put] null_sets_ito_pre_sigma_augment[OF st]
-          SDE_ae_ref SDE_time_measurable SDE_process_measurable[OF vwb put]])
-  then show ?thesis by blast
-qed
-
 
 text \<open> Consequence (target): @{text diff} after an arbitrary fresh prefix, with random
   end state. By @{thm fresh_end_restart} with

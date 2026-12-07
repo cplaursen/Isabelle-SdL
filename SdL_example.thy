@@ -1,5 +1,5 @@
 theory SdL_example
-  imports SdL_SDE_sem
+  imports SdL_SDE_Scalar
 begin
 
 dataspace SdL_example =
@@ -51,7 +51,7 @@ text \<open> Scalar version of the original two-dimensional SDE
   @{text "dx = -x/2 dt - y dW, dy = -y/2 dt + x dW"}: only @{term x} moves, by
   @{text "dx = -x/2 dt + x dW"}, so that the generator of @{text "x\<^sup>2 + y\<^sup>2"} is still 0. \<close>
 
-abbreviation "example_SDE \<equiv> SDE x (- $x / 2)\<^sub>e ($x)\<^sub>e H"
+abbreviation "example_SDE \<equiv> SDE1 x (- $x / 2)\<^sub>e ($x)\<^sub>e H"
 
 definition "SHP_example \<equiv> ((SHP_test (x\<^sup>2 + y\<^sup>2 \<le> 1/3)\<^sub>e
   ; SHP_assign [x \<leadsto> x/2])

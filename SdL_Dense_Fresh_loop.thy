@@ -377,7 +377,14 @@ proof -
   also have "\<dots> = (\<integral>\<^sup>+u. a * indicator {..p} u + b * indicator {p<..} u \<partial>uniform_measure lborel {0..1})"
     by (simp add: inner)
   also have "\<dots> = a * emeasure (uniform_measure lborel {0..1}) {..p} + b * emeasure (uniform_measure lborel {0..1}) {p<..}"
-    by (simp add: nn_integral_add nn_integral_cmult_indicator)
+  proof -
+    have sm: "sets (uniform_measure lborel {0..1::real}) = sets (borel::real measure)" by simp
+    have m1: "(\<lambda>u. a * indicator {..p} u) \<in> borel_measurable (uniform_measure lborel {0..1::real})"
+      by (simp add: measurable_cong_sets[OF sm refl]) measurable
+    have m2: "(\<lambda>u. b * indicator {p<..} u) \<in> borel_measurable (uniform_measure lborel {0..1::real})"
+      by (simp add: measurable_cong_sets[OF sm refl]) measurable
+    show ?thesis by (subst nn_integral_add[OF m1 m2]) (simp add: nn_integral_cmult_indicator)
+  qed
   also have "\<dots> = ennreal p * a + ennreal (1 - p) * b" by (simp add: e1 e2 mult.commute)
   finally show ?thesis by (simp add: a_def b_def)
 qed
@@ -744,14 +751,10 @@ qed
 
 lemma SDE_end_frontier:
   assumes ok: "sde_ok x b \<sigma> H k"
-  shows "AE \<omega> in M. \<forall>v. SHP_time (SDE x b \<sigma> H) k \<omega> \<noteq> \<infinity> \<longrightarrow>
-     SHP_process (SDE x b \<sigma> H) k (real_of_ereal (SHP_time (SDE x b \<sigma> H) k \<omega>)) \<omega> = Some v \<longrightarrow>
+  shows "AE \<omega> in M. \<forall>v. SHP_time (SDE1 x b \<sigma> H) k \<omega> \<noteq> \<infinity> \<longrightarrow>
+     SHP_process (SDE1 x b \<sigma> H) k (real_of_ereal (SHP_time (SDE1 x b \<sigma> H) k \<omega>)) \<omega> = Some v \<longrightarrow>
      get\<^bsub>x\<^esub> v \<in> frontier {u. H (put\<^bsub>x\<^esub> k u)}"
-  using SDE_ae_ref[of x b \<sigma> H k]
-proof eventually_elim
-  case (elim \<omega>)
-  then show ?case using SDE_ref_end_frontier[OF ok, of \<omega>] by auto
-qed
+  using SDE_md_end_frontier[OF sde_ok_md_real[THEN iffD2, OF ok]] by simp
 
 end
 
@@ -762,9 +765,9 @@ begin
 
 lemma dSDE_fresh_fin:
   assumes x: "vwb_lens x"
-  shows "tr_fin (dtr (dSDE_fresh x b \<sigma> H) (k, \<omega>) ()) = (if SHP_time (SDE x b \<sigma> H) k \<omega> = \<infinity> then None else
-     map_option (\<lambda>k'. (k', \<theta> (real_of_ereal (SHP_time (SDE x b \<sigma> H) k \<omega>)) \<omega>))
-       (SHP_process (SDE x b \<sigma> H) k (real_of_ereal (SHP_time (SDE x b \<sigma> H) k \<omega>)) \<omega>))"
+  shows "tr_fin (dtr (dSDE_fresh1 x b \<sigma> H) (k, \<omega>) ()) = (if SHP_time (SDE1 x b \<sigma> H) k \<omega> = \<infinity> then None else
+     map_option (\<lambda>k'. (k', \<theta> (real_of_ereal (SHP_time (SDE1 x b \<sigma> H) k \<omega>)) \<omega>))
+       (SHP_process (SDE1 x b \<sigma> H) k (real_of_ereal (SHP_time (SDE1 x b \<sigma> H) k \<omega>)) \<omega>))"
   unfolding dSDE_fresh_eq dflow_fields_starts[OF SDE_fresh_starts[OF x]]
   by (simp add: SDE_fresh_def SHP_process_clocked)
 
@@ -772,8 +775,8 @@ text \<open> Almost surely, the fresh SDE ends (if at all) on the frontier of th
 
 lemma dSDE_fresh_end_frontier:
   assumes ok: "sde_ok x b \<sigma> H k"
-  shows "AE \<omega> in M. dends (dSDE_fresh x b \<sigma> H) k \<omega> \<longrightarrow>
-    get\<^bsub>x\<^esub> (dend_state (dSDE_fresh x b \<sigma> H) k \<omega>) \<in> frontier {u. H (put\<^bsub>x\<^esub> k u)}"
+  shows "AE \<omega> in M. dends (dSDE_fresh1 x b \<sigma> H) k \<omega> \<longrightarrow>
+    get\<^bsub>x\<^esub> (dend_state (dSDE_fresh1 x b \<sigma> H) k \<omega>) \<in> frontier {u. H (put\<^bsub>x\<^esub> k u)}"
 proof -
   have x: "vwb_lens x" using ok by (simp add: sde_ok_def)
   show ?thesis
@@ -786,18 +789,23 @@ text \<open> If the data are not admissible at @{term k}, the fresh SDE stops at
 
 lemma dSDE_fresh_not_ok:
   assumes x: "vwb_lens x" and n: "\<not> sde_ok x b \<sigma> H k"
-  shows "dtr (dSDE_fresh x b \<sigma> H) (k, \<omega>) () =
+  shows "dtr (dSDE_fresh1 x b \<sigma> H) (k, \<omega>) () =
     Trace (\<lambda>j s. if j = 0 then (if s = 0 then Some (k, \<omega>) else None) else None) (\<lambda>_. 0) 0 (Some (k, \<omega>))"
-  unfolding dSDE_fresh_eq dflow_fields_starts[OF SDE_fresh_starts[OF x]]
-  using n by (simp add: SDE_fresh_def SHP_process_clocked SHP_process_SDE SHP_time_SDE \<theta>_0 fun_eq_iff
-      zero_ereal_def)
+proof -
+  have "\<not> sde_ok_md x b (\<lambda>k _. \<sigma> k) H k" using n sde_ok_md_real by metis
+  then have ng: "\<not> sde_good_md x b (\<lambda>k _. \<sigma> k) H k \<omega>'" for \<omega>' by (simp add: sde_good_md_def)
+  show ?thesis
+    unfolding dSDE_fresh_eq dflow_fields_starts[OF SDE_fresh_starts[OF x]]
+    using ng by (simp add: SDE_fresh_def SHP_process_clocked SHP_process_SDE_md SHP_time_SDE_md sde_T_md_def \<theta>_0 fun_eq_iff
+        zero_ereal_def zero_ennreal.rep_eq)
+qed
 
 lemma dfresh_end_dSDE_not_ok:
   assumes x: "vwb_lens x" and n: "\<not> sde_ok x b \<sigma> H k" and k: "k \<in> space S"
-  shows "dfresh_end (sigma (space M) {}) (dSDE_fresh x b \<sigma> H) k"
+  shows "dfresh_end (sigma (space M) {}) (dSDE_fresh1 x b \<sigma> H) k"
 proof -
   define P0 where "P0 = sigma (space M) ({} :: 'a set set)"
-  define t where "t = dSDE_fresh x b \<sigma> H"
+  define t where "t = dSDE_fresh1 x b \<sigma> H"
   have Mp: "prob_space M" by unfold_locales
   have setsP0: "sets P0 = {{}, space M}" unfolding P0_def by (simp add: sigma_sets_empty_eq)
   have spP0: "space P0 = space M" unfolding P0_def by simp
@@ -838,7 +846,7 @@ text \<open> Hence a fresh end from every state of the space (@{thm [source] dfr
 
 lemma dfresh_end_dSDE_all:
   assumes x: "vwb_lens x" and k: "k \<in> space S" and put: "put\<^bsub>x\<^esub> k \<in> borel \<rightarrow>\<^sub>M S"
-  shows "\<exists>P. dfresh_end P (dSDE_fresh x b \<sigma> H) k"
+  shows "\<exists>P. dfresh_end P (dSDE_fresh1 x b \<sigma> H) k"
 proof (cases "sde_ok x b \<sigma> H k")
   case True then show ?thesis by (rule dfresh_end_dSDE[OF _ put])
 next
@@ -1032,11 +1040,11 @@ qed
 
 lemma dfresh_meas_On: "dfresh_meas dfOn_SDE"
   unfolding dfOn_SDE_def dSDE_fresh_def
-  by (rule dfresh_meas_dclocked[OF SDE_starts SDE_measurable[OF On_meas]]) simp
+  by (rule dfresh_meas_dclocked[OF SDE_md_starts SDE_md_measurable[OF sde_meas_md_real[THEN iffD2, OF On_meas]]])
 
 lemma dfresh_meas_Off: "dfresh_meas dfOff_SDE"
   unfolding dfOff_SDE_def dSDE_fresh_def
-  by (rule dfresh_meas_dclocked[OF SDE_starts SDE_measurable[OF Off_meas]]) simp
+  by (rule dfresh_meas_dclocked[OF SDE_md_starts SDE_md_measurable[OF sde_meas_md_real[THEN iffD2, OF Off_meas]]])
 
 lemma dfresh_meas_mode: "dfresh_meas dfmode"
   unfolding dfmode_def

@@ -20,9 +20,9 @@ declare [[literal_variables]]
 context thermostat_sde
 begin
 
-definition "dOn_SDE \<equiv> dSDE temp (temp + increase_rate)\<^sub>e (0.1)\<^sub>e (temp < 25)\<^sub>e"
+definition "dOn_SDE \<equiv> dSDE1 temp (temp + increase_rate)\<^sub>e (0.1)\<^sub>e (temp < 25)\<^sub>e"
 
-definition "dOff_SDE \<equiv> dSDE temp (temp - decrease_rate)\<^sub>e (0.1)\<^sub>e (temp > 20)\<^sub>e"
+definition "dOff_SDE \<equiv> dSDE1 temp (temp - decrease_rate)\<^sub>e (0.1)\<^sub>e (temp > 20)\<^sub>e"
 
 definition "dupdate_state \<equiv> dcond (temp \<le> 20)\<^sub>e (dassign [state \<leadsto> On]) (dassign [state \<leadsto> Off])"
 
@@ -53,11 +53,17 @@ next
   have vwb_lens_temp_aux: "vwb_lens temp" by simp
   from False have nok: "\<not> sde_ok temp (temp + increase_rate)\<^sub>e (0.1)\<^sub>e (temp < 25)\<^sub>e k"
     by (simp add: sde_ok_def)
-  show ?thesis unfolding dfdia_app dOn_SDE_def dSDE_def states_dflow[OF SDE_starts[OF vwb_lens_temp_aux]]
+  have nokm: "\<not> sde_good_md temp (temp + increase_rate)\<^sub>e (\<lambda>k _. (0.1)\<^sub>e k) (temp < 25)\<^sub>e k \<omega>"
+  proof -
+    have "\<not> sde_ok_md temp (temp + increase_rate)\<^sub>e (\<lambda>k _. (0.1)\<^sub>e k) (temp < 25)\<^sub>e k"
+      using nok sde_ok_md_real by metis
+    then show ?thesis by (simp add: sde_good_md_def)
+  qed
+  show ?thesis unfolding dfdia_app dOn_SDE_def dSDE_def states_dflow[OF SDE_md_starts]
   proof (rule SUP_least, safe)
     fix t v
-    assume "SHP_process (SDE temp (temp + increase_rate)\<^sub>e (0.1)\<^sub>e (temp < 25)\<^sub>e) k t \<omega> = Some v"
-    then have "v = k" using nok by (simp add: SHP_process_SDE split: if_splits)
+    assume "SHP_process (SDE1 temp (temp + increase_rate)\<^sub>e (0.1)\<^sub>e (temp < 25)\<^sub>e) k t \<omega> = Some v"
+    then have "v = k" using nokm by (simp add: SHP_process_SDE_md split: if_splits)
     then show "app_sdl (SdL_fun (temp)\<^sup>e) v \<omega> \<le> 25" using assms by (simp add: SdL_fun.rep_eq)
   qed
 qed

@@ -1,5 +1,5 @@
 theory SdL_thermostat
-  imports SdL_SDE_sem
+  imports SdL_SDE_Scalar
 begin
 
 declare [[literal_variables]]
@@ -26,9 +26,9 @@ locale thermostat_sde = thermostat increase_rate decrease_rate temp state + sdl_
     and S :: "'s measure"
 begin
 
-definition "On_SDE \<equiv> SDE temp (temp + increase_rate)\<^sub>e (0.1)\<^sub>e (temp < 25)\<^sub>e"
+definition "On_SDE \<equiv> SDE1 temp (temp + increase_rate)\<^sub>e (0.1)\<^sub>e (temp < 25)\<^sub>e"
 
-definition "Off_SDE \<equiv> SDE temp (temp - decrease_rate)\<^sub>e (0.1)\<^sub>e (temp > 20)\<^sub>e"
+definition "Off_SDE \<equiv> SDE1 temp (temp - decrease_rate)\<^sub>e (0.1)\<^sub>e (temp > 20)\<^sub>e"
 
 definition "update_state \<equiv> SHP_cond (temp \<le> 20)\<^sub>e (SHP_assign [state \<leadsto> On]) (SHP_assign [state \<leadsto> Off])"
 
@@ -54,7 +54,7 @@ lemma On_SDE_temp_bound:
 proof (cases "get\<^bsub>temp\<^esub> k < 25")
   case True
   show ?thesis unfolding On_SDE_def
-    apply (rule SDE_mon)
+    apply (rule SDE1_mon)
     using True apply (simp_all add: SdL_fun.rep_eq)
     apply (metis closure_lessThan lessThan_def atMost_iff)
     done
@@ -62,7 +62,9 @@ next
   case False
   then have "\<not> sde_ok temp (temp + increase_rate)\<^sub>e (0.1)\<^sub>e (temp < 25)\<^sub>e k"
     by (simp add: sde_ok_def)
-  then show ?thesis unfolding On_SDE_def using assms by (simp add: SDE_not_ok_fdia SdL_fun.rep_eq)
+  then have "(\<langle>On_SDE\<rangle> (SdL_fun (temp)\<^sup>e)) k \<omega> = app_sdl (SdL_fun (temp)\<^sup>e) k \<omega>"
+    unfolding On_SDE_def by (rule SDE1_not_ok_fdia)
+  then show ?thesis using assms by (simp add: SdL_fun.rep_eq)
 qed
 
 end

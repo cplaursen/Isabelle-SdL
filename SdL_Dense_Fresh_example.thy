@@ -116,7 +116,7 @@ qed
 subsection \<open> The program and its bound \<close>
 
 definition "dfSHP_example \<equiv>
-  ((dftest (x\<^sup>2 + y\<^sup>2 \<le> 1/3)\<^sub>e ;\<^sub>D dfassign [x \<leadsto> x/2]) ;\<^sub>D dSDE_fresh x (- $x / 2)\<^sub>e ($x)\<^sub>e H)"
+  ((dftest (x\<^sup>2 + y\<^sup>2 \<le> 1/3)\<^sub>e ;\<^sub>D dfassign [x \<leadsto> x/2]) ;\<^sub>D dSDE_fresh1 x (- $x / 2)\<^sub>e ($x)\<^sub>e H)"
 
 definition "dfSdL_system \<equiv> dfdia dfSHP_example (lift_sdl (SdL_fun (x\<^sup>2 + y\<^sup>2)\<^sub>e))"
 

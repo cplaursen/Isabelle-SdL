@@ -357,7 +357,7 @@ Per the user (2026-12-03), every item here is part of the target, not optional.
     original `SdL_example` SDE has one `W`, and the thermostat clock has no
     noise. So the 1-D fresh model (`SHP_Fresh_Model`) is unchanged for A.
   - SdL changes (after Ito MD.6). Generalise rather than duplicate.
-    - [ ] MS.1 `SdL_SDE`: `SDE x b σ H` with `x :: 'v ⟹ 's`,
+    - [x] MS.1 (signature switch done 2026-12-07, T12; SOUNDNESS #39) `SdL_SDE`: `SDE x b σ H` with `x :: 'v ⟹ 's`,
       `'v::euclidean_space`, `b :: 's ⇒ 'v`, `σ :: 's ⇒ 'i ⇒ 'v`
       (columns; `'i = unit` in A). `sde_coeffs` uses norms on slices, and
       the generator is `Df(b) + ½ Σ_i D2f(σ_i, σ_i)`. Scalar abbreviation `SDE1`,

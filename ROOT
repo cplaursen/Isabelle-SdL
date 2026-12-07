@@ -20,6 +20,7 @@ session SdL = SdL_Base +
     SdL_SDE_Sem_MD
     SdL_SDE_Measurable_MD
     SdL_SDE_Ville_MD
+    SdL_SDE_Scalar
     SdL_Platzer_Equiv
     SdL_example
     SdL_thermostat

@@ -52,8 +52,8 @@ qed
 
 lemma SDE_md_end_frontier:
   assumes ok: "sde_ok_md x b \<sigma> H k"
-  shows "AE w in M. \<forall>v. SHP_time (SDE_md x b \<sigma> H) k w \<noteq> \<infinity> \<longrightarrow>
-    SHP_process (SDE_md x b \<sigma> H) k (real_of_ereal (SHP_time (SDE_md x b \<sigma> H) k w)) w = Some v \<longrightarrow>
+  shows "AE w in M. \<forall>v. SHP_time (SDE x b \<sigma> H) k w \<noteq> \<infinity> \<longrightarrow>
+    SHP_process (SDE x b \<sigma> H) k (real_of_ereal (SHP_time (SDE x b \<sigma> H) k w)) w = Some v \<longrightarrow>
     get\<^bsub>x\<^esub> v \<in> frontier {u. H (put\<^bsub>x\<^esub> k u)}"
 proof -
   obtain Y \<tau> where ref: "ito_lsde_props_md {v. H (put\<^bsub>x\<^esub> k v)} (\<lambda>v. b (put\<^bsub>x\<^esub> k v))
@@ -66,8 +66,8 @@ proof -
     show ?case
     proof (intro allI impI)
       let ?t = "enn2real (\<tau> w)"
-      fix v assume fin: "SHP_time (SDE_md x b \<sigma> H) k w \<noteq> \<infinity>"
-        and v: "SHP_process (SDE_md x b \<sigma> H) k (real_of_ereal (SHP_time (SDE_md x b \<sigma> H) k w)) w = Some v"
+      fix v assume fin: "SHP_time (SDE x b \<sigma> H) k w \<noteq> \<infinity>"
+        and v: "SHP_process (SDE x b \<sigma> H) k (real_of_ereal (SHP_time (SDE x b \<sigma> H) k w)) w = Some v"
       have ft: "\<tau> w < \<infinity>" using elim fin by (auto simp: less_top)
       have et: "ennreal ?t = \<tau> w" using ft by (simp add: less_top)
       have r: "sde_reach_md Y \<tau> ?t w" and veq: "v = put\<^bsub>x\<^esub> k (Y ?t w)"
@@ -88,7 +88,7 @@ begin
 
 lemma fresh_end_SDE_md:
   assumes ok: "sde_ok_md x b \<sigma> H k" and put: "put\<^bsub>x\<^esub> k \<in> borel \<rightarrow>\<^sub>M S"
-  shows "\<exists>P. fresh_end P (clocked \<theta> (SDE_md x b \<sigma> H)) k"
+  shows "\<exists>P. fresh_end P (clocked \<theta> (SDE x b \<sigma> H)) k"
 proof -
   let ?Y = "fst (sde_reference_md x b \<sigma> H k)" and ?\<tau> = "snd (sde_reference_md x b \<sigma> H k)"
     and ?F = "ito_augment M F"
@@ -100,14 +100,19 @@ proof -
   have kS: "k \<in> space S" using measurable_space[OF put, of "get\<^bsub>x\<^esub> k"] x by simp
   have fe: "fresh_end (ito_pre_sigma M ?F ?\<tau>) (clocked \<theta> (SDE_ref_md x b \<sigma> H)) k"
     by (rule fresh_end_clocked_run[OF st pr pos cont put]) (rule SDE_ref_md_run[OF ok, simplified])+
-  have ae: "AE w in M. SHP_time (SDE_md x b \<sigma> H) k w = SHP_time (SDE_ref_md x b \<sigma> H) k w \<and>
-      (\<forall>t. SHP_process (SDE_md x b \<sigma> H) k t w = SHP_process (SDE_ref_md x b \<sigma> H) k t w)"
+  have ae: "AE w in M. SHP_time (SDE x b \<sigma> H) k w = SHP_time (SDE_ref_md x b \<sigma> H) k w \<and>
+      (\<forall>t. SHP_process (SDE x b \<sigma> H) k t w = SHP_process (SDE_ref_md x b \<sigma> H) k t w)"
     using SDE_md_ae_ref[OF ok ref] by eventually_elim (simp add: SDE_ref_md_run[OF ok, simplified])
-  have "fresh_end (ito_pre_sigma M ?F ?\<tau>) (clocked \<theta> (SDE_md x b \<sigma> H)) k"
+  have "fresh_end (ito_pre_sigma M ?F ?\<tau>) (clocked \<theta> (SDE x b \<sigma> H)) k"
     by (rule fresh_end_clocked_null[OF fe null_sets_ito_pre_sigma_augment[OF st] ae
         SDE_md_time_measurable_at[OF x kS] SDE_md_process_measurable_at[OF x put]])
   then show ?thesis by blast
 qed
+
+lemma fresh_end_SDE:
+  assumes ok: "sde_ok x b \<sigma> H k" and put: "put\<^bsub>x\<^esub> k \<in> borel \<rightarrow>\<^sub>M S"
+  shows "\<exists>P. fresh_end P (SDE_fresh1 x b \<sigma> H) k"
+  using fresh_end_SDE_md[OF sde_ok_md_real[THEN iffD2, OF ok] put] by (simp add: SDE_fresh_def)
 
 end
 

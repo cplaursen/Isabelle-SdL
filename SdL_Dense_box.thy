@@ -246,14 +246,14 @@ theorem dbox_diff:
     and "0 < k" "\<And>\<omega>. app_sdl (dfdia \<alpha> (SdL_fun \<phi>)) Z \<omega> \<le> ereal (k * p)" "0 \<le> SdL_fun \<phi>"
     and "H \<longrightarrow>\<^sub>S L x b \<sigma> (SdL_fun \<phi>) \<le> 0"
     and "\<And>\<omega> Z''. tr_fin (dtr \<alpha> Z \<omega>) = Some Z'' \<Longrightarrow> Z'' = Z'"
-    and ev: "{\<omega>\<in>space M. ereal k \<le> app_sdl (dfdia (\<alpha> ;\<^sub>D dSDE x b \<sigma> H) (SdL_fun \<phi>)) Z \<omega>} \<in> sets M"
-  shows "1 - p \<le> \<P>(\<omega> in M. - ereal k < app_sdl (dfbox (\<alpha> ;\<^sub>D dSDE x b \<sigma> H) (- SdL_fun \<phi>)) Z \<omega>)"
+    and ev: "{\<omega>\<in>space M. ereal k \<le> app_sdl (dfdia (\<alpha> ;\<^sub>D dSDE1 x b \<sigma> H) (SdL_fun \<phi>)) Z \<omega>} \<in> sets M"
+  shows "1 - p \<le> \<P>(\<omega> in M. - ereal k < app_sdl (dfbox (\<alpha> ;\<^sub>D dSDE1 x b \<sigma> H) (- SdL_fun \<phi>)) Z \<omega>)"
 proof -
   have h: "(ereal (- k) < - a) = (a < ereal k)" for a by (cases a) simp_all
-  have "\<P>(\<omega> in M. ereal k \<le> app_sdl (dfdia (\<alpha> ;\<^sub>D dSDE x b \<sigma> H) (SdL_fun \<phi>)) Z \<omega>) \<le> p"
+  have "\<P>(\<omega> in M. ereal k \<le> app_sdl (dfdia (\<alpha> ;\<^sub>D dSDE1 x b \<sigma> H) (SdL_fun \<phi>)) Z \<omega>) \<le> p"
     by (rule ddiff[OF assms(1-9)])
-  moreover have "{\<omega>\<in>space M. - ereal k < app_sdl (dfbox (\<alpha> ;\<^sub>D dSDE x b \<sigma> H) (- SdL_fun \<phi>)) Z \<omega>}
-      = space M - {\<omega>\<in>space M. ereal k \<le> app_sdl (dfdia (\<alpha> ;\<^sub>D dSDE x b \<sigma> H) (SdL_fun \<phi>)) Z \<omega>}"
+  moreover have "{\<omega>\<in>space M. - ereal k < app_sdl (dfbox (\<alpha> ;\<^sub>D dSDE1 x b \<sigma> H) (- SdL_fun \<phi>)) Z \<omega>}
+      = space M - {\<omega>\<in>space M. ereal k \<le> app_sdl (dfdia (\<alpha> ;\<^sub>D dSDE1 x b \<sigma> H) (SdL_fun \<phi>)) Z \<omega>}"
     by (auto simp: dfbox_def uminus_app h not_le)
   ultimately show ?thesis
     using prob_space.prob_compl[OF sdl_prob_space ev] by (simp add: not_le)
@@ -267,21 +267,21 @@ theorem dbox_diff_safe:
     and "0 < k" "\<And>\<omega>. app_sdl (dfdia \<alpha> (SdL_fun \<phi>)) Z \<omega> \<le> ereal (k * p)" "0 \<le> SdL_fun \<phi>"
     and "H \<longrightarrow>\<^sub>S L x b \<sigma> (SdL_fun \<phi>) \<le> 0"
     and "\<And>\<omega> Z''. tr_fin (dtr \<alpha> Z \<omega>) = Some Z'' \<Longrightarrow> Z'' = Z'"
-    and ev: "{\<omega>\<in>space M. ereal k \<le> app_sdl (dfdia (\<alpha> ;\<^sub>D dSDE x b \<sigma> H) (SdL_fun \<phi>)) Z \<omega>} \<in> sets M"
+    and ev: "{\<omega>\<in>space M. ereal k \<le> app_sdl (dfdia (\<alpha> ;\<^sub>D dSDE1 x b \<sigma> H) (SdL_fun \<phi>)) Z \<omega>} \<in> sets M"
     and unsafe: "\<And>s. \<not> safe s \<Longrightarrow> k \<le> \<phi> s"
-    and evs: "{\<omega>\<in>space M. \<forall>v \<in> tr_states (dtr (\<alpha> ;\<^sub>D dSDE x b \<sigma> H) Z \<omega>). safe v} \<in> sets M"
-  shows "1 - p \<le> \<P>(\<omega> in M. \<forall>v \<in> tr_states (dtr (\<alpha> ;\<^sub>D dSDE x b \<sigma> H) Z \<omega>). safe v)"
+    and evs: "{\<omega>\<in>space M. \<forall>v \<in> tr_states (dtr (\<alpha> ;\<^sub>D dSDE1 x b \<sigma> H) Z \<omega>). safe v} \<in> sets M"
+  shows "1 - p \<le> \<P>(\<omega> in M. \<forall>v \<in> tr_states (dtr (\<alpha> ;\<^sub>D dSDE1 x b \<sigma> H) Z \<omega>). safe v)"
 proof -
-  have sub: "{\<omega>\<in>space M. - ereal k < app_sdl (dfbox (\<alpha> ;\<^sub>D dSDE x b \<sigma> H) (- SdL_fun \<phi>)) Z \<omega>}
-      \<subseteq> {\<omega>\<in>space M. \<forall>v \<in> tr_states (dtr (\<alpha> ;\<^sub>D dSDE x b \<sigma> H) Z \<omega>). safe v}"
+  have sub: "{\<omega>\<in>space M. - ereal k < app_sdl (dfbox (\<alpha> ;\<^sub>D dSDE1 x b \<sigma> H) (- SdL_fun \<phi>)) Z \<omega>}
+      \<subseteq> {\<omega>\<in>space M. \<forall>v \<in> tr_states (dtr (\<alpha> ;\<^sub>D dSDE1 x b \<sigma> H) Z \<omega>). safe v}"
   proof
-    fix \<omega> assume om: "\<omega> \<in> {\<omega>\<in>space M. - ereal k < app_sdl (dfbox (\<alpha> ;\<^sub>D dSDE x b \<sigma> H) (- SdL_fun \<phi>)) Z \<omega>}"
+    fix \<omega> assume om: "\<omega> \<in> {\<omega>\<in>space M. - ereal k < app_sdl (dfbox (\<alpha> ;\<^sub>D dSDE1 x b \<sigma> H) (- SdL_fun \<phi>)) Z \<omega>}"
     then have oM: "\<omega> \<in> space M"
-      and w: "- ereal k < app_sdl (dfbox (\<alpha> ;\<^sub>D dSDE x b \<sigma> H) (- SdL_fun \<phi>)) Z \<omega>" by simp_all
-    have "\<forall>v \<in> tr_states (dtr (\<alpha> ;\<^sub>D dSDE x b \<sigma> H) Z \<omega>). safe v"
+      and w: "- ereal k < app_sdl (dfbox (\<alpha> ;\<^sub>D dSDE1 x b \<sigma> H) (- SdL_fun \<phi>)) Z \<omega>" by simp_all
+    have "\<forall>v \<in> tr_states (dtr (\<alpha> ;\<^sub>D dSDE1 x b \<sigma> H) Z \<omega>). safe v"
     proof (rule ballI, rule ccontr)
-      fix v assume v: "v \<in> tr_states (dtr (\<alpha> ;\<^sub>D dSDE x b \<sigma> H) Z \<omega>)" "\<not> safe v"
-      have "app_sdl (dfbox (\<alpha> ;\<^sub>D dSDE x b \<sigma> H) (- SdL_fun \<phi>)) Z \<omega> \<le> - ereal (\<phi> v)"
+      fix v assume v: "v \<in> tr_states (dtr (\<alpha> ;\<^sub>D dSDE1 x b \<sigma> H) Z \<omega>)" "\<not> safe v"
+      have "app_sdl (dfbox (\<alpha> ;\<^sub>D dSDE1 x b \<sigma> H) (- SdL_fun \<phi>)) Z \<omega> \<le> - ereal (\<phi> v)"
       proof -
         have e: "app_sdl (- SdL_fun \<phi>) v \<omega> = - ereal (\<phi> v)" by (simp add: uminus_app SdL_fun.rep_eq)
         show ?thesis unfolding dfbox_app using INF_lower[OF v(1), of "\<lambda>v. app_sdl (- SdL_fun \<phi>) v \<omega>"] e by simp
@@ -289,13 +289,13 @@ proof -
       then have "ereal (- k) < ereal (- \<phi> v)" using w by (metis less_le_trans uminus_ereal.simps(1))
       with unsafe[OF v(2)] show False by simp
     qed
-    then show "\<omega> \<in> {\<omega>\<in>space M. \<forall>v \<in> tr_states (dtr (\<alpha> ;\<^sub>D dSDE x b \<sigma> H) Z \<omega>). safe v}" using oM by simp
+    then show "\<omega> \<in> {\<omega>\<in>space M. \<forall>v \<in> tr_states (dtr (\<alpha> ;\<^sub>D dSDE1 x b \<sigma> H) Z \<omega>). safe v}" using oM by simp
   qed
   have fm: "finite_measure M" by (rule prob_space.finite_measure[OF sdl_prob_space])
-  have "\<P>(\<omega> in M. - ereal k < app_sdl (dfbox (\<alpha> ;\<^sub>D dSDE x b \<sigma> H) (- SdL_fun \<phi>)) Z \<omega>)
-      \<le> \<P>(\<omega> in M. \<forall>v \<in> tr_states (dtr (\<alpha> ;\<^sub>D dSDE x b \<sigma> H) Z \<omega>). safe v)"
+  have "\<P>(\<omega> in M. - ereal k < app_sdl (dfbox (\<alpha> ;\<^sub>D dSDE1 x b \<sigma> H) (- SdL_fun \<phi>)) Z \<omega>)
+      \<le> \<P>(\<omega> in M. \<forall>v \<in> tr_states (dtr (\<alpha> ;\<^sub>D dSDE1 x b \<sigma> H) Z \<omega>). safe v)"
     by (rule finite_measure.finite_measure_mono[OF fm sub evs])
-  moreover have "1 - p \<le> \<P>(\<omega> in M. - ereal k < app_sdl (dfbox (\<alpha> ;\<^sub>D dSDE x b \<sigma> H) (- SdL_fun \<phi>)) Z \<omega>)"
+  moreover have "1 - p \<le> \<P>(\<omega> in M. - ereal k < app_sdl (dfbox (\<alpha> ;\<^sub>D dSDE1 x b \<sigma> H) (- SdL_fun \<phi>)) Z \<omega>)"
     by (rule dbox_diff[OF assms(1-8) _ ev]) (rule assms(9))
   ultimately show ?thesis by linarith
 qed
