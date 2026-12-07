@@ -335,7 +335,7 @@ Per the user (2026-12-03), every item here is part of the target, not optional.
     `restart_indep_past`, `restart_indep_stopping_past`.
   - [x] Restart the SDE solution at a stopping time; rules for `SDE ; β` (superseded:
     `fresh_end_SDE`, `dfresh_end_seq`, `dfresh_diff`).
-  - [ ] Thermostat: the original `temp_safe` was false (SOUNDNESS.md #16) and was
+  - [x] Thermostat (time-horizon bound `dfsystemT_bound`, MS.4; SOUNDNESS #41): the original `temp_safe` was false (SOUNDNESS.md #16) and was
     replaced by `On_SDE_temp_bound`. Target: a probabilistic safety bound for
     the loop, such as `P(⟨system⟩ temp ≥ c) ≤ p`.
 - **Multidimensional state** (`SdL_example` uses 2D `(x, y)`; restore its
@@ -389,7 +389,7 @@ Per the user (2026-12-03), every item here is part of the target, not optional.
     - [x] MS.3 (done 2026-12-07: `SdL_example_2D`, `SdL_Dense_example_2D`, `SdL_Dense_Fresh_example_2D`; SOUNDNESS #40) `SdL_example`, `SdL_Dense_example`, `SdL_Dense_Fresh_example`:
       restore `dx = -x/2 dt - y dW, dy = -y/2 dt + x dW` on the lens `x +⇩L y`.
       The generator of `x² + y²` is 0.
-    - [ ] MS.4 Thermostat with clock: lens `temp +⇩L clock`, drift
+    - [x] MS.4 (done 2026-12-07: `SdL_Dense_Fresh_thermostat_clock`, guard `clock < T`; SOUNDNESS #41) Thermostat with clock: lens `temp +⇩L clock`, drift
       `(drift, 1)`, diffusion `(σ, 0)`, guard `clock ≤ T`. Target
       `P(c < ⟨system⟩ temp) ≤ p(T)` with a true time horizon (Decision 11).
       Record the change of statement in SOUNDNESS.md, under a new entry that

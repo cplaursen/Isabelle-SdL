@@ -45,3 +45,4 @@ session SdL = SdL_Base +
     SdL_Dense_Fresh_thermostat
     SdL_Dense_Fresh_loop
     SdL_Dense_Fresh_horizon
+    SdL_Dense_Fresh_thermostat_clock

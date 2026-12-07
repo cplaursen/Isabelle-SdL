@@ -669,3 +669,50 @@ outcome. A positive finite endpoint is still observed only at a left limit.
 - Non-vacuity: the vector rules have no coefficient premise, so a bound would also hold
   trivially for a program that stops at once. `example_2d_ok` shows `sde_ok_md` on `H`,
   so the SDE genuinely runs.
+
+### 41. The thermostat bound with a true time horizon (MS.4; completes Decision 11 after #33)
+- #33 bounded the thermostat per number of loop iterations: with only a scalar SDE, a clock
+  could not evolve with `dt` alongside `temp`. With the Euclidean `SDE` (T12, #39) the clock
+  can be expressed, and Decision 11 is met with a time horizon. The iteration-horizon results
+  of #33 (`dfsystem_upto_bound`, `dfsystem_upto_safe`, `dfsystem_SUP`) are kept unchanged as
+  regressions.
+- Model (`SdL_Dense_Fresh_thermostat_clock`): locale `thermostat_clock` is `thermostat_loop`
+  plus a dataspace variable `clock :: real` and the assumptions `clock_put_meas` and
+  `clock_get_meas`, the analogues of the #32 assumptions for `temp`. Each mode is a 2-D SDE on
+  the lens `temp +⇩L clock` with one driver, drift `(temp + increase_rate, 1)` or
+  `(temp − decrease_rate, 1)` and diffusion `(0.1, 0)`. These are the literal drifts of #16.
+- Guard: PLAN asked for `clock ≤ T`; the formal guard is `clock < T`. It appears in the SDE
+  domains `(temp < 25 ∧ clock < T)` and `(temp > 20 ∧ clock < T)` and in the loop test of
+  `dfbodyT T = ?(clock < T) ; (update ; mode)`. An SDE domain must be open (`sde_open`). With
+  `clock ≤ T` the SDE would not be admissible anywhere and would stop at once, which would
+  make every bound vacuous. With `<`, the SDE stops at the first time `clock = T`, the same
+  stopping time a closed guard would give. The loop body blocks once `clock ≥ T`
+  (`dfbodyT_blocks`, Decision 10), so `dfsystemT T = [temp ↝ 20, clock ↝ 0] ; (dfbodyT T)*`
+  observes exactly the time interval `[0, T]`. Non-vacuity: `On_ok_md` and `Off_ok_md` show
+  `sde_ok_md` whenever the domain holds.
+- Bound (`dfsystemT_bound`, stated with `emeasure M`, which equals the probability): for
+  `Z ∈ space S`, `temp Z ≤ c`, `25 < c`, `β ≥ 0`, `u > 0` and `T < n·u`,
+  `P(c < ⟨dfsystemT T⟩ temp) ≤ n · sOff 25 / sOff c + n·exp(λu − 5β) / (n − T/u)`, where
+  `λ = heat_rate β = β(25 + increase_rate) + β²/200`, which is nonnegative by `inc_pos`.
+  Explicit form (`dfsystemT_bound_explicit`, `β > 0`):
+  `P(c < ⟨dfsystemT T⟩ temp) ≤ (⌈2λT⌉ + 1) · sOff 25 / sOff c + 2·exp(1 − 5β)`.
+- Proof: after 2n iterations of the body, either the temperature has already exceeded `c`,
+  or the iteration ended with `clock < T`. The first case comes from a cooling phase
+  escaping: as in #33, this is bounded per phase by the scale function, and heating phases
+  cannot exceed 25. In the second case the clock never decreases (`body_clock_mono`, by
+  Ville's inequality applied to `exp(μ·(clock k − clock s))`, which rules out `Dback`). So
+  more than `n − T/u` heating phases took less than `u`. Each such phase has probability at
+  most `exp(λu − 5β)`, by Ville's inequality for `exp(β·temp − λ·clock)`, a supermartingale
+  on the heating domain (`heat_ville`). Markov's inequality for counts finishes the bound.
+- Caveats: the bound grows linearly in `T`, and it is small only when `sOff 25 / sOff c` is,
+  i.e. when `decrease_rate` is well below 25 (#16, #33). The phase-count term is a
+  Chernoff-type bound and is not tight. This is a probability bound for the stated model,
+  not a safety guarantee for a thermostat.
+- New generic results:
+  - In `SdL_Dense_Fresh_horizon`: `dfdia_star_horizon` (a loop whose body blocks outside a
+    guard), `dfresh_pow_bound_first` (union bound over first exceedances),
+    `emeasure_count_ge` (Markov's inequality for counts), `card_short_steps`,
+    `dSDE_fresh_md_not_ok`, `dfresh_end_dSDE_md_not_ok`, `dfresh_end_dSDE_md_all` and
+    `dSDE_fresh_md_end_frontier`.
+  - In Ito_Integral `Ito_Dynkin_Vector_Extras`: `ito_c2_on_md_blinfun_affine` and
+    `ito_c2_on_md_compose_real_on`.
