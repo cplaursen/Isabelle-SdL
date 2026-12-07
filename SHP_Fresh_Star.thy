@@ -8,62 +8,18 @@ text \<open> Fresh ends of the loop (PLAN.md, Phase 6, "Star and fresh randomnes
   SOUNDNESS.md entries 20 to 22). Not in ROOT.
 
   @{const SHP_star} ends where its body blocks: at the final time it is in the state after the
-  last iteration actually taken. The previous definition, which took the least power attaining the
-  final time, is @{text SHP_star_orig} below. It looked ahead at later iterations, which read the
-  outcome that the loop then hands on, so fresh ends were not preserved. The two coincide when
-  every instantaneous run of the body blocks (@{text SHP_star_eq_orig}). The change also repairs
-  instantaneous while loops: the previous iteration of a test followed by an assignment, run in
-  zero time, ended in its initial state, whereas @{const SHP_star} ends in the state after the
-  last iteration. \<close>
-
-subsection \<open> The previous definition of iteration \<close>
-
-text \<open> The definition of @{const SHP_star} before SOUNDNESS.md entry 21, kept for comparison. At a
-  final stop time reached by instantaneous iterations it follows the least power that attains
-  that time, so it can discard the effect of trailing instantaneous iterations. \<close>
-
-definition SHP_star_orig :: "('a, 's) shp \<Rightarrow> ('a, 's) shp" where
-"SHP_star_orig \<alpha> \<equiv> mk_SHP (\<lambda>k \<omega>.
-   (\<lambda>t. if \<exists>n. ereal t < SHP_time (SHP_pow n \<alpha>) k \<omega>
-         then SHP_process (SHP_pow (LEAST n. ereal t < SHP_time (SHP_pow n \<alpha>) k \<omega>) \<alpha>) k t \<omega>
-         else if \<exists>n. ereal t \<le> SHP_time (SHP_pow n \<alpha>) k \<omega>
-         then SHP_process (SHP_pow (LEAST n. ereal t \<le> SHP_time (SHP_pow n \<alpha>) k \<omega>) \<alpha>) k t \<omega>
-         else None,
-    \<Squnion>n. SHP_time (SHP_pow n \<alpha>) k \<omega>))"
-
-lemma SHP_star_orig_rep:
-  "dest_SHP (SHP_star_orig \<alpha>) = (\<lambda>k \<omega>.
-   (\<lambda>t. if \<exists>n. ereal t < SHP_time (SHP_pow n \<alpha>) k \<omega>
-         then SHP_process (SHP_pow (LEAST n. ereal t < SHP_time (SHP_pow n \<alpha>) k \<omega>) \<alpha>) k t \<omega>
-         else if \<exists>n. ereal t \<le> SHP_time (SHP_pow n \<alpha>) k \<omega>
-         then SHP_process (SHP_pow (LEAST n. ereal t \<le> SHP_time (SHP_pow n \<alpha>) k \<omega>) \<alpha>) k t \<omega>
-         else None,
-    \<Squnion>n. SHP_time (SHP_pow n \<alpha>) k \<omega>))"
-  unfolding SHP_star_orig_def
-proof (rule mk_SHP_inverse, simp, rule wb_SHP_I, simp)
-  fix k \<omega>
-  have "0 \<le> SHP_time (SHP_pow 0 \<alpha>) k \<omega>" by simp
-  also have "\<dots> \<le> (\<Squnion>n. SHP_time (SHP_pow n \<alpha>) k \<omega>)" by (rule SUP_upper) simp
-  finally show "0 \<le> (\<Squnion>n. SHP_time (SHP_pow n \<alpha>) k \<omega>)" .
-qed
-
-lemma SHP_process_star_orig:
-  "SHP_process (SHP_star_orig \<alpha>) k t \<omega> =
-   (if \<exists>n. ereal t < SHP_time (SHP_pow n \<alpha>) k \<omega>
-    then SHP_process (SHP_pow (LEAST n. ereal t < SHP_time (SHP_pow n \<alpha>) k \<omega>) \<alpha>) k t \<omega>
-    else if \<exists>n. ereal t \<le> SHP_time (SHP_pow n \<alpha>) k \<omega>
-    then SHP_process (SHP_pow (LEAST n. ereal t \<le> SHP_time (SHP_pow n \<alpha>) k \<omega>) \<alpha>) k t \<omega>
-    else None)"
-  by (simp add: SHP_process.rep_eq SHP_star_orig_rep)
-
-lemma SHP_time_star_orig: "SHP_time (SHP_star_orig \<alpha>) k \<omega> = (\<Squnion>n. SHP_time (SHP_pow n \<alpha>) k \<omega>)"
-  by (simp add: SHP_time.rep_eq SHP_star_orig_rep)
+  last iteration actually taken. Taking the least power that attains the final time instead would
+  look ahead at later iterations, which read the outcome that the loop then hands on, so fresh
+  ends would not be preserved. It would also end an instantaneous iteration of a test followed by
+  an assignment, run in zero time, in the state before that assignment, whereas @{const SHP_star}
+  ends in the state after the last iteration. \<close>
 
 subsection \<open> Pathwise rules \<close>
 
 text \<open> The diamond of a loop is bounded by the diamonds of the powers. This is the form in
   which a loop bound is reduced to iterations, each of which is fresh
-  (@{thm [source] sdl_fresh.fresh_end_pow}). It holds for both loops. \<close>
+  (@{thm [source] sdl_fresh.fresh_end_pow}). It holds for the current loop, whose process at a
+  visited time is that of one of its powers. \<close>
 
 lemma fdia_le_SUP_pow_cases:
   assumes f0: "0 \<le> f"
@@ -276,113 +232,6 @@ lemma SHP_process_pow_Suc:
 lemma SHP_time_pow_mono: "SHP_time (SHP_pow n \<alpha>) k \<omega> \<le> SHP_time (SHP_pow (Suc n) \<alpha>) k \<omega>"
   unfolding SHP_time_pow_Suc SHP_time_seq
   by (rule add_increasing2) (auto split: option.split)
-
-text \<open> When every instantaneous run of the body blocks, the loops coincide: the least
-  power attaining the final time is then the last power taken. \<close>
-
-lemma SHP_star_eq_star:
-  assumes zb: "\<And>k \<omega>. SHP_time \<alpha> k \<omega> = 0 \<Longrightarrow> SHP_blocks \<alpha> k \<omega>"
-  shows "SHP_star \<alpha> = SHP_star_orig \<alpha>"
-proof (rule SHP_eqI)
-  fix k \<omega>
-  show "SHP_time (SHP_star \<alpha>) k \<omega> = SHP_time (SHP_star_orig \<alpha>) k \<omega>" by (simp add: SHP_time_star SHP_time_star_orig)
-next
-  fix k t \<omega>
-  define \<tau> where "\<tau> n = SHP_time (SHP_pow n \<alpha>) k \<omega>" for n
-  define p where "p n = SHP_process (SHP_pow n \<alpha>) k t \<omega>" for n
-  show "SHP_process (SHP_star \<alpha>) k t \<omega> = SHP_process (SHP_star_orig \<alpha>) k t \<omega>"
-  proof (cases "\<exists>n. ereal t < \<tau> n")
-    case True
-    then show ?thesis by (simp add: SHP_process_star SHP_process_star_orig \<tau>_def)
-  next
-    case nlt: False
-    have t0: "0 \<le> t"
-    proof (rule ccontr)
-      assume "\<not> 0 \<le> t"
-      then have "ereal t < \<tau> 0" by (simp add: \<tau>_def SHP_test_def)
-      with nlt show False by blast
-    qed
-    show ?thesis
-    proof (cases "\<exists>n. ereal t \<le> \<tau> n")
-      case False
-      then have "\<not> (\<exists>n. loop_last \<alpha> k \<omega> t n)" by (auto simp: loop_last_def \<tau>_def)
-      with nlt False show ?thesis by (auto simp: SHP_process_star SHP_process_star_orig \<tau>_def)
-    next
-      case True
-      define n0 where "n0 = (LEAST n. ereal t \<le> \<tau> n)"
-      have n0: "ereal t \<le> \<tau> n0" unfolding n0_def using True by (rule LeastI_ex)
-      have mono: "\<tau> m \<le> \<tau> n" if "m \<le> n" for m n
-        using that
-      proof (induction n)
-        case (Suc n)
-        show ?case
-        proof (cases "m = Suc n")
-          case False
-          then have "\<tau> m \<le> \<tau> n" using Suc by simp
-          also have "\<dots> \<le> \<tau> (Suc n)" unfolding \<tau>_def by (rule SHP_time_pow_mono)
-          finally show ?thesis .
-        qed simp
-      qed simp
-      have eq: "\<tau> m = ereal t" if "n0 \<le> m" for m
-        using mono[OF that] n0 nlt by (metis antisym not_le)
-      have star: "SHP_process (SHP_star_orig \<alpha>) k t \<omega> = p n0"
-        using nlt True by (simp add: SHP_process_star_orig \<tau>_def p_def n0_def)
-      have step: "p (Suc m) = (case p m of None \<Rightarrow> None | Some e \<Rightarrow> SHP_process \<alpha> e 0 \<omega>)"
-        if m: "n0 \<le> m" for m
-      proof -
-        have tm: "\<tau> m = ereal t" "\<tau> (Suc m) = ereal t" using eq m by auto
-        have "p (Suc m) = SHP_process (SHP_pow m \<alpha> ; \<alpha>) k t \<omega>"
-          using SHP_process_pow_Suc[OF t0, of m \<alpha> k \<omega>] tm by (simp add: p_def \<tau>_def del: SHP_pow.simps)
-        then show ?thesis
-          using tm by (simp add: SHP_process_seq p_def \<tau>_def del: SHP_pow.simps split: option.split)
-      qed
-      have stept: "SHP_time \<alpha> e \<omega> = 0" if m: "n0 \<le> m" and pe: "p m = Some e" for m e
-      proof -
-        have tm: "\<tau> m = ereal t" "\<tau> (Suc m) = ereal t" using eq m by auto
-        have "SHP_time (SHP_pow m \<alpha> ; \<alpha>) k \<omega> = ereal t"
-          using tm SHP_time_pow_Suc[of m \<alpha> k \<omega>] by (simp add: \<tau>_def del: SHP_pow.simps)
-        then show ?thesis
-          using tm pe SHP_time_nonneg[of \<alpha> e \<omega>]
-          by (cases "SHP_time \<alpha> e \<omega>") (auto simp: SHP_time_seq p_def \<tau>_def simp del: SHP_pow.simps)
-      qed
-      have none: "p (Suc m) = None" if "n0 \<le> m" for m
-      proof (cases "p m")
-        case None
-        then show ?thesis using step[OF that] by simp
-      next
-        case (Some e)
-        have "SHP_blocks \<alpha> e \<omega>" by (rule zb[OF stept[OF that Some]])
-        then show ?thesis using step[OF that] Some by (simp add: SHP_blocks_def)
-      qed
-      have ll: "loop_last \<alpha> k \<omega> t m \<longleftrightarrow> m = n0 \<and> p n0 \<noteq> None" for m
-      proof
-        assume l: "loop_last \<alpha> k \<omega> t m"
-        then have "n0 \<le> m" unfolding n0_def loop_last_def \<tau>_def by (auto intro: Least_le)
-        moreover have "m \<le> n0"
-        proof (rule ccontr)
-          assume "\<not> m \<le> n0"
-          then obtain m' where "m = Suc m'" "n0 \<le> m'" by (cases m) auto
-          then show False using l none by (simp add: loop_last_def p_def del: SHP_pow.simps)
-        qed
-        ultimately show "m = n0 \<and> p n0 \<noteq> None" using l by (simp add: loop_last_def p_def)
-      next
-        assume "m = n0 \<and> p n0 \<noteq> None"
-        then show "loop_last \<alpha> k \<omega> t m"
-          using n0 eq[of "Suc n0"] none[of n0] by (simp add: loop_last_def p_def \<tau>_def del: SHP_pow.simps)
-      qed
-      show ?thesis
-      proof (cases "p n0 = None")
-        case True
-        then show ?thesis using nlt ll star by (auto simp: SHP_process_star \<tau>_def)
-      next
-        case False
-        have "(LEAST m. loop_last \<alpha> k \<omega> t m) = n0" using False by (simp add: ll Least_equality)
-        moreover have "\<exists>m. loop_last \<alpha> k \<omega> t m" using False ll by blast
-        ultimately show ?thesis using nlt star by (simp add: SHP_process_star \<tau>_def p_def)
-      qed
-    qed
-  qed
-qed
 
 subsection \<open> Where the loop ends \<close>
 
@@ -601,9 +450,8 @@ lemma blocks_by_state_test:
 
 text \<open> Pathwise core of @{text fresh_end_star}: the loop ends exactly when some power ends
   in an extended state from which the body blocks, and then it ends where that power ends.
-  Sketch: as in @{thm [source] SHP_star_eq_star}, by @{thm [source] SHP_pow_snoc}; once a
-  power is undefined at the final time, so are all later ones, so the power with
-  @{const loop_last} is unique. \<close>
+  Sketch: by @{thm [source] SHP_pow_snoc}; once a power is undefined at the final time, so are all
+  later ones, so the power with @{const loop_last} is unique. \<close>
 
 lemma ends_iff:
   "ends \<alpha> k \<omega> \<longleftrightarrow> (\<exists>\<tau> e. SHP_time \<alpha> (k, \<omega>) () = ereal \<tau> \<and> SHP_process \<alpha> (k, \<omega>) \<tau> () = Some e)"

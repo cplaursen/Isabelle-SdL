@@ -923,8 +923,16 @@ segment, right-continuity on `[0, tr_dur j)` (value ⊥ where undefined). The di
   sorry-free. Remaining: the rename below and the deletions) Switch: move the new core into `SHP.thy`/`SdL.thy` names (`shp` becomes the
   trace type; the old type survives as `shp_time` for the SDE solution layer,
   `SdL_SDE_sem` keeps defining the old `SDE`, and `dflow` lifts it), add the new
-  theories to ROOT, delete `SHP_star_orig`/`loop_last`/`SHP_starts`; full IC2 check of
-  ROOT and `ic2 query sorry` (none); then the release build.
+  theories to ROOT, delete `SHP_star_orig` and retire the unqualified
+  `loop_last`/`SHP_starts` names; full IC2 check of ROOT and `ic2 query sorry`
+  (none); then the release build. See `notes/phase7_6_design.md` for the migration.
+  - [x] Remove the unused comparison star and its comparison theorem. The live
+    time-layer predicates are still needed by the Platzer projection and SDE
+    embedding and will move to `loop_last_time` and `SHP_starts_time`.
+    Isabelle2025-2 IC2 passed `SHP_Fresh_Star` and `SdL_Dense_Platzer`, with no
+    diagnostics or admitted proofs in either theory.
+  - [ ] Vacate the time names, keeping the superdense API unchanged for this step.
+  - [ ] Split and promote the superdense theories and verify the full session.
 - [x] 7.6b (2026-12-06, `SdL_Dense_box.thy`, outside ROOT, IC2 `ok`, sorry-free) Boxes by duality (decided 2026-12-06, user): `dfbox α f = −⟨α⟩(−f)` (inf over
   visited states; exact because every trace contains the initial state) and the
   final-state box `dfend_box α f = −dfend α (−f)` (f at the end, ⊤ if no end: partial
