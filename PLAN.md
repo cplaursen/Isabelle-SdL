@@ -347,8 +347,9 @@ Per the user (2026-12-03), every item here is part of the target, not optional.
     MD.0/MD.0b, MD.3 and MD.4 done and in the Ito_Integral ROOT (`Ito_Multi_Brownian`,
     `Ito_Vector_Integral`, `Ito_Multi_Formula`, `Ito_Multi_Formula_Local`: local
     formula, `ito_generator_md`, Brownian `md_dynkin_formula_local`). MD.5 is done
-    (`Ito_S2_Vector`, `Ito_Picard_Vector`). Next: MD.6 (locally Lipschitz vector
-    `ito_lsde_*`).
+    (`Ito_S2_Vector`, `Ito_Picard_Vector`). MD.6a (vector `ito_lsde_*` existence and
+    uniqueness, `Ito_Local_Lipschitz_SDE_Vector`) is done. Next: MD.6b (vector
+    parametric and regularised flows).
   - Both payoffs need only Milestone A: vector state with **one** driver. The
     original `SdL_example` SDE has one `W`, and the thermostat clock has no
     noise. So the 1-D fresh model (`SHP_Fresh_Model`) is unchanged for A.
@@ -1300,9 +1301,81 @@ Total: about 15–22k lines; the scalar library is 43k.
     notion to `ito_strong_solution`, and a multi-driver Picard locale. The
     multi-driver case only needs the Volterra estimate summed over `i`, so it
     belongs with MD.7.
-- [ ] MD.6 (A) Locally Lipschitz vector SDE (`ito_lsde_*` over `'v`;
-  `ito_lsde_exists_deterministic`), then parametric flow with the initial value as
-  parameter and the regularised flow (`pflow_*` over `'v`).
+- [x] MD.6a (A) Locally Lipschitz vector SDE, one driver (2026-12-07;
+  `thys/Ito_Local_Lipschitz_SDE_Vector.thy`, in the Ito_Integral ROOT after
+  `Ito_Picard_Vector`; README layout line added). Proved, with no sorry:
+  - `ito_strong_solution_md_on_real` / `ito_strong_solution_md_real`: for `'v = real`
+    and one driver, `ito_strong_solution_md(_on) M F (λ_::unit. X) (λ_. A) .. ξ b (λ_. σ) Y
+    ⟷ ito_strong_solution(_on) M F X A .. ξ b σ Y`. This closes the MD.5 gap.
+  - `brownian_picard_md.md_stopped_difference_zero` and
+    `brownian_picard_md.brownian_md_solution_agree_until`. Let `Y` solve the md
+    equation for `(b, σ)` and `Z` the one for `(b', σ')` on `[0,T]` (same `ξ`, one
+    driver). If `b' = b` and `σ' = σ` along `Z` before the stopping time `τ`, then
+    `AE w. ∀t∈{0..T}. t ≤ τ w ⟶ Y t w = Z t w`. The coordinatewise step is
+    `brownian_horizon.lsde_stopped_coordinate_equation`. The Gronwall step uses
+    the new `brownian_picard_md.brownian_md_energy_estimate` (in
+    `Ito_Picard_Vector`; `brownian_md_lipschitz_estimates` now derives from it),
+    then `ito_volterra_zero`.
+  - In `relative_brownian_motion`:
+    - `brownian_picard_md_lipschitz` (time-homogeneous `L`-Lipschitz `b σ :: 'v ⇒ 'v`,
+      `K = max L (max ‖b 0‖ ‖σ 0‖)`).
+    - `brownian_md_lipschitz_agree_until_exit` (vector `brownian_lipschitz_agree_until_exit`).
+    - `brownian_md_lipschitz_solution_continuous`: a solution on `ito_augment` with every
+      path continuous and `Y 0 = ξ`.
+    - `ito_lsde_solution_md_agree`, `ito_lsde_initial_L2_md`, `ito_lsde_seq_md`,
+      `ito_lsde_seq_consistent_md`, `ito_lsde_local_agree_md`.
+    - `ito_lsde_exists_md`, `ito_lsde_unique_md` and
+      `ito_lsde_exists_deterministic_md`. Each has the same conclusions as its scalar
+      counterpart, with `ito_lsde_solution_md M F' (λ_::unit. X) G ξ b (λ_. σ) Y ζ`.
+  - Generic helpers:
+    - `ito_strong_solution_md_on_initial` and `ito_strong_solution_md_AE_cong`.
+    - The coordinatewise McShane cut-off `ito_lsde_cutoff_md`, with lemmas
+      `ito_lsde_extend_md` and `ito_lsde_cutoff_md`. It is `DIM('w)·L`-Lipschitz and
+      equals `f` on `C`.
+    - `ito_lsde_bn_md`/`ito_lsde_sn_md` with `_lipschitz` and `_eq`.
+    - `unit_fun_eq_md`.
+  - Design: `ito_lsde_solution_md M F X G ξ b σ Y ζ` already takes a driver family
+    `X :: 'i::finite ⇒ …` and `σ :: 'i ⇒ 'v ⇒ 'v`. The local solution property
+    quantifies over `b'` and all `σ' i`, each `L`-Lipschitz and agreeing on `U`.
+    Milestone B therefore needs no restatement; only existence and uniqueness are
+    for `'i = unit` so far.
+  - Generalised in place in `Ito_Local_Lipschitz_SDE`. Scalar statements are
+    unchanged as instances, and the downstream theories (Param_Flow*, Dynkin,
+    Shift_Strong_Markov) were rechecked:
+    - `ito_lsde_coeffs`, `ito_lsde_cutoff(_const)` and `ito_lsde_extend` (now
+      `INF y∈C. f y + L * dist x y`) are over metric spaces.
+    - `ito_lsde_inner` is over a topological space.
+    - `ito_lsde_exhaust` uses `norm x < n`, over `{real_normed_vector,heine_borel}`.
+    - `ito_lsde_glue` is over `t2_space`.
+    - `ito_lsde_tau`, `ito_lsde_path`, `ito_lsde_glued_props` and
+      `ito_lsde_glued_measurable` are generic.
+    - `ito_continuous_adapted_progressive` and `ito_lsde_glue_progressive` are over
+      `{second_countable_topology,banach}`.
+    - `ito_exit_time_agree` and `ito_lsde_exit_le_aux` are over metric spaces.
+    - The pair stop (`lsde_pair_stop*`, now with norms), `lsde_cut*` and
+      `lsde_drift_prefix` moved from `brownian_picard` into `brownian_horizon`.
+      `lsde_cut_bound` is over `real_normed_vector` and takes `0 ≤ K`.
+    - `Ito_Param_Flow` has two one-line `dist_real_def` fixes.
+- [ ] MD.6b (A) Hand-over: parametric and regularised flows over `'v`.
+  - Remaining work, in order:
+    1. `ito_lsde_props_md` and the `ito_lsde_process_md` locale (vector analogues of
+       `ito_lsde_props`, `ito_lsde_props_process` and `ito_lsde_process`). Derive
+       them from `ito_lsde_exists_md` and `ito_lsde_unique_md` exactly as in the
+       scalar file.
+    2. `Ito_Param_Flow_Vector`: `ito_lsde_param_coeffs`, `ito_lsde_param_flow`,
+       `_exists_natural`, `_total`, `_good_AE` and `ito_lsde_param_exhaust_measurable`
+       for initial value `x ∈ G ⊆ 'v`. Swap `ito_lsde_param_cut` (scalar McShane in
+       `(x,y)`) for the coordinatewise extension `ito_lsde_extend_md`. Replace the
+       scalar Picard/S² parameter estimates (`Ito_Param_Integral`, `Ito_Param_Limit`)
+       by `Ito_S2_Vector`/`Ito_Picard_Vector` ones: `ito_S2v_*`, and
+       `brownian_md_energy_estimate` for the Lipschitz-in-parameter bound.
+    3. `Ito_Param_Flow_Regular(_Hitting)` over `'v`: `pflow_good`/`reg`/`left`/
+       `has_left`, `pflow_*_measurable`, `pflow_good_zero`/`continuous`/
+       `in_domain`, `pflow_left_eq`. These are pathwise and should mostly
+       generalise by type, with `abs` → `norm`.
+    4. `ville_lsde_event` for the vector solution, using the vector Dynkin (MD.4).
+  - `ito_lsde_flow` (continuous in `x`) for d ≥ 2 stays MD.9. SdL vector should go
+    through the parametric flow.
   Then SdL Phase 6 MD-SdL (below) for Milestone A.
 - [ ] MD.7 (B) Distinct-driver cross bracket (`Ito_Multi_Covariation`): elementary
   integrands (`cross_martingale` + conditioning as in `Ito_Isometry`), L² extension,
