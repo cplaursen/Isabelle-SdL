@@ -127,7 +127,7 @@ text \<open>This holds for every outcome: no null set and no good-path hypothesi
 lemma SDE_md_dia_hit:
   assumes x: "vwb_lens x" and c2: "sde_c2_md x H \<phi>" and nn: "\<And>s. 0 \<le> \<phi> s"
     and Hv: "H (put\<^bsub>x\<^esub> k v)"
-    and le: "ereal c \<le> (\<langle>SDE x b \<sigma> H\<rangle> (SdL_fun \<phi>)) (put\<^bsub>x\<^esub> k v) w"
+    and le: "ereal c \<le> (\<langle>SDE_time x b \<sigma> H\<rangle>\<^sub>T (SdL_fun \<phi>)) (put\<^bsub>x\<^esub> k v) w"
   shows "sde_hit_md x b \<sigma> H \<phi> k c v w"
 proof -
   define u where "u = put\<^bsub>x\<^esub> k v"
@@ -143,10 +143,10 @@ proof -
   show ?thesis
   proof (cases "sde_good_md x b \<sigma> H u w")
     case False
-    have "{fdia_val (SDE x b \<sigma> H) (SdL_fun \<phi>) u t w | t. 0 \<le> t \<and> ereal t \<le> SHP_time (SDE x b \<sigma> H) u w}
+    have "{fdia_val (SDE_time x b \<sigma> H) (SdL_fun \<phi>) u t w | t. 0 \<le> t \<and> ereal t \<le> SHP_time (SDE_time x b \<sigma> H) u w}
         = {ereal (\<phi> u)}"
       using SDE_md_stop_zero[OF False] by (auto simp: fdia_val_def SdL_fun.rep_eq)
-    then have "(\<langle>SDE x b \<sigma> H\<rangle> (SdL_fun \<phi>)) u w = ereal (\<phi> u)"
+    then have "(\<langle>SDE_time x b \<sigma> H\<rangle>\<^sub>T (SdL_fun \<phi>)) u w = ereal (\<phi> u)"
       by (simp add: fdia_eq_Sup_val)
     with le have "c \<le> \<phi> u" by (simp add: u_def)
     then show ?thesis using tv by (simp add: sde_hit_md_def)
@@ -157,13 +157,13 @@ proof -
     have pos: "0 < ?T" using good by (simp add: sde_T_md_pos)
     have cross: "sde_cross_md x b \<sigma> H k ?f c' v w" if c': "c' < c" for c'
     proof -
-      have "ereal c' < (\<langle>SDE x b \<sigma> H\<rangle> (SdL_fun \<phi>)) u w" 
+      have "ereal c' < (\<langle>SDE_time x b \<sigma> H\<rangle>\<^sub>T (SdL_fun \<phi>)) u w"
         unfolding u_def by (rule less_le_trans[OF _ le]) (simp add: c')
-      then obtain t where t: "0 \<le> t" "ereal t \<le> SHP_time (SDE x b \<sigma> H) u w"
-        and gt: "ereal c' < fdia_val (SDE x b \<sigma> H) (SdL_fun \<phi>) u t w"
+      then obtain t where t: "0 \<le> t" "ereal t \<le> SHP_time (SDE_time x b \<sigma> H) u w"
+        and gt: "ereal c' < fdia_val (SDE_time x b \<sigma> H) (SdL_fun \<phi>) u t w"
         unfolding fdia_eq_Sup_val less_Sup_iff by blast
       show ?thesis
-      proof (cases "SHP_process (SDE x b \<sigma> H) u t w")
+      proof (cases "SHP_process (SDE_time x b \<sigma> H) u t w")
         case None
         then have neg: "c' < 0" using gt by (simp add: fdia_val_def)
         obtain r where r: "0 < r" "ennreal r < ?T" using ennreal_between_real[of 0 ?T] pos by auto
@@ -342,7 +342,7 @@ qed
 
 lemma SDE_md_time_measurable_at:
   assumes x: "vwb_lens x" and kS: "k \<in> space S"
-  shows "SHP_time (SDE x b \<sigma> H) k \<in> borel_measurable M"
+  shows "SHP_time (SDE_time x b \<sigma> H) k \<in> borel_measurable M"
 proof -
   have "(\<lambda>w. enn2ereal (sde_T_md x b \<sigma> H k w)) \<in> borel_measurable M"
     using sde_run_md_measurable_at(2)[OF x kS] by measurable
@@ -351,7 +351,7 @@ qed
 
 lemma SDE_md_process_measurable_at:
   assumes x: "vwb_lens x" and pm: "put\<^bsub>x\<^esub> k \<in> borel \<rightarrow>\<^sub>M S"
-  shows "(\<lambda>(t, \<omega>). SHP_process (SDE x b \<sigma> H) k t \<omega>) \<in> borel \<Otimes>\<^sub>M M \<rightarrow>\<^sub>M option_measure S"
+  shows "(\<lambda>(t, \<omega>). SHP_process (SDE_time x b \<sigma> H) k t \<omega>) \<in> borel \<Otimes>\<^sub>M M \<rightarrow>\<^sub>M option_measure S"
 proof -
   have kS: "k \<in> space S" using measurable_space[OF pm, of "get\<^bsub>x\<^esub> k"] x by simp
   note R = sde_run_md_measurable_at[OF x kS]
@@ -382,19 +382,19 @@ qed
 section \<open>Invalid data and the domain before the stop time\<close>
 
 lemma SDE_md_not_ok_fdia:
-  "\<not> sde_ok_md x b \<sigma> H k \<Longrightarrow> (\<langle>SDE x b \<sigma> H\<rangle> f) k \<omega> = app_sdl f k \<omega>"
+  "\<not> sde_ok_md x b \<sigma> H k \<Longrightarrow> (\<langle>SDE_time x b \<sigma> H\<rangle>\<^sub>T f) k \<omega> = app_sdl f k \<omega>"
 proof -
   assume n: "\<not> sde_ok_md x b \<sigma> H k"
   then have ng: "\<not> sde_good_md x b \<sigma> H k \<omega>" by (simp add: sde_good_md_def)
-  have "{fdia_val (SDE x b \<sigma> H) f k t \<omega> | t. 0 \<le> t \<and> ereal t \<le> SHP_time (SDE x b \<sigma> H) k \<omega>}
+  have "{fdia_val (SDE_time x b \<sigma> H) f k t \<omega> | t. 0 \<le> t \<and> ereal t \<le> SHP_time (SDE_time x b \<sigma> H) k \<omega>}
       = {app_sdl f k \<omega>}"
     using SDE_md_stop_zero[OF ng] by (auto simp: fdia_val_def zero_ereal_def)
   then show ?thesis unfolding fdia_eq_Sup_val by simp
 qed
 
 lemma SDE_md_defined_before_stop:
-  assumes "0 \<le> s" "ereal s < SHP_time (SDE x b \<sigma> H) k \<omega>"
-  shows "SHP_process (SDE x b \<sigma> H) k s \<omega> \<noteq> None"
+  assumes "0 \<le> s" "ereal s < SHP_time (SDE_time x b \<sigma> H) k \<omega>"
+  shows "SHP_process (SDE_time x b \<sigma> H) k s \<omega> \<noteq> None"
 proof (cases "sde_good_md x b \<sigma> H k \<omega>")
   case True
   then show ?thesis using assms
@@ -415,7 +415,7 @@ theorem SDE_md_ville_random_integral:
     and gen: "\<And>v w. H (put\<^bsub>x\<^esub> Z v) \<Longrightarrow> app_sdl (L_md x b \<sigma> (SdL_fun \<phi>)) (put\<^bsub>x\<^esub> Z v) w \<le> 0"
     and R: "R \<in> borel_measurable (ito_augment M F 0)" and A: "A \<in> sets (ito_augment M F 0)"
     and AH: "\<And>w. w \<in> A \<Longrightarrow> H (put\<^bsub>x\<^esub> Z (R w))"
-  shows "\<exists>E\<in>sets M. {w\<in>space M. w \<in> A \<and> ereal c \<le> (\<langle>SDE x b \<sigma> H\<rangle> (SdL_fun \<phi>)) (put\<^bsub>x\<^esub> Z (R w)) w} \<subseteq> E
+  shows "\<exists>E\<in>sets M. {w\<in>space M. w \<in> A \<and> ereal c \<le> (\<langle>SDE_time x b \<sigma> H\<rangle>\<^sub>T (SdL_fun \<phi>)) (put\<^bsub>x\<^esub> Z (R w)) w} \<subseteq> E
     \<and> ennreal c * emeasure M E \<le> (\<integral>\<^sup>+w. indicator A w * ennreal (\<phi> (put\<^bsub>x\<^esub> Z (R w))) \<partial>M)"
 proof (cases "A = {}")
   case True
@@ -427,7 +427,7 @@ next
   let ?g = "sde_test_md x H \<phi> Z"
   let ?P = "count_space (UNIV :: unit set)"
   define E where "E = {w\<in>space M. w \<in> A \<and> sde_hit_md x b \<sigma> H \<phi> Z c (R w) w}"
-  have incl: "{w\<in>space M. w \<in> A \<and> ereal c \<le> (\<langle>SDE x b \<sigma> H\<rangle> (SdL_fun \<phi>)) (?put (R w)) w} \<subseteq> E"
+  have incl: "{w\<in>space M. w \<in> A \<and> ereal c \<le> (\<langle>SDE_time x b \<sigma> H\<rangle>\<^sub>T (SdL_fun \<phi>)) (?put (R w)) w} \<subseteq> E"
     unfolding E_def by (auto intro: SDE_md_dia_hit[OF x c2 nn] AH)
   have gm: "?g \<in> borel_measurable borel" by (rule sde_test_md_measurable[OF sde_c2_md_slice(1)[OF x c2]])
   have g: "?g v = \<phi> (?put v)" if "v \<in> ?G" for v
@@ -485,7 +485,7 @@ corollary SDE_md_ville_random_aux:
     and R: "R \<in> borel_measurable (ito_augment M F 0)" and A: "A \<in> sets (ito_augment M F 0)"
     and AH: "\<And>w. w \<in> A \<Longrightarrow> H (put\<^bsub>x\<^esub> Z (R w))"
     and bnd: "\<And>w. w \<in> A \<Longrightarrow> \<phi> (put\<^bsub>x\<^esub> Z (R w)) \<le> B"
-  shows "\<exists>E\<in>sets M. {w\<in>space M. w \<in> A \<and> ereal c \<le> (\<langle>SDE x b \<sigma> H\<rangle> (SdL_fun \<phi>)) (put\<^bsub>x\<^esub> Z (R w)) w} \<subseteq> E
+  shows "\<exists>E\<in>sets M. {w\<in>space M. w \<in> A \<and> ereal c \<le> (\<langle>SDE_time x b \<sigma> H\<rangle>\<^sub>T (SdL_fun \<phi>)) (put\<^bsub>x\<^esub> Z (R w)) w} \<subseteq> E
     \<and> c * measure M E \<le> (\<integral>w. indicator A w * \<phi> (put\<^bsub>x\<^esub> Z (R w)) \<partial>M)"
 proof -
   interpret Aug: filtered_probability_space M "ito_augment M F"
@@ -518,7 +518,7 @@ proof -
     then show ?thesis by (simp add: nn_integral_eq_integral[OF hi AE_I2[OF hn]])
   qed
   obtain E where E: "E \<in> sets M"
-    "{w\<in>space M. w \<in> A \<and> ereal c \<le> (\<langle>SDE x b \<sigma> H\<rangle> (SdL_fun \<phi>)) (?put (R w)) w} \<subseteq> E"
+    "{w\<in>space M. w \<in> A \<and> ereal c \<le> (\<langle>SDE_time x b \<sigma> H\<rangle>\<^sub>T (SdL_fun \<phi>)) (?put (R w)) w} \<subseteq> E"
     "ennreal c * emeasure M E \<le> (\<integral>\<^sup>+w. indicator A w * ennreal (\<phi> (?put (R w))) \<partial>M)"
     using SDE_md_ville_random_integral[OF x c2 c nn gen R A AH] by blast
   have nonneg: "0 \<le> (\<integral>w. ?h w \<partial>M)" by (rule Bochner_Integration.integral_nonneg) (simp add: hn)
@@ -532,7 +532,7 @@ qed
 corollary SDE_md_ville_all:
   assumes c2: "sde_c2_md x H \<phi>" and c: "0 < c" and nn: "\<And>s. 0 \<le> \<phi> s"
     and gen: "\<And>s w. H s \<Longrightarrow> app_sdl (L_md x b \<sigma> (SdL_fun \<phi>)) s w \<le> 0"
-  shows "\<exists>E\<in>sets M. {w\<in>space M. ereal c \<le> (\<langle>SDE x b \<sigma> H\<rangle> (SdL_fun \<phi>)) Z w} \<subseteq> E
+  shows "\<exists>E\<in>sets M. {w\<in>space M. ereal c \<le> (\<langle>SDE_time x b \<sigma> H\<rangle>\<^sub>T (SdL_fun \<phi>)) Z w} \<subseteq> E
     \<and> c * measure M E \<le> \<phi> Z"
 proof -
   have m1: "measure M (space M) = 1"
@@ -551,7 +551,7 @@ proof -
     show ?thesis using SDE_md_ville_random_aux[OF x c2 c nn gen R AM AH bnd] by (simp add: put_get m1)
   next
     case False
-    let ?E = "{w\<in>space M. ereal c \<le> (\<langle>SDE x b \<sigma> H\<rangle> (SdL_fun \<phi>)) Z w}"
+    let ?E = "{w\<in>space M. ereal c \<le> (\<langle>SDE_time x b \<sigma> H\<rangle>\<^sub>T (SdL_fun \<phi>)) Z w}"
     have E: "?E = (if c \<le> \<phi> Z then space M else {})"
       using False by (simp add: SDE_md_not_ok_fdia sde_ok_md_def SdL_fun.rep_eq)
     show ?thesis by (intro bexI[of _ ?E]) (simp_all add: E m1 nn)
@@ -561,13 +561,13 @@ qed
 lemma SDE_md_ville_at:
   assumes c2: "sde_c2_md x H \<phi>" and nn: "\<And>s. 0 \<le> \<phi> s"
     and gen: "\<And>s w. H s \<Longrightarrow> app_sdl (L_md x b \<sigma> (SdL_fun \<phi>)) s w \<le> 0"
-  shows "ville_at (SDE x b \<sigma> H) \<phi> Z"
+  shows "ville_at (SDE_time x b \<sigma> H) \<phi> Z"
   unfolding ville_at_def by (intro allI impI SDE_md_ville_all[OF c2 _ nn gen])
 
 lemma SDE_md_ville_random:
   assumes c2: "sde_c2_md x H \<phi>" and nn: "\<And>s. 0 \<le> \<phi> s"
     and gen: "\<And>s w. H s \<Longrightarrow> app_sdl (L_md x b \<sigma> (SdL_fun \<phi>)) s w \<le> 0"
-  shows "ville_random (SDE x b \<sigma> H) x \<phi> Z"
+  shows "ville_random (SDE_time x b \<sigma> H) x \<phi> Z"
   unfolding ville_random_def
 proof (intro allI impI)
   fix c B :: real and A R
@@ -575,7 +575,7 @@ proof (intro allI impI)
     and R: "R \<in> borel_measurable (ito_augment M F 0)" and A: "A \<in> sets (ito_augment M F 0)"
     and bnd: "\<forall>w\<in>A. \<phi> (put\<^bsub>x\<^esub> Z (R w)) \<le> B"
   let ?put = "put\<^bsub>x\<^esub> Z"
-  let ?dia = "\<lambda>w. (\<langle>SDE x b \<sigma> H\<rangle> (SdL_fun \<phi>)) (?put (R w)) w"
+  let ?dia = "\<lambda>w. (\<langle>SDE_time x b \<sigma> H\<rangle>\<^sub>T (SdL_fun \<phi>)) (?put (R w)) w"
   let ?E = "{w\<in>space M. w \<in> A \<and> ereal c \<le> ?dia w}"
   have ok: "sde_ok_md x b \<sigma> H (?put (R w))" if "w \<in> ?E" for w
   proof (rule ccontr)

@@ -1,5 +1,5 @@
 theory SHP_Dense
-  imports SHP_Fresh_Star
+  imports SHP_Time_Iteration
 begin
 
 section \<open> Superdense time: programs as traces of segments (prototype) \<close>
@@ -93,9 +93,6 @@ lemma dfdia_app: "app_sdl (dfdia \<alpha> f) k \<omega> = (\<Squnion>v \<in> tr_
 lemma dfend_app:
   "app_sdl (dfend \<alpha> f) k \<omega> = (case tr_fin (dtr \<alpha> k \<omega>) of Some k' \<Rightarrow> app_sdl f k' \<omega> | None \<Rightarrow> \<bottom>)"
   by (simp add: dfend_def mk_sdl_inverse)
-
-lemma sdl_le_app: "(f :: ('a, 's) sdl) \<le> g \<Longrightarrow> app_sdl f k \<omega> \<le> app_sdl g k \<omega>"
-  by (simp add: less_eq_sdl.rep_eq le_fun_def)
 
 lemma dfdia_ge: "f \<le> dfdia \<alpha> f"
   by (rule SdL_leqI, unfold dfdia_app, rule SUP_upper, rule wf_trace_start[OF wf_dtr])
@@ -766,7 +763,7 @@ text \<open> A program of the time-only semantics of @{text SHP} that starts in 
   (an SDE) becomes one segment. Otherwise the run blocks at once. This embeds the whole SDE
   theory of @{text SdL_SDE_sem} unchanged. \<close>
 
-definition flow_trace :: "('a, 's) shp \<Rightarrow> 's \<Rightarrow> 'a \<Rightarrow> 's trace" where
+definition flow_trace :: "('a, 's) shp_time \<Rightarrow> 's \<Rightarrow> 'a \<Rightarrow> 's trace" where
 "flow_trace \<alpha> k \<omega> = (if SHP_process \<alpha> k 0 \<omega> = Some k
    then Trace (\<lambda>j s. if j = 0 then SHP_process \<alpha> k s \<omega> else None)
               (\<lambda>j. if j = 0 then SHP_time \<alpha> k \<omega> else 0) 0
@@ -774,9 +771,9 @@ definition flow_trace :: "('a, 's) shp \<Rightarrow> 's \<Rightarrow> 'a \<Right
                else SHP_process \<alpha> k (real_of_ereal (SHP_time \<alpha> k \<omega>)) \<omega>)
    else Trace (\<lambda>j s. if j = 0 then Some k else None) (\<lambda>_. 0) 0 None)"
 
-lift_definition dflow :: "('a, 's) shp \<Rightarrow> ('a, 's) dshp" is flow_trace
+lift_definition dflow :: "('a, 's) shp_time \<Rightarrow> ('a, 's) dshp" is flow_trace
 proof -
-  fix \<alpha> :: "('a, 's) shp" and k \<omega>
+  fix \<alpha> :: "('a, 's) shp_time" and k \<omega>
   have T: "0 \<le> SHP_time \<alpha> k \<omega>" by simp
   show "wf_trace k (flow_trace \<alpha> k \<omega>)"
   proof (cases "SHP_process \<alpha> k 0 \<omega> = Some k")
@@ -793,30 +790,30 @@ proof -
 qed
 
 lemma states_dflow:
-  assumes "SHP_starts \<alpha>"
+  assumes "SHP_starts_time \<alpha>"
   shows "tr_states (dtr (dflow \<alpha>) k \<omega>) =
     {v. \<exists>s. 0 \<le> s \<and> ereal s \<le> SHP_time \<alpha> k \<omega> \<and> SHP_process \<alpha> k s \<omega> = Some v}"
   using assms
-  by (auto simp: SHP_starts_def dflow.rep_eq flow_trace_def tr_states_def tr_pos_def
+  by (auto simp: SHP_starts_time_def dflow.rep_eq flow_trace_def tr_states_def tr_pos_def
            zero_enat_def[symmetric] split: if_splits)
 
 text \<open> For non-negative formulas the diamond of the embedded program is the old diamond. The
   old diamond also counts undefined times, with value 0, which the initial state dominates. \<close>
 
 lemma dfdia_dflow:
-  assumes st: "SHP_starts \<alpha>" and f0: "0 \<le> f"
-  shows "dfdia (dflow \<alpha>) f = SdL_fdia \<alpha> f"
+  assumes st: "SHP_starts_time \<alpha>" and f0: "0 \<le> f"
+  shows "dfdia (dflow \<alpha>) f = SdL_fdia_time \<alpha> f"
 proof (rule app_sdl_inject[THEN iffD1], intro ext antisym)
   fix k \<omega>
-  have p0: "SHP_process \<alpha> k 0 \<omega> = Some k" using st by (simp add: SHP_starts_def)
+  have p0: "SHP_process \<alpha> k 0 \<omega> = Some k" using st by (simp add: SHP_starts_time_def)
   have T: "0 \<le> SHP_time \<alpha> k \<omega>" by simp
-  define A where "A = {(case fst (dest_SHP \<alpha> k \<omega>) t of Some v \<Rightarrow> app_sdl f v \<omega> | None \<Rightarrow> 0)
-                 | t. 0 \<le> t \<and> ereal t \<le> snd (dest_SHP \<alpha> k \<omega>)}"
-  have old: "app_sdl (SdL_fdia \<alpha> f) k \<omega> = \<Squnion>A" unfolding A_def by (rule fdia_app)
+  define A where "A = {(case fst (dest_SHP_time \<alpha> k \<omega>) t of Some v \<Rightarrow> app_sdl f v \<omega> | None \<Rightarrow> 0)
+                 | t. 0 \<le> t \<and> ereal t \<le> snd (dest_SHP_time \<alpha> k \<omega>)}"
+  have old: "app_sdl (SdL_fdia_time \<alpha> f) k \<omega> = \<Squnion>A" unfolding A_def by (rule fdia_app)
   have Aup: "(case SHP_process \<alpha> k t \<omega> of Some v \<Rightarrow> app_sdl f v \<omega> | None \<Rightarrow> 0) \<le> \<Squnion>A"
     if "0 \<le> t" "ereal t \<le> SHP_time \<alpha> k \<omega>" for t
     using that by (intro Sup_upper) (auto simp: A_def SHP_process.rep_eq SHP_time.rep_eq)
-  show "app_sdl (dfdia (dflow \<alpha>) f) k \<omega> \<le> app_sdl (SdL_fdia \<alpha> f) k \<omega>"
+  show "app_sdl (dfdia (dflow \<alpha>) f) k \<omega> \<le> app_sdl (SdL_fdia_time \<alpha> f) k \<omega>"
     unfolding dfdia_app states_dflow[OF st] old
   proof (rule SUP_least, safe)
     fix v s assume "0 \<le> s" "ereal s \<le> SHP_time \<alpha> k \<omega>" "SHP_process \<alpha> k s \<omega> = Some v"
@@ -824,7 +821,7 @@ proof (rule app_sdl_inject[THEN iffD1], intro ext antisym)
   qed
   have kin: "k \<in> tr_states (dtr (dflow \<alpha>) k \<omega>)" by (rule wf_trace_start[OF wf_dtr])
   have fk: "0 \<le> app_sdl f k \<omega>" using sdl_le_app[OF f0] by (simp add: zero_sdl.rep_eq)
-  show "app_sdl (SdL_fdia \<alpha> f) k \<omega> \<le> app_sdl (dfdia (dflow \<alpha>) f) k \<omega>"
+  show "app_sdl (SdL_fdia_time \<alpha> f) k \<omega> \<le> app_sdl (dfdia (dflow \<alpha>) f) k \<omega>"
     unfolding old dfdia_app
   proof (rule Sup_least)
     fix x assume "x \<in> A"
@@ -850,15 +847,15 @@ text \<open> The SDE is the embedding of the Euclidean SDE of @{text SdL_SDE_Sem
   ends at the exit time when the path has a left limit there. \<close>
 
 definition dSDE :: "('v::euclidean_space \<Longrightarrow> 's) \<Rightarrow> ('s \<Rightarrow> 'v) \<Rightarrow> ('s \<Rightarrow> unit \<Rightarrow> 'v) \<Rightarrow> ('s \<Rightarrow> bool) \<Rightarrow> ('a, 's) dshp" where
-"dSDE x b \<sigma> H = dflow (SDE x b \<sigma> H)"
+"dSDE x b \<sigma> H = dflow (SDE_time x b \<sigma> H)"
 
 abbreviation dSDE1 :: "(real \<Longrightarrow> 's) \<Rightarrow> ('s \<Rightarrow> real) \<Rightarrow> ('s \<Rightarrow> real) \<Rightarrow> ('s \<Rightarrow> bool) \<Rightarrow> ('a, 's) dshp" where
   "dSDE1 x b \<sigma> H \<equiv> dSDE x b (\<lambda>k _. \<sigma> k) H"
 
-lemma dfdia_dSDE_md: "0 \<le> f \<Longrightarrow> dfdia (dSDE x b \<sigma> H) f = \<langle>SDE x b \<sigma> H\<rangle> f"
+lemma dfdia_dSDE_md: "0 \<le> f \<Longrightarrow> dfdia (dSDE x b \<sigma> H) f = \<langle>SDE_time x b \<sigma> H\<rangle>\<^sub>T f"
   unfolding dSDE_def by (rule dfdia_dflow[OF SDE_md_starts])
 
-lemma dfdia_dSDE: "vwb_lens x \<Longrightarrow> 0 \<le> f \<Longrightarrow> dfdia (dSDE1 x b \<sigma> H) f = \<langle>SDE1 x b \<sigma> H\<rangle> f"
+lemma dfdia_dSDE: "vwb_lens x \<Longrightarrow> 0 \<le> f \<Longrightarrow> dfdia (dSDE1 x b \<sigma> H) f = \<langle>SDE1_time x b \<sigma> H\<rangle>\<^sub>T f"
   by (rule dfdia_dSDE_md)
 
 text \<open> @{text "mon'"} without the condition on the sign of the bound: undefined times no
@@ -873,7 +870,7 @@ lemma dSDE_md_mon:
   unfolding dfdia_app dSDE_def states_dflow[OF SDE_md_starts]
 proof (rule SUP_least, safe)
   fix t v
-  assume t: "0 \<le> t" "SHP_process (SDE x b \<sigma> H) k t \<omega> = Some v"
+  assume t: "0 \<le> t" "SHP_process (SDE_time x b \<sigma> H) k t \<omega> = Some v"
   obtain u where "u \<in> closure {v. H (put\<^bsub>x\<^esub> k v)}" "v = put\<^bsub>x\<^esub> k u"
     using SDE_md_process_closure[OF x Hk t(2)] by blast
   then show "app_sdl f v \<omega> \<le> l" using f by simp
@@ -912,8 +909,8 @@ text \<open> A clocked program (the fresh SDE is @{text "dclocked \<theta> (SDE 
   @{text "clocked \<theta> \<alpha>"} of @{text SHP_Fresh}, inlined here so that the prototype does not
   import that theory. \<close>
 
-definition dclocked :: "(real \<Rightarrow> 'a \<Rightarrow> 'a) \<Rightarrow> ('a, 's) shp \<Rightarrow> ('a, 's) fdshp" where
-"dclocked \<theta> \<alpha> = dflow (mk_SHP (\<lambda>k\<omega> _.
+definition dclocked :: "(real \<Rightarrow> 'a \<Rightarrow> 'a) \<Rightarrow> ('a, 's) shp_time \<Rightarrow> ('a, 's) fdshp" where
+"dclocked \<theta> \<alpha> = dflow (mk_SHP_time (\<lambda>k\<omega> _.
    ((\<lambda>t. map_option (\<lambda>k'. (k', \<theta> t (snd k\<omega>))) (SHP_process \<alpha> (fst k\<omega>) t (snd k\<omega>))),
     SHP_time \<alpha> (fst k\<omega>) (snd k\<omega>))))"
 
@@ -962,12 +959,12 @@ definition proj_trace :: "'s trace \<Rightarrow> (real \<Rightarrow> 's option) 
     then tr_seg \<tau> (THE j. tr_last_at \<tau> t j) (t - real_of_ereal (tr_start \<tau> (THE j. tr_last_at \<tau> t j)))
     else None), tr_total \<tau>)"
 
-definition dproj :: "('a, 's) dshp \<Rightarrow> ('a, 's) shp" where
-"dproj \<alpha> = mk_SHP (\<lambda>k \<omega>. proj_trace (dtr \<alpha> k \<omega>))"
+definition dproj :: "('a, 's) dshp \<Rightarrow> ('a, 's) shp_time" where
+"dproj \<alpha> = mk_SHP_time (\<lambda>k \<omega>. proj_trace (dtr \<alpha> k \<omega>))"
 
 text \<open> Agreement up to the stop time (as @{text SHP_agree} of @{text SHP_Fresh_Star}). \<close>
 
-definition dagree :: "('a, 's) shp \<Rightarrow> ('a, 's) shp \<Rightarrow> bool" where
+definition dagree :: "('a, 's) shp_time \<Rightarrow> ('a, 's) shp_time \<Rightarrow> bool" where
 "dagree \<alpha> \<beta> \<longleftrightarrow> (\<forall>k \<omega>. SHP_time \<alpha> k \<omega> = SHP_time \<beta> k \<omega> \<and>
    (\<forall>t. 0 \<le> t \<longrightarrow> ereal t \<le> SHP_time \<alpha> k \<omega> \<longrightarrow> SHP_process \<alpha> k t \<omega> = SHP_process \<beta> k t \<omega>))"
 
@@ -1038,9 +1035,9 @@ proof (rule antisym)
   show "tr_start \<tau> n + tr_dur \<tau> n \<le> tr_total \<tau>" by (rule tr_total_ge[OF wf]) (simp add: n)
 qed
 
-lemma dproj_rep: "dest_SHP (dproj \<alpha>) = (\<lambda>k \<omega>. proj_trace (dtr \<alpha> k \<omega>))"
+lemma dproj_rep: "dest_SHP_time (dproj \<alpha>) = (\<lambda>k \<omega>. proj_trace (dtr \<alpha> k \<omega>))"
   unfolding dproj_def
-proof (rule mk_SHP_inverse, simp, rule wb_SHP_I)
+proof (rule mk_SHP_time_inverse, simp, rule wb_SHP_I)
   fix k \<omega>
   show "0 \<le> snd (proj_trace (dtr \<alpha> k \<omega>))"
     by (simp add: proj_trace_def tr_total_nonneg[OF wf_dtr])
@@ -1064,42 +1061,42 @@ proof -
   then show "fst (proj_trace \<tau>) 0 = tr_fin \<tau>" by (simp add: proj_trace_def zero_ereal_def)
 qed
 
-lemma dproj_discrete: "dagree (dproj (ddiscrete P)) (discrete_SHP P)"
+lemma dproj_discrete: "dagree (dproj (ddiscrete P)) (discrete_SHP_time P)"
   unfolding dagree_def
 proof (intro allI conjI impI)
   fix k \<omega>
   have z: "\<forall>j. tr_dur (dtr (ddiscrete P) k \<omega>) j = 0" by (simp add: ddiscrete.rep_eq)
   note pz = proj_zero[OF wf_dtr z]
-  show "SHP_time (dproj (ddiscrete P)) k \<omega> = SHP_time (discrete_SHP P) k \<omega>"
+  show "SHP_time (dproj (ddiscrete P)) k \<omega> = SHP_time (discrete_SHP_time P) k \<omega>"
     by (simp add: SHP_time_dproj pz(1))
   fix t :: real
   assume "0 \<le> t" "ereal t \<le> SHP_time (dproj (ddiscrete P)) k \<omega>"
   then have "t = 0" by (simp add: SHP_time_dproj pz(1) zero_ereal_def)
-  then show "SHP_process (dproj (ddiscrete P)) k t \<omega> = SHP_process (discrete_SHP P) k t \<omega>"
+  then show "SHP_process (dproj (ddiscrete P)) k t \<omega> = SHP_process (discrete_SHP_time P) k t \<omega>"
     by (simp add: SHP_process_dproj pz(2) fin_ddiscrete)
 qed
 
-lemma dproj_test: "dagree (dproj (dtest H)) (SHP_test H)"
-  unfolding dagree_def SHP_test_def
+lemma dproj_test: "dagree (dproj (dtest H)) (SHP_test_time H)"
+  unfolding dagree_def SHP_test_time_def
 proof (intro allI conjI impI)
   fix k \<omega>
   have z: "\<forall>j. tr_dur (dtr (dtest H) k \<omega>) j = 0" by (simp add: dtest.rep_eq)
   note pz = proj_zero[OF wf_dtr z]
-  show "SHP_time (dproj (dtest H)) k \<omega> = SHP_time (discrete_SHP (\<lambda>x \<omega>. if H x then Some x else None)) k \<omega>"
+  show "SHP_time (dproj (dtest H)) k \<omega> = SHP_time (discrete_SHP_time (\<lambda>x \<omega>. if H x then Some x else None)) k \<omega>"
     by (simp add: SHP_time_dproj pz(1))
   fix t :: real
   assume "0 \<le> t" "ereal t \<le> SHP_time (dproj (dtest H)) k \<omega>"
   then have "t = 0" by (simp add: SHP_time_dproj pz(1) zero_ereal_def)
-  then show "SHP_process (dproj (dtest H)) k t \<omega> = SHP_process (discrete_SHP (\<lambda>x \<omega>. if H x then Some x else None)) k t \<omega>"
+  then show "SHP_process (dproj (dtest H)) k t \<omega> = SHP_process (discrete_SHP_time (\<lambda>x \<omega>. if H x then Some x else None)) k t \<omega>"
     by (simp add: SHP_process_dproj pz(2) fin_dtest)
 qed
 
-lemma dproj_dflow: "SHP_starts \<alpha> \<Longrightarrow> dagree (dproj (dflow \<alpha>)) \<alpha>"
+lemma dproj_dflow: "SHP_starts_time \<alpha> \<Longrightarrow> dagree (dproj (dflow \<alpha>)) \<alpha>"
   unfolding dagree_def
 proof (intro allI conjI impI)
-  assume st: "SHP_starts \<alpha>"
+  assume st: "SHP_starts_time \<alpha>"
   fix k \<omega>
-  have p0: "SHP_process \<alpha> k 0 \<omega> = Some k" using st by (simp add: SHP_starts_def)
+  have p0: "SHP_process \<alpha> k 0 \<omega> = Some k" using st by (simp add: SHP_starts_time_def)
   have tr: "dtr (dflow \<alpha>) k \<omega> = Trace (\<lambda>j s. if j = 0 then SHP_process \<alpha> k s \<omega> else None)
               (\<lambda>j. if j = 0 then SHP_time \<alpha> k \<omega> else 0) 0
               (if SHP_time \<alpha> k \<omega> = \<infinity> then None
@@ -1561,22 +1558,22 @@ proof -
   qed
 qed
 
-lemma dproj_seq: "dagree (dproj (\<alpha> ;\<^sub>D \<beta>)) (dproj \<alpha> ; dproj \<beta>)"
+lemma dproj_seq: "dagree (dproj (\<alpha> ;\<^sub>D \<beta>)) (dproj \<alpha> ;\<^sub>T dproj \<beta>)"
   unfolding dagree_def
 proof (intro allI conjI impI)
   fix k \<omega>
   have comp: "dtr (\<alpha> ;\<^sub>D \<beta>) k \<omega> = seq_trace (dtr \<alpha> k \<omega>) (\<lambda>k'. dtr \<beta> k' \<omega>)" by (simp add: dseq.rep_eq)
   note P = proj_seq_trace[OF wf_dtr[of k \<alpha> \<omega>] wf_dtr[of _ \<beta> \<omega>]]
-  show "SHP_time (dproj (\<alpha> ;\<^sub>D \<beta>)) k \<omega> = SHP_time (dproj \<alpha> ; dproj \<beta>) k \<omega>"
+  show "SHP_time (dproj (\<alpha> ;\<^sub>D \<beta>)) k \<omega> = SHP_time (dproj \<alpha> ;\<^sub>T dproj \<beta>) k \<omega>"
     by (simp add: SHP_time_seq SHP_time_dproj SHP_process_dproj comp P(1) cong: option.case_cong)
   fix t :: real
   assume t: "0 \<le> t" "ereal t \<le> SHP_time (dproj (\<alpha> ;\<^sub>D \<beta>)) k \<omega>"
-  then show "SHP_process (dproj (\<alpha> ;\<^sub>D \<beta>)) k t \<omega> = SHP_process (dproj \<alpha> ; dproj \<beta>) k t \<omega>"
+  then show "SHP_process (dproj (\<alpha> ;\<^sub>D \<beta>)) k t \<omega> = SHP_process (dproj \<alpha> ;\<^sub>T dproj \<beta>) k t \<omega>"
     by (simp add: SHP_process_seq SHP_time_dproj SHP_process_dproj comp P(2) cong: option.case_cong)
 qed
 
-lemma dproj_cond: "dproj (dcond b \<alpha> \<beta>) = SHP_cond b (dproj \<alpha>) (dproj \<beta>)"
-  by (rule dest_SHP_inject[THEN iffD1]) (auto simp: fun_eq_iff dproj_rep SHP_cond.rep_eq dcond.rep_eq)
+lemma dproj_cond: "dproj (dcond b \<alpha> \<beta>) = SHP_cond_time b (dproj \<alpha>) (dproj \<beta>)"
+  by (rule dest_SHP_time_inject[THEN iffD1]) (auto simp: fun_eq_iff dproj_rep SHP_cond_time.rep_eq dcond.rep_eq)
 
 subsection \<open> Projection of iteration \<close>
 
@@ -1696,17 +1693,17 @@ lemma dagree_eq: "dagree = SHP_agree"
 lemma SHP_agree_sym: "SHP_agree \<alpha> \<beta> \<Longrightarrow> SHP_agree \<beta> \<alpha>"
   by (simp add: SHP_agree_def)
 
-lemma dagree_pow: "dagree (dproj (dpow n \<alpha>)) (SHP_pow n (dproj \<alpha>))"
+lemma dagree_pow: "dagree (dproj (dpow n \<alpha>)) (SHP_pow_time n (dproj \<alpha>))"
 proof (induction n)
   case 0
   show ?case using dproj_test[of "\<lambda>_. True"] by simp
 next
   case (Suc n)
-  have a1: "SHP_agree (dproj (dpow n \<alpha> ;\<^sub>D \<alpha>)) (dproj (dpow n \<alpha>) ; dproj \<alpha>)"
+  have a1: "SHP_agree (dproj (dpow n \<alpha> ;\<^sub>D \<alpha>)) (dproj (dpow n \<alpha>) ;\<^sub>T dproj \<alpha>)"
     using dproj_seq[of "dpow n \<alpha>" \<alpha>] by (simp add: dagree_eq)
-  have a2: "SHP_agree (dproj (dpow n \<alpha>) ; dproj \<alpha>) (SHP_pow n (dproj \<alpha>) ; dproj \<alpha>)"
+  have a2: "SHP_agree (dproj (dpow n \<alpha>) ;\<^sub>T dproj \<alpha>) (SHP_pow_time n (dproj \<alpha>) ;\<^sub>T dproj \<alpha>)"
     by (rule SHP_agree_seq[OF Suc.IH[unfolded dagree_eq] SHP_agree_refl])
-  have a3: "SHP_agree (SHP_pow n (dproj \<alpha>) ; dproj \<alpha>) (SHP_pow (Suc n) (dproj \<alpha>))"
+  have a3: "SHP_agree (SHP_pow_time n (dproj \<alpha>) ;\<^sub>T dproj \<alpha>) (SHP_pow_time (Suc n) (dproj \<alpha>))"
     by (rule SHP_agree_sym[OF SHP_pow_snoc])
   show ?case unfolding dagree_eq dpow.simps
     by (rule SHP_agree_trans[OF a1 SHP_agree_trans[OF a2 a3]])
@@ -1859,7 +1856,7 @@ qed
 
 lemma dproj_star:
   "(\<And>k \<omega>. tr_fin (dtr \<alpha> k \<omega>) = None \<Longrightarrow> tr_total (dtr \<alpha> k \<omega>) = 0 \<Longrightarrow> dblocks \<alpha> k \<omega>) \<Longrightarrow>
-   dagree (dproj (dstar \<alpha>)) (SHP_star (dproj \<alpha>))"
+   dagree (dproj (dstar \<alpha>)) (SHP_star_time (dproj \<alpha>))"
 proof -
   assume hyp: "\<And>k \<omega>. tr_fin (dtr \<alpha> k \<omega>) = None \<Longrightarrow> tr_total (dtr \<alpha> k \<omega>) = 0 \<Longrightarrow> dblocks \<alpha> k \<omega>"
   show ?thesis unfolding dagree_def
@@ -1872,18 +1869,18 @@ proof -
     have wf\<tau>: "\<And>n. wf_trace k (\<tau> n)" by (simp add: \<tau>_def wf_dtr)
     have wf\<Lambda>: "wf_trace k \<Lambda>" by (simp add: \<Lambda>_def wf_star_trace)
     have monoT: "\<And>m n. m \<le> n \<Longrightarrow> T m \<le> T n" unfolding T_def \<tau>_def by (rule total_pow_mono)
-    have eqT: "SHP_time (SHP_pow n (dproj \<alpha>)) k \<omega> = T n" for n
+    have eqT: "SHP_time (SHP_pow_time n (dproj \<alpha>)) k \<omega> = T n" for n
       using dagree_pow[of n \<alpha>] unfolding dagree_def by (simp add: SHP_time_dproj T_def \<tau>_def)
-    have eqP: "0 \<le> t \<Longrightarrow> ereal t \<le> T n \<Longrightarrow> SHP_process (SHP_pow n (dproj \<alpha>)) k t \<omega> = P n t" for n t
+    have eqP: "0 \<le> t \<Longrightarrow> ereal t \<le> T n \<Longrightarrow> SHP_process (SHP_pow_time n (dproj \<alpha>)) k t \<omega> = P n t" for n t
       using dagree_pow[of n \<alpha>] unfolding dagree_def by (simp add: SHP_time_dproj SHP_process_dproj T_def P_def \<tau>_def)
-    have LLeq: "\<And>t n. 0 \<le> t \<Longrightarrow> loop_last (dproj \<alpha>) k \<omega> t n \<longleftrightarrow>
+    have LLeq: "\<And>t n. 0 \<le> t \<Longrightarrow> loop_last_time (dproj \<alpha>) k \<omega> t n \<longleftrightarrow>
         (ereal t \<le> T n \<and> P n t \<noteq> None \<and> ereal t \<le> T (Suc n) \<and> P (Suc n) t = None)"
-      unfolding loop_last_def eqT by (auto simp: eqP simp del: SHP_pow.simps)
+      unfolding loop_last_time_def eqT by (auto simp: eqP simp del: SHP_pow_time.simps)
     have tfin: "\<And>n t. 0 \<le> t \<Longrightarrow> ereal t = T n \<Longrightarrow> P n t = tr_fin (\<tau> n)"
       by (simp add: P_def T_def proj_trace_def)
-    have LLd: "\<And>t n. 0 \<le> t \<Longrightarrow> loop_last (dproj \<alpha>) k \<omega> t n \<Longrightarrow> \<not> ereal t < T (Suc n) \<Longrightarrow> dlast \<alpha> k \<omega> n"
+    have LLd: "\<And>t n. 0 \<le> t \<Longrightarrow> loop_last_time (dproj \<alpha>) k \<omega> t n \<Longrightarrow> \<not> ereal t < T (Suc n) \<Longrightarrow> dlast \<alpha> k \<omega> n"
     proof -
-      fix t n assume t0: "0 \<le> t" and ll: "loop_last (dproj \<alpha>) k \<omega> t n" and nl: "\<not> ereal t < T (Suc n)"
+      fix t n assume t0: "0 \<le> t" and ll: "loop_last_time (dproj \<alpha>) k \<omega> t n" and nl: "\<not> ereal t < T (Suc n)"
       from ll[unfolded LLeq[OF t0]] have a: "ereal t \<le> T n" "P n t \<noteq> None" "ereal t \<le> T (Suc n)" "P (Suc n) t = None"
         by blast+
       have e1: "ereal t = T (Suc n)" using a(3) nl by simp
@@ -1896,9 +1893,9 @@ proof -
         by (rule dlast_of_stuck[OF hyp, of n k \<omega> k'])
            (use k' f1 e0 e1 fin in \<open>simp_all add: \<tau>_def T_def\<close>)
     qed
-    have star_eq: "SHP_process (SHP_star (dproj \<alpha>)) k t \<omega> =
+    have star_eq: "SHP_process (SHP_star_time (dproj \<alpha>)) k t \<omega> =
         (if \<exists>n. ereal t < T n then P (LEAST n. ereal t < T n) t
-         else if \<exists>n. loop_last (dproj \<alpha>) k \<omega> t n then P (LEAST n. loop_last (dproj \<alpha>) k \<omega> t n) t
+         else if \<exists>n. loop_last_time (dproj \<alpha>) k \<omega> t n then P (LEAST n. loop_last_time (dproj \<alpha>) k \<omega> t n) t
          else None)" if t0: "0 \<le> t" for t
     proof (cases "\<exists>n. ereal t < T n")
       case True
@@ -1909,22 +1906,22 @@ proof -
     next
       case False
       show ?thesis
-      proof (cases "\<exists>n. loop_last (dproj \<alpha>) k \<omega> t n")
+      proof (cases "\<exists>n. loop_last_time (dproj \<alpha>) k \<omega> t n")
         case True
-        define m where "m = (LEAST n. loop_last (dproj \<alpha>) k \<omega> t n)"
-        have m1: "loop_last (dproj \<alpha>) k \<omega> t m" unfolding m_def by (rule LeastI_ex[OF True])
+        define m where "m = (LEAST n. loop_last_time (dproj \<alpha>) k \<omega> t n)"
+        have m1: "loop_last_time (dproj \<alpha>) k \<omega> t m" unfolding m_def by (rule LeastI_ex[OF True])
         have m2: "ereal t \<le> T m" using m1 LLeq[OF t0] by blast
         show ?thesis using True False by (simp add: SHP_process_star eqT m_def[symmetric] eqP[OF t0 m2])
       next
         case F2: False
-        have F3: "loop_last (dproj \<alpha>) k \<omega> t = (\<lambda>_. False)" using F2 by (intro ext) blast
+        have F3: "loop_last_time (dproj \<alpha>) k \<omega> t = (\<lambda>_. False)" using F2 by (intro ext) blast
         show ?thesis using False F3 by (simp add: SHP_process_star eqT)
       qed
     qed
     have main: "tr_total \<Lambda> = (\<Squnion>n. T n) \<and> (\<forall>t. 0 \<le> t \<longrightarrow> ereal t \<le> (\<Squnion>n. T n) \<longrightarrow>
         fst (proj_trace \<Lambda>) t =
         (if \<exists>n. ereal t < T n then P (LEAST n. ereal t < T n) t
-         else if \<exists>n. loop_last (dproj \<alpha>) k \<omega> t n then P (LEAST n. loop_last (dproj \<alpha>) k \<omega> t n) t
+         else if \<exists>n. loop_last_time (dproj \<alpha>) k \<omega> t n then P (LEAST n. loop_last_time (dproj \<alpha>) k \<omega> t n) t
          else None))"
     proof (cases "\<exists>N. dlast \<alpha> k \<omega> N")
       case True
@@ -1945,7 +1942,7 @@ proof -
         show "tr_total \<Lambda> = T N" by (simp add: \<Lambda>N T_def)
         fix t :: real assume t0: "0 \<le> t" and tle: "ereal t \<le> T N"
         show "fst (proj_trace \<Lambda>) t = (if \<exists>n. ereal t < T n then P (LEAST n. ereal t < T n) t
-            else if \<exists>n. loop_last (dproj \<alpha>) k \<omega> t n then P (LEAST n. loop_last (dproj \<alpha>) k \<omega> t n) t else None)"
+            else if \<exists>n. loop_last_time (dproj \<alpha>) k \<omega> t n then P (LEAST n. loop_last_time (dproj \<alpha>) k \<omega> t n) t else None)"
         proof (cases "\<exists>n. ereal t < T n")
           case True
           define m where "m = (LEAST n. ereal t < T n)"
@@ -1963,16 +1960,16 @@ proof -
           then have eN: "ereal t = T N" using tle by (metis linorder_not_less order_antisym)
           have a1: "ereal t \<le> T N" using eN by simp
           have TS: "T (Suc N) = T N" by (rule TNeq) simp
-          have llN: "loop_last (dproj \<alpha>) k \<omega> t N"
+          have llN: "loop_last_time (dproj \<alpha>) k \<omega> t N"
             unfolding LLeq[OF t0]
             using a1 TS eN tfin[OF t0 eN] tfin[OF t0 TS[symmetric, folded eN]] k' fnone[of "Suc N"] by simp
-          have lleast: "(LEAST n. loop_last (dproj \<alpha>) k \<omega> t n) = N"
-          proof (rule Least_equality[of "loop_last (dproj \<alpha>) k \<omega> t" N, OF llN])
-            fix y assume ly: "loop_last (dproj \<alpha>) k \<omega> t y"
+          have lleast: "(LEAST n. loop_last_time (dproj \<alpha>) k \<omega> t n) = N"
+          proof (rule Least_equality[of "loop_last_time (dproj \<alpha>) k \<omega> t" N, OF llN])
+            fix y assume ly: "loop_last_time (dproj \<alpha>) k \<omega> t y"
             have "\<not> ereal t < T (Suc y)" using False by blast
             then show "N \<le> y" by (rule Nle[OF LLd[OF t0 ly]])
           qed
-          have ex: "\<exists>n. loop_last (dproj \<alpha>) k \<omega> t n" using llN by blast
+          have ex: "\<exists>n. loop_last_time (dproj \<alpha>) k \<omega> t n" using llN by blast
           show ?thesis
             by (subst if_not_P[OF False], subst if_P[OF ex], subst lleast) (simp add: \<Lambda>N P_def)
         qed
@@ -1988,7 +1985,7 @@ proof -
         show "tr_total \<Lambda> = (\<Squnion>n. T n)" by (rule tot)
         fix t :: real assume t0: "0 \<le> t" and tle: "ereal t \<le> (\<Squnion>n. T n)"
         show "fst (proj_trace \<Lambda>) t = (if \<exists>n. ereal t < T n then P (LEAST n. ereal t < T n) t
-            else if \<exists>n. loop_last (dproj \<alpha>) k \<omega> t n then P (LEAST n. loop_last (dproj \<alpha>) k \<omega> t n) t else None)"
+            else if \<exists>n. loop_last_time (dproj \<alpha>) k \<omega> t n then P (LEAST n. loop_last_time (dproj \<alpha>) k \<omega> t n) t else None)"
         proof (cases "\<exists>n. ereal t < T n")
           case True
           define m where "m = (LEAST n. ereal t < T n)"
@@ -2000,17 +1997,17 @@ proof -
           case F1: False
           then have "ereal t = (\<Squnion>n. T n)" using tle by (simp add: not_less SUP_least le_SUP_iff antisym)
           then have p: "fst (proj_trace \<Lambda>) t = None" using tot fL by (simp add: proj_trace_def)
-          have nll: "\<not> (\<exists>n. loop_last (dproj \<alpha>) k \<omega> t n)"
+          have nll: "\<not> (\<exists>n. loop_last_time (dproj \<alpha>) k \<omega> t n)"
             using LLd[OF t0] F1 nl by blast
           show ?thesis by (subst if_not_P[OF F1], subst if_not_P[OF nll]) (rule p)
         qed
       qed
     qed
     have "SHP_time (dproj (dstar \<alpha>)) k \<omega> = tr_total \<Lambda>" by (simp add: SHP_time_dproj dstar_rep \<Lambda>_def)
-    moreover have "SHP_time (SHP_star (dproj \<alpha>)) k \<omega> = (\<Squnion>n. T n)" by (simp add: SHP_time_star eqT)
-    ultimately show "SHP_time (dproj (dstar \<alpha>)) k \<omega> = SHP_time (SHP_star (dproj \<alpha>)) k \<omega> \<and>
+    moreover have "SHP_time (SHP_star_time (dproj \<alpha>)) k \<omega> = (\<Squnion>n. T n)" by (simp add: SHP_time_star eqT)
+    ultimately show "SHP_time (dproj (dstar \<alpha>)) k \<omega> = SHP_time (SHP_star_time (dproj \<alpha>)) k \<omega> \<and>
       (\<forall>t. 0 \<le> t \<longrightarrow> ereal t \<le> SHP_time (dproj (dstar \<alpha>)) k \<omega> \<longrightarrow>
-         SHP_process (dproj (dstar \<alpha>)) k t \<omega> = SHP_process (SHP_star (dproj \<alpha>)) k t \<omega>)"
+         SHP_process (dproj (dstar \<alpha>)) k t \<omega> = SHP_process (SHP_star_time (dproj \<alpha>)) k t \<omega>)"
       using main star_eq by (auto simp: SHP_process_dproj dstar_rep \<Lambda>_def[symmetric])
   qed
 qed
@@ -2068,16 +2065,16 @@ next
   ultimately show ?thesis unfolding tr_states_def by blast
 qed
 
-lemma dproj_le: "0 \<le> f \<Longrightarrow> SdL_fdia (dproj \<alpha>) f \<le> dfdia \<alpha> f"
+lemma dproj_le: "0 \<le> f \<Longrightarrow> SdL_fdia_time (dproj \<alpha>) f \<le> dfdia \<alpha> f"
 proof (rule SdL_leqI)
   fix k \<omega>
   assume f0: "0 \<le> f"
-  define A where "A = {(case fst (dest_SHP (dproj \<alpha>) k \<omega>) t of Some v \<Rightarrow> app_sdl f v \<omega> | None \<Rightarrow> 0)
-                 | t. 0 \<le> t \<and> ereal t \<le> snd (dest_SHP (dproj \<alpha>) k \<omega>)}"
-  have old: "app_sdl (SdL_fdia (dproj \<alpha>) f) k \<omega> = \<Squnion>A" unfolding A_def by (rule fdia_app)
+  define A where "A = {(case fst (dest_SHP_time (dproj \<alpha>) k \<omega>) t of Some v \<Rightarrow> app_sdl f v \<omega> | None \<Rightarrow> 0)
+                 | t. 0 \<le> t \<and> ereal t \<le> snd (dest_SHP_time (dproj \<alpha>) k \<omega>)}"
+  have old: "app_sdl (SdL_fdia_time (dproj \<alpha>) f) k \<omega> = \<Squnion>A" unfolding A_def by (rule fdia_app)
   have kin: "k \<in> tr_states (dtr \<alpha> k \<omega>)" by (rule wf_trace_start[OF wf_dtr])
   have fk: "0 \<le> app_sdl f k \<omega>" using sdl_le_app[OF f0] by (simp add: zero_sdl.rep_eq)
-  show "app_sdl (SdL_fdia (dproj \<alpha>) f) k \<omega> \<le> app_sdl (dfdia \<alpha> f) k \<omega>"
+  show "app_sdl (SdL_fdia_time (dproj \<alpha>) f) k \<omega> \<le> app_sdl (dfdia \<alpha> f) k \<omega>"
     unfolding old dfdia_app
   proof (rule Sup_least)
     fix x assume "x \<in> A"

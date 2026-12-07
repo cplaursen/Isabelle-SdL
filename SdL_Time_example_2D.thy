@@ -1,12 +1,12 @@
-theory SdL_example_2D
-  imports SdL_example SdL_SDE_Rules_MD
+theory SdL_Time_example_2D
+  imports SdL_Time_example SdL_SDE_Rules_MD
 begin
 
 text \<open> The original two-dimensional example (MS.3): the program of the original development,
   @{text "dx = -x/2 dt - y dW, dy = -y/2 dt + x dW"}, as a vector SDE on the pair of lenses
   @{text "x +\<^sub>L y"}. See SOUNDNESS #40. \<close>
 
-context SdL_example
+context SdL_Time_example
 begin
 
 lemma example_2d_lens: "vwb_lens (x +\<^sub>L y)"
@@ -34,13 +34,13 @@ abbreviation example_b_2d :: "'s \<Rightarrow> real \<times> real" where
 abbreviation example_\<sigma>_2d :: "'s \<Rightarrow> unit \<Rightarrow> real \<times> real" where
   "example_\<sigma>_2d \<equiv> (\<lambda>s _. (- get\<^bsub>y\<^esub> s, get\<^bsub>x\<^esub> s))"
 
-abbreviation "example_SDE_2d \<equiv> SDE (x +\<^sub>L y) example_b_2d example_\<sigma>_2d H"
+abbreviation "example_SDE_2d \<equiv> SDE_time (x +\<^sub>L y) example_b_2d example_\<sigma>_2d H"
 
-definition "SHP_example_2d \<equiv> ((SHP_test (x\<^sup>2 + y\<^sup>2 \<le> 1/3)\<^sub>e
-  ; SHP_assign [x \<leadsto> x/2])
-  ; example_SDE_2d)"
+definition "SHP_example_2d \<equiv> ((SHP_test_time (x\<^sup>2 + y\<^sup>2 \<le> 1/3)\<^sub>e
+  ;\<^sub>T SHP_assign_time [x \<leadsto> x/2])
+  ;\<^sub>T example_SDE_2d)"
 
-definition "SdL_system_2d \<equiv> \<langle>SHP_example_2d\<rangle> (SdL_fun (x\<^sup>2 + y\<^sup>2)\<^sub>e)"
+definition "SdL_system_2d \<equiv> \<langle>SHP_example_2d\<rangle>\<^sub>T (SdL_fun (x\<^sup>2 + y\<^sup>2)\<^sub>e)"
 
 lemma example_2d_coeffs: "sde_coeffs_md (x +\<^sub>L y) example_b_2d example_\<sigma>_2d H"
 proof (rule sde_coeffs_md_global[of 1])
@@ -121,13 +121,13 @@ lemma example_2d:
   shows "\<P>(\<omega> in M. SdL_system_2d Z \<omega> \<ge> 1) \<le> 1/3"
 proof -
   let ?f = "SdL_fun (x\<^sup>2 + y\<^sup>2)\<^sub>e"
-  have "\<P>(\<omega> in M. ereal 1 \<le> (\<langle>(SHP_test (x\<^sup>2 + y\<^sup>2 \<le> 1/3)\<^sub>e
-          ; SHP_assign [x \<leadsto> x/2]) ; example_SDE_2d\<rangle> ?f) Z \<omega>) \<le> 1/3"
+  have "\<P>(\<omega> in M. ereal 1 \<le> (\<langle>(SHP_test_time (x\<^sup>2 + y\<^sup>2 \<le> 1/3)\<^sub>e
+          ;\<^sub>T SHP_assign_time [x \<leadsto> x/2]) ;\<^sub>T example_SDE_2d\<rangle>\<^sub>T ?f) Z \<omega>) \<le> 1/3"
   proof (rule diff_md[OF example_2d_c2 _ _ _ example_2d_generator example_det_end])
     show "0 < (1::real)" by simp
     show "0 \<le> ?f" by (rule SdL_leqI) (simp add: SdL_fun.rep_eq zero_sdl.rep_eq)
     fix \<omega>
-    show "(\<langle>SHP_test (x\<^sup>2 + y\<^sup>2 \<le> 1/3)\<^sub>e ; SHP_assign [x \<leadsto> x/2]\<rangle> ?f) Z \<omega> \<le> ereal (1 * (1/3))"
+    show "(\<langle>SHP_test_time (x\<^sup>2 + y\<^sup>2 \<le> 1/3)\<^sub>e ;\<^sub>T SHP_assign_time [x \<leadsto> x/2]\<rangle>\<^sub>T ?f) Z \<omega> \<le> ereal (1 * (1/3))"
       by (rule example_step)
   qed
   then show ?thesis

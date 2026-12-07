@@ -1,5 +1,5 @@
 theory SdL_prob
-  imports SdL "HOL-Probability.Probability"
+  imports SdL_Time "HOL-Probability.Probability"
 begin
 
 (*
@@ -60,12 +60,12 @@ proof -
   qed
 qed
 
-lemma distr: "\<P>(\<omega> in M. SdL_fdia (SHP_rand_assign l X) f Z \<omega> \<in> S \<omega>) =
-      \<integral>\<omega>. indicator (S \<omega>) (SdL_fdia (SHP_assign (\<lambda>x. put\<^bsub>l\<^esub> x (X \<omega>))) f Z \<omega>) \<partial>M"
+lemma distr: "\<P>(\<omega> in M. SdL_fdia_time (SHP_rand_assign_time l X) f Z \<omega> \<in> S \<omega>) =
+      \<integral>\<omega>. indicator (S \<omega>) (SdL_fdia_time (SHP_assign_time (\<lambda>x. put\<^bsub>l\<^esub> x (X \<omega>))) f Z \<omega>) \<partial>M"
 proof -
-  have pw: "SdL_fdia (SHP_rand_assign l X) f Z \<omega> =
-    SdL_fdia (SHP_assign (\<lambda>x. put\<^bsub>l\<^esub> x (X \<omega>))) f Z \<omega>" for \<omega>
-    by (simp add: SHP_rand_assign_def fdia_discrete_app assign)
+  have pw: "SdL_fdia_time (SHP_rand_assign_time l X) f Z \<omega> =
+    SdL_fdia_time (SHP_assign_time (\<lambda>x. put\<^bsub>l\<^esub> x (X \<omega>))) f Z \<omega>" for \<omega>
+    by (simp add: SHP_rand_assign_time_def fdia_discrete_app assign_time)
   show ?thesis unfolding pw by (rule prob_indicator_eq)
 qed
 
@@ -74,12 +74,12 @@ subsection \<open> Measurability of the diamond \<close>
 text \<open> The value of a formula along a trajectory at time @{term t}; 0 where the
   trajectory is undefined. \<close>
 
-definition fdia_val :: "('a, 's) shp \<Rightarrow> ('a, 's) sdl \<Rightarrow> 's \<Rightarrow> real \<Rightarrow> 'a \<Rightarrow> ereal" where
+definition fdia_val :: "('a, 's) shp_time \<Rightarrow> ('a, 's) sdl \<Rightarrow> 's \<Rightarrow> real \<Rightarrow> 'a \<Rightarrow> ereal" where
 "fdia_val \<alpha> f k t \<omega> = (case SHP_process \<alpha> k t \<omega> of Some v \<Rightarrow> app_sdl f v \<omega> | None \<Rightarrow> 0)"
 
 lemma fdia_eq_Sup_val:
-  "SdL_fdia \<alpha> f k \<omega> = \<Squnion>{fdia_val \<alpha> f k t \<omega> | t. 0 \<le> t \<and> ereal t \<le> SHP_time \<alpha> k \<omega>}"
-  unfolding fdia_val_def SdL_fdia.rep_eq SHP_process.rep_eq SHP_time.rep_eq by simp
+  "SdL_fdia_time \<alpha> f k \<omega> = \<Squnion>{fdia_val \<alpha> f k t \<omega> | t. 0 \<le> t \<and> ereal t \<le> SHP_time \<alpha> k \<omega>}"
+  unfolding fdia_val_def SdL_fdia_time.rep_eq SHP_process.rep_eq SHP_time.rep_eq by simp
 
 text \<open> The supremum over @{term "[0, \<tau>]"} reduces to the endpoint value and a countable
   supremum over rational times below @{term \<tau>}, given right-continuous values. \<close>
@@ -90,18 +90,18 @@ lemma fdia_measurable:
     and "(\<lambda>\<omega>. fdia_val \<alpha> f k (real_of_ereal (SHP_time \<alpha> k \<omega>)) \<omega>) \<in> borel_measurable M"
     and "\<And>\<omega> t. 0 \<le> t \<Longrightarrow> ereal t < SHP_time \<alpha> k \<omega>
            \<Longrightarrow> continuous (at_right t) (\<lambda>s. fdia_val \<alpha> f k s \<omega>)"
-  shows "(\<lambda>\<omega>. SdL_fdia \<alpha> f k \<omega>) \<in> borel_measurable M"
+  shows "(\<lambda>\<omega>. SdL_fdia_time \<alpha> f k \<omega>) \<in> borel_measurable M"
 proof -
   define \<tau> where "\<tau> = SHP_time \<alpha> k"
   define v where "v = fdia_val \<alpha> f k"
   define T where "T \<omega> = (\<Squnion>r::rat. if 0 \<le> real_of_rat r \<and> ereal (real_of_rat r) < \<tau> \<omega>
                           then v (real_of_rat r) \<omega> else -\<infinity>)" for \<omega>
-  have key: "SdL_fdia \<alpha> f k \<omega> = max (v (real_of_ereal (\<tau> \<omega>)) \<omega>) (T \<omega>)" for \<omega>
+  have key: "SdL_fdia_time \<alpha> f k \<omega> = max (v (real_of_ereal (\<tau> \<omega>)) \<omega>) (T \<omega>)" for \<omega>
   proof (rule antisym)
     have tn: "0 \<le> \<tau> \<omega>" by (simp add: \<tau>_def)
     have endp: "0 \<le> real_of_ereal (\<tau> \<omega>) \<and> ereal (real_of_ereal (\<tau> \<omega>)) \<le> \<tau> \<omega>"
       using tn by (cases "\<tau> \<omega>") auto
-    show "SdL_fdia \<alpha> f k \<omega> \<le> max (v (real_of_ereal (\<tau> \<omega>)) \<omega>) (T \<omega>)"
+    show "SdL_fdia_time \<alpha> f k \<omega> \<le> max (v (real_of_ereal (\<tau> \<omega>)) \<omega>) (T \<omega>)"
       unfolding fdia_eq_Sup_val
     proof (rule Sup_least, safe)
       fix t :: real assume t: "0 \<le> t" "ereal t \<le> SHP_time \<alpha> k \<omega>"
@@ -145,7 +145,7 @@ proof -
         thus ?thesis by (simp add: v_def le_max_iff_disj)
       qed
     qed
-    show "max (v (real_of_ereal (\<tau> \<omega>)) \<omega>) (T \<omega>) \<le> SdL_fdia \<alpha> f k \<omega>"
+    show "max (v (real_of_ereal (\<tau> \<omega>)) \<omega>) (T \<omega>) \<le> SdL_fdia_time \<alpha> f k \<omega>"
       unfolding fdia_eq_Sup_val
     proof (intro max.boundedI)
       show "v (real_of_ereal (\<tau> \<omega>)) \<omega> \<le> \<Squnion>{fdia_val \<alpha> f k t \<omega> | t. 0 \<le> t \<and> ereal t \<le> SHP_time \<alpha> k \<omega>}"

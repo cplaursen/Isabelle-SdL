@@ -190,13 +190,13 @@ lemma sde_reach_md_measurable:
 
 lemma SDE_md_time_measurable:
   assumes "sde_meas_md S x b \<sigma> H"
-  shows "(\<lambda>(k, w). SHP_time (SDE x b \<sigma> H) k w) \<in> borel_measurable (S \<Otimes>\<^sub>M M)"
+  shows "(\<lambda>(k, w). SHP_time (SDE_time x b \<sigma> H) k w) \<in> borel_measurable (S \<Otimes>\<^sub>M M)"
   using sde_md_run_measurable(2)[OF assms, unfolded case_prod_unfold]
   unfolding SHP_time_SDE_md case_prod_unfold by measurable
 
 lemma SDE_md_process_measurable:
   assumes m: "sde_meas_md S x b \<sigma> H"
-  shows "(\<lambda>(t, k, w). SHP_process (SDE x b \<sigma> H) k t w) \<in>
+  shows "(\<lambda>(t, k, w). SHP_process (SDE_time x b \<sigma> H) k t w) \<in>
     borel \<Otimes>\<^sub>M S \<Otimes>\<^sub>M M \<rightarrow>\<^sub>M option_measure S"
 proof -
   let ?C = "borel \<Otimes>\<^sub>M S \<Otimes>\<^sub>M M"
@@ -219,8 +219,8 @@ proof -
 qed
 
 theorem SDE_md_measurable:
-  "sde_meas_md S x b \<sigma> H \<Longrightarrow> shp_measurable (SDE x b \<sigma> H)"
-  unfolding shp_measurable_def by (intro conjI SDE_md_time_measurable SDE_md_process_measurable)
+  "sde_meas_md S x b \<sigma> H \<Longrightarrow> shp_time_measurable (SDE_time x b \<sigma> H)"
+  unfolding shp_time_measurable_def by (intro conjI SDE_md_time_measurable SDE_md_process_measurable)
 
 section \<open>Strict interior crossing on a fixed slice\<close>
 

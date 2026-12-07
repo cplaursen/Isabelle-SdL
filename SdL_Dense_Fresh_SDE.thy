@@ -254,11 +254,11 @@ qed
 
 lemma SDE_rcont_c2:
   assumes c2: "sde_c2 x H \<phi>"
-  shows "shp_rcont (SDE1 x b \<sigma> H) (SdL_fun \<phi>)"
+  shows "shp_time_rcont (SDE1_time x b \<sigma> H) (SdL_fun \<phi>)"
   by (rule SDE_md_rcont_c2[OF sde_c2_md_real[THEN iffD2, OF c2]])
 
 lemma dshp_rcont_dclocked:
-  assumes rc: "shp_rcont \<beta> (SdL_fun \<phi>)"
+  assumes rc: "shp_time_rcont \<beta> (SdL_fun \<phi>)"
     and dbs: "\<And>k \<omega> s. 0 \<le> s \<Longrightarrow> ereal s < SHP_time \<beta> k \<omega> \<Longrightarrow> SHP_process \<beta> k s \<omega> \<noteq> None"
   shows "dshp_rcont (dclocked \<theta> \<beta>) (lift_sdl (SdL_fun \<phi>))"
   unfolding dclocked_eq
@@ -267,8 +267,8 @@ proof (rule dshp_rcont_dflow)
     for k \<omega> s u
     by (cases "SHP_process \<beta> k s \<omega>")
        (simp_all add: fdia_val_def SHP_process_clocked SdL_fun.rep_eq)
-  show "shp_rcont (clocked \<theta> \<beta>) (lift_sdl (SdL_fun \<phi>))"
-    using rc unfolding shp_rcont_def by (auto simp: v split_paired_all)
+  show "shp_time_rcont (clocked \<theta> \<beta>) (lift_sdl (SdL_fun \<phi>))"
+    using rc unfolding shp_time_rcont_def by (auto simp: v split_paired_all)
   show "SHP_process (clocked \<theta> \<beta>) k s \<omega> \<noteq> None"
     if "0 \<le> s" "ereal s < SHP_time (clocked \<theta> \<beta>) k \<omega>" for k s \<omega>
     using dbs[of s "fst k" "snd k"] that by (cases k) (simp add: SHP_process_clocked)
@@ -284,7 +284,7 @@ text \<open> The two diamond events of the rules below: for a jointly measurable
   right-continuous for the certificate, both are events. \<close>
 
 lemma dfresh_diff_events_gen:
-  assumes st: "SHP_starts \<beta>" and bm: "shp_measurable \<beta>" and rc: "shp_rcont \<beta> (SdL_fun \<phi>)"
+  assumes st: "SHP_starts_time \<beta>" and bm: "shp_time_measurable \<beta>" and rc: "shp_time_rcont \<beta> (SdL_fun \<phi>)"
     and dbs: "\<And>k \<omega> s. 0 \<le> s \<Longrightarrow> ereal s < SHP_time \<beta> k \<omega> \<Longrightarrow> SHP_process \<beta> k s \<omega> \<noteq> None"
     and \<phi>m: "\<phi> \<in> borel_measurable S" and \<alpha>: "dfresh_meas \<alpha>"
     and r: "dshp_rcont \<alpha> (lift_sdl (SdL_fun \<phi>))" and Z: "Z \<in> space S"
@@ -322,16 +322,16 @@ lemma dfresh_diff_events:
 text \<open> Generic versions of the rules of this section, for a program @{term \<beta>} started in its
   initial state, jointly measurable and right-continuous for @{term "SdL_fun \<phi>"}, defined up
   to its stop time, whose Ville property holds from every state. The scalar rules below are the
-  instances at @{term "SDE x b \<sigma> H"}. \<close>
+  instances at @{term "SDE_time x b \<sigma> H"}. \<close>
 
 lemma ville_at_emeasure:
   assumes "ville_at \<beta> \<phi> Z" and c: "0 < c"
-  shows "ennreal c * emeasure M {\<omega>\<in>space M. ereal c \<le> (\<langle>\<beta>\<rangle> (SdL_fun \<phi>)) Z \<omega>} \<le> ennreal (\<phi> Z)"
+  shows "ennreal c * emeasure M {\<omega>\<in>space M. ereal c \<le> (\<langle>\<beta>\<rangle>\<^sub>T (SdL_fun \<phi>)) Z \<omega>} \<le> ennreal (\<phi> Z)"
 proof -
   have fm: "finite_measure M" by (rule prob_space.finite_measure[OF sdl_prob_space])
-  obtain B where B: "B \<in> sets M" "{\<omega>\<in>space M. ereal c \<le> (\<langle>\<beta>\<rangle> (SdL_fun \<phi>)) Z \<omega>} \<subseteq> B"
+  obtain B where B: "B \<in> sets M" "{\<omega>\<in>space M. ereal c \<le> (\<langle>\<beta>\<rangle>\<^sub>T (SdL_fun \<phi>)) Z \<omega>} \<subseteq> B"
     "c * measure M B \<le> \<phi> Z" using assms unfolding ville_at_def by blast
-  have "ennreal c * emeasure M {\<omega>\<in>space M. ereal c \<le> (\<langle>\<beta>\<rangle> (SdL_fun \<phi>)) Z \<omega>} \<le> ennreal c * emeasure M B"
+  have "ennreal c * emeasure M {\<omega>\<in>space M. ereal c \<le> (\<langle>\<beta>\<rangle>\<^sub>T (SdL_fun \<phi>)) Z \<omega>} \<le> ennreal c * emeasure M B"
     by (intro mult_left_mono emeasure_mono B) simp
   also have "\<dots> = ennreal (c * measure M B)"
     using c by (simp add: finite_measure.emeasure_eq_measure[OF fm] ennreal_mult)
@@ -340,7 +340,7 @@ proof -
 qed
 
 theorem dfresh_diff_split_gen:
-  assumes st: "SHP_starts \<beta>" and bm: "shp_measurable \<beta>" and rc: "shp_rcont \<beta> (SdL_fun \<phi>)"
+  assumes st: "SHP_starts_time \<beta>" and bm: "shp_time_measurable \<beta>" and rc: "shp_time_rcont \<beta> (SdL_fun \<phi>)"
     and dbs: "\<And>k \<omega> s. 0 \<le> s \<Longrightarrow> ereal s < SHP_time \<beta> k \<omega> \<Longrightarrow> SHP_process \<beta> k s \<omega> \<noteq> None"
     and va: "ville_all \<beta> \<phi>"
     and \<phi>m: "\<phi> \<in> borel_measurable S" and nn: "\<And>s. 0 \<le> \<phi> s"
@@ -354,7 +354,7 @@ proof -
   let ?f = "SdL_fun \<phi> :: ('a, 's) sdl"
   have fnn: "0 \<le> ?f"
     using nn by (simp add: less_eq_sdl.rep_eq zero_sdl.rep_eq le_fun_def SdL_fun.rep_eq)
-  define G where "G z = (\<langle>\<beta>\<rangle> ?f) (fst z) (snd z)" for z
+  define G where "G z = (\<langle>\<beta>\<rangle>\<^sub>T ?f) (fst z) (snd z)" for z
   have Gm: "G \<in> borel_measurable (S \<Otimes>\<^sub>M M)"
   proof -
     have fm: "sdl_measurable ?f"
@@ -393,7 +393,7 @@ proof -
       then show ?thesis by blast
     qed
   qed
-  have sec: "Pair k' -` D \<inter> space M = {\<omega>\<in>space M. ereal c \<le> (\<langle>\<beta>\<rangle> ?f) k' \<omega>}"
+  have sec: "Pair k' -` D \<inter> space M = {\<omega>\<in>space M. ereal c \<le> (\<langle>\<beta>\<rangle>\<^sub>T ?f) k' \<omega>}"
     if "k' \<in> space S" for k'
     using that by (auto simp: D_def G_def space_pair_measure)
   have V: "ennreal c * emeasure M (Pair k' -` D \<inter> space M) \<le> ennreal (\<phi> k')" if "k' \<in> space S" for k'
@@ -425,7 +425,7 @@ qed
 
 
 lemma dfresh_diff_split_q_gen:
-  assumes st: "SHP_starts \<beta>" and bm: "shp_measurable \<beta>" and rc: "shp_rcont \<beta> (SdL_fun \<phi>)"
+  assumes st: "SHP_starts_time \<beta>" and bm: "shp_time_measurable \<beta>" and rc: "shp_time_rcont \<beta> (SdL_fun \<phi>)"
     and dbs: "\<And>k \<omega> s. 0 \<le> s \<Longrightarrow> ereal s < SHP_time \<beta> k \<omega> \<Longrightarrow> SHP_process \<beta> k s \<omega> \<noteq> None"
     and va: "ville_all \<beta> \<phi>"
     and \<phi>m: "\<phi> \<in> borel_measurable S" and nn: "\<And>s. 0 \<le> \<phi> s"
@@ -451,7 +451,7 @@ proof -
 qed
 
 theorem dfresh_diff_prob_gen:
-  assumes st: "SHP_starts \<beta>" and bm: "shp_measurable \<beta>" and rc: "shp_rcont \<beta> (SdL_fun \<phi>)"
+  assumes st: "SHP_starts_time \<beta>" and bm: "shp_time_measurable \<beta>" and rc: "shp_time_rcont \<beta> (SdL_fun \<phi>)"
     and dbs: "\<And>k \<omega> s. 0 \<le> s \<Longrightarrow> ereal s < SHP_time \<beta> k \<omega> \<Longrightarrow> SHP_process \<beta> k s \<omega> \<noteq> None"
     and va: "ville_all \<beta> \<phi>"
     and \<phi>m: "\<phi> \<in> borel_measurable S" and nn: "\<And>s. 0 \<le> \<phi> s"
@@ -491,7 +491,7 @@ theorem dfresh_diff_split:
       \<and> ennreal c * emeasure M B \<le>
         (\<integral>\<^sup>+\<omega>. indicator {\<omega>\<in>space M. dends \<alpha> Z \<omega>} \<omega> * ennreal (\<phi> (dend_state \<alpha> Z \<omega>)) \<partial>M)"
 proof -
-  have nn': "ville_all (SDE1 x b \<sigma> H) \<phi>"
+  have nn': "ville_all (SDE1_time x b \<sigma> H) \<phi>"
     by (intro allI SDE1_ville_at[OF c2 nn SdL_imp_L_le_0[OF gen]])
   show ?thesis unfolding dSDE_fresh_def
     by (rule dfresh_diff_split_gen[OF SDE_md_starts SDE_md_measurable[OF sde_meas_md_real[THEN iffD2, OF sm]] SDE_rcont_c2[OF c2]
@@ -629,7 +629,7 @@ next
 qed
 
 theorem dfresh_diff_gen:
-  assumes st: "SHP_starts \<beta>" and bm: "shp_measurable \<beta>" and rc: "shp_rcont \<beta> (SdL_fun \<phi>)"
+  assumes st: "SHP_starts_time \<beta>" and bm: "shp_time_measurable \<beta>" and rc: "shp_time_rcont \<beta> (SdL_fun \<phi>)"
     and dbs: "\<And>k \<omega> s. 0 \<le> s \<Longrightarrow> ereal s < SHP_time \<beta> k \<omega> \<Longrightarrow> SHP_process \<beta> k s \<omega> \<noteq> None"
     and va: "ville_all \<beta> \<phi>"
     and \<phi>m: "\<phi> \<in> borel_measurable S" and nn: "\<And>s. 0 \<le> \<phi> s"
@@ -756,7 +756,7 @@ proof -
 qed
 
 theorem dfresh_box_diff_safe_prob_gen:
-  assumes st: "SHP_starts \<beta>" and bm: "shp_measurable \<beta>" and rc: "shp_rcont \<beta> (SdL_fun \<phi>)"
+  assumes st: "SHP_starts_time \<beta>" and bm: "shp_time_measurable \<beta>" and rc: "shp_time_rcont \<beta> (SdL_fun \<phi>)"
     and dbs: "\<And>k \<omega> s. 0 \<le> s \<Longrightarrow> ereal s < SHP_time \<beta> k \<omega> \<Longrightarrow> SHP_process \<beta> k s \<omega> \<noteq> None"
     and va: "ville_all \<beta> \<phi>"
     and \<phi>m: "\<phi> \<in> borel_measurable S" and nn: "\<And>s. 0 \<le> \<phi> s"
@@ -792,7 +792,7 @@ proof -
 qed
 
 theorem dfresh_box_diff_safe_gen:
-  assumes st: "SHP_starts \<beta>" and bm: "shp_measurable \<beta>" and rc: "shp_rcont \<beta> (SdL_fun \<phi>)"
+  assumes st: "SHP_starts_time \<beta>" and bm: "shp_time_measurable \<beta>" and rc: "shp_time_rcont \<beta> (SdL_fun \<phi>)"
     and dbs: "\<And>k \<omega> s. 0 \<le> s \<Longrightarrow> ereal s < SHP_time \<beta> k \<omega> \<Longrightarrow> SHP_process \<beta> k s \<omega> \<noteq> None"
     and va: "ville_all \<beta> \<phi>"
     and \<phi>m: "\<phi> \<in> borel_measurable S" and nn: "\<And>s. 0 \<le> \<phi> s"
@@ -818,7 +818,7 @@ next
 qed
 
 theorem dfresh_box_diff_gen:
-  assumes st: "SHP_starts \<beta>" and bm: "shp_measurable \<beta>" and rc: "shp_rcont \<beta> (SdL_fun \<phi>)"
+  assumes st: "SHP_starts_time \<beta>" and bm: "shp_time_measurable \<beta>" and rc: "shp_time_rcont \<beta> (SdL_fun \<phi>)"
     and dbs: "\<And>k \<omega> s. 0 \<le> s \<Longrightarrow> ereal s < SHP_time \<beta> k \<omega> \<Longrightarrow> SHP_process \<beta> k s \<omega> \<noteq> None"
     and va: "ville_all \<beta> \<phi>"
     and \<phi>m: "\<phi> \<in> borel_measurable S" and nn: "\<And>s. 0 \<le> \<phi> s"

@@ -1,5 +1,5 @@
 theory SdL_Dense_example_2D
-  imports SdL_Dense_example SdL_example_2D
+  imports SdL_Dense_example SdL_Time_example_2D
 begin
 
 context SdL_example_sde

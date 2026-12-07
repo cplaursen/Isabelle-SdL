@@ -255,11 +255,11 @@ begin
 
 lemma dSDE_fresh_md_fin:
   assumes x: "vwb_lens x"
-  shows "tr_fin (dtr (dSDE_fresh x b \<sigma> H) (k, \<omega>) ()) = (if SHP_time (SDE x b \<sigma> H) k \<omega> = \<infinity> then None else
-     map_option (\<lambda>k'. (k', \<theta> (real_of_ereal (SHP_time (SDE x b \<sigma> H) k \<omega>)) \<omega>))
-       (SHP_process (SDE x b \<sigma> H) k (real_of_ereal (SHP_time (SDE x b \<sigma> H) k \<omega>)) \<omega>))"
+  shows "tr_fin (dtr (dSDE_fresh x b \<sigma> H) (k, \<omega>) ()) = (if SHP_time (SDE_time x b \<sigma> H) k \<omega> = \<infinity> then None else
+     map_option (\<lambda>k'. (k', \<theta> (real_of_ereal (SHP_time (SDE_time x b \<sigma> H) k \<omega>)) \<omega>))
+       (SHP_process (SDE_time x b \<sigma> H) k (real_of_ereal (SHP_time (SDE_time x b \<sigma> H) k \<omega>)) \<omega>))"
   unfolding dSDE_fresh_eq dflow_fields_starts[OF SDE_fresh_md_starts]
-  by (simp add: SDE_fresh_def SHP_process_clocked)
+  by (simp add: SDE_fresh_time_def SHP_process_clocked)
 
 lemma dSDE_fresh_md_not_ok:
   assumes x: "vwb_lens x" and n: "\<not> sde_ok_md x b \<sigma> H k"
@@ -269,7 +269,7 @@ proof -
   have ng: "\<not> sde_good_md x b \<sigma> H k \<omega>'" for \<omega>' using n by (simp add: sde_good_md_def)
   show ?thesis
     unfolding dSDE_fresh_eq dflow_fields_starts[OF SDE_fresh_md_starts]
-    using ng by (simp add: SDE_fresh_def SHP_process_clocked SHP_process_SDE_md SHP_time_SDE_md sde_T_md_def \<theta>_0 fun_eq_iff
+    using ng by (simp add: SDE_fresh_time_def SHP_process_clocked SHP_process_SDE_md SHP_time_SDE_md sde_T_md_def \<theta>_0 fun_eq_iff
         zero_ereal_def zero_ennreal.rep_eq)
 qed
 

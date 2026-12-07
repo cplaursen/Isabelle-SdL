@@ -9,10 +9,11 @@ session SdL_Base in "base" = Ito_Integral +
 session SdL = SdL_Base +
   options [document = false]
   theories
-    SHP
-    SdL
+    SHP_Time
+    SdL_Formula
+    SdL_Time
     SdL_prob
-    SdL_measurable
+    SdL_Time_measurable
     SdL_SDE
     SdL_SDE_MD
     SdL_SDE_sem
@@ -22,10 +23,10 @@ session SdL = SdL_Base +
     SdL_SDE_Ville_MD
     SdL_SDE_Scalar
     SdL_Platzer_Equiv
-    SdL_example
-    SdL_thermostat
-    SHP_Fresh
-    SHP_Fresh_Star
+    SdL_Time_example
+    SdL_Time_thermostat
+    SHP_Fresh_Time
+    SHP_Time_Iteration
     SHP_Fresh_Model
     SHP_Dense
     SdL_Dense_measurable
@@ -38,7 +39,7 @@ session SdL = SdL_Base +
     SdL_Dense_Fresh_SDE
     SdL_SDE_Fresh_MD
     SdL_SDE_Rules_MD
-    SdL_example_2D
+    SdL_Time_example_2D
     SdL_Dense_example_2D
     SdL_Dense_Fresh_example_2D
     SdL_Dense_Fresh_example

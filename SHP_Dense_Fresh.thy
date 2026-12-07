@@ -96,24 +96,24 @@ definition dftest :: "('s \<Rightarrow> bool) \<Rightarrow> ('a, 's) fdshp" wher
 
 lemma dclocked_eq: "dclocked \<theta> \<alpha> = dflow (clocked \<theta> \<alpha>)"
 proof -
-  have "mk_SHP (\<lambda>k\<omega> _. ((\<lambda>t. map_option (\<lambda>k'. (k', \<theta> t (snd k\<omega>))) (SHP_process \<alpha> (fst k\<omega>) t (snd k\<omega>))),
-      SHP_time \<alpha> (fst k\<omega>) (snd k\<omega>))) = mk_SHP (dest_SHP (clocked \<theta> \<alpha>))"
-    by (rule arg_cong[where f=mk_SHP]) (auto simp: fun_eq_iff clocked.rep_eq SHP_process.rep_eq SHP_time.rep_eq)
-  then show ?thesis by (simp add: dclocked_def dest_SHP_inverse)
+  have "mk_SHP_time (\<lambda>k\<omega> _. ((\<lambda>t. map_option (\<lambda>k'. (k', \<theta> t (snd k\<omega>))) (SHP_process \<alpha> (fst k\<omega>) t (snd k\<omega>))),
+      SHP_time \<alpha> (fst k\<omega>) (snd k\<omega>))) = mk_SHP_time (dest_SHP_time (clocked \<theta> \<alpha>))"
+    by (rule arg_cong[where f=mk_SHP_time]) (auto simp: fun_eq_iff clocked.rep_eq SHP_process.rep_eq SHP_time.rep_eq)
+  then show ?thesis by (simp add: dclocked_def dest_SHP_time_inverse)
 qed
 
 lemma SHP_starts_clocked:
-  assumes "SHP_starts \<alpha>" "\<And>\<omega>. \<theta> 0 \<omega> = \<omega>"
-  shows "SHP_starts (clocked \<theta> \<alpha>)"
-  using assms unfolding SHP_starts_def by (auto simp: SHP_process_clocked)
+  assumes "SHP_starts_time \<alpha>" "\<And>\<omega>. \<theta> 0 \<omega> = \<omega>"
+  shows "SHP_starts_time (clocked \<theta> \<alpha>)"
+  using assms unfolding SHP_starts_time_def by (auto simp: SHP_process_clocked)
 
 lemma dflow_fields_starts:
-  assumes "SHP_starts \<alpha>"
+  assumes "SHP_starts_time \<alpha>"
   shows "dtr (dflow \<alpha>) k \<omega> = Trace (\<lambda>j s. if j = 0 then SHP_process \<alpha> k s \<omega> else None)
               (\<lambda>j. if j = 0 then SHP_time \<alpha> k \<omega> else 0) 0
               (if SHP_time \<alpha> k \<omega> = \<infinity> then None
                else SHP_process \<alpha> k (real_of_ereal (SHP_time \<alpha> k \<omega>)) \<omega>)"
-  using assms by (simp add: SHP_starts_def dflow.rep_eq flow_trace_def)
+  using assms by (simp add: SHP_starts_time_def dflow.rep_eq flow_trace_def)
 
 subsection \<open> Programs that consume their randomness \<close>
 
@@ -320,17 +320,17 @@ subsection \<open> The probabilistic setting \<close>
 context sdl_fresh
 begin
 
-text \<open> The fresh SDE: the embedding of @{const SDE_fresh}, one segment along which the
+text \<open> The fresh SDE: the embedding of @{const SDE_fresh_time}, one segment along which the
   outcome is shifted by the elapsed time. \<close>
 
 definition dSDE_fresh :: "('v::euclidean_space \<Longrightarrow> 's) \<Rightarrow> ('s \<Rightarrow> 'v) \<Rightarrow> ('s \<Rightarrow> unit \<Rightarrow> 'v) \<Rightarrow> ('s \<Rightarrow> bool) \<Rightarrow> ('a, 's) fdshp" where
-"dSDE_fresh x b \<sigma> H = dclocked \<theta> (SDE x b \<sigma> H)"
+"dSDE_fresh x b \<sigma> H = dclocked \<theta> (SDE_time x b \<sigma> H)"
 
 abbreviation dSDE_fresh1 :: "(real \<Longrightarrow> 's) \<Rightarrow> ('s \<Rightarrow> real) \<Rightarrow> ('s \<Rightarrow> real) \<Rightarrow> ('s \<Rightarrow> bool) \<Rightarrow> ('a, 's) fdshp" where
   "dSDE_fresh1 x b \<sigma> H \<equiv> dSDE_fresh x b (\<lambda>k _. \<sigma> k) H"
 
-lemma dSDE_fresh_eq: "dSDE_fresh x b \<sigma> H = dflow (SDE_fresh x b \<sigma> H)"
-  by (simp add: dSDE_fresh_def SDE_fresh_def dclocked_eq)
+lemma dSDE_fresh_eq: "dSDE_fresh x b \<sigma> H = dflow (SDE_fresh_time x b \<sigma> H)"
+  by (simp add: dSDE_fresh_def SDE_fresh_time_def dclocked_eq)
 
 lemma dconsumes_dSDE_fresh: "dconsumes (dSDE_fresh1 x b \<sigma> H)"
   by (simp add: dSDE_fresh_def dconsumes_dclocked)
@@ -499,12 +499,12 @@ proof (rule dfresh_meas_cond[OF _ dfresh_meas_seq[OF dfresh_meas_draw assms(1)] 
 qed
 
 lemma dfresh_meas_dclocked:
-  assumes "SHP_starts \<alpha>" "shp_measurable \<alpha>"
+  assumes "SHP_starts_time \<alpha>" "shp_time_measurable \<alpha>"
   shows "dfresh_meas (dclocked \<theta> \<alpha>)"
   unfolding dfresh_meas_def dclocked_eq
 proof (rule sdl_space.dshp_measurable_dflow[OF sdl_space_unit])
-  show "SHP_starts (clocked \<theta> \<alpha>)" by (rule SHP_starts_clocked[OF assms(1)]) (rule \<theta>_0)
-  show "sdl_space.shp_measurable (count_space UNIV) (S \<Otimes>\<^sub>M M) (clocked \<theta> \<alpha>)"
+  show "SHP_starts_time (clocked \<theta> \<alpha>)" by (rule SHP_starts_clocked[OF assms(1)]) (rule \<theta>_0)
+  show "sdl_space.shp_time_measurable (count_space UNIV) (S \<Otimes>\<^sub>M M) (clocked \<theta> \<alpha>)"
     using fresh_meas_clocked[OF assms(2)] by (simp add: fresh_meas_def)
 qed
 
@@ -515,7 +515,7 @@ text \<open> An old fresh program that starts in its initial state has a fresh e
   trajectory. \<close>
 
 lemma dfresh_end_dflow:
-  assumes st: "SHP_starts \<alpha>" and fe: "fresh_end P \<alpha> k"
+  assumes st: "SHP_starts_time \<alpha>" and fe: "fresh_end P \<alpha> k"
   shows "dfresh_end P (dflow \<alpha>) k"
 proof -
   define T where "T \<omega> = SHP_time \<alpha> (k, \<omega>) ()" for \<omega>
@@ -578,8 +578,8 @@ lemma dfresh_end_dSDE:
   assumes ok: "sde_ok x b \<sigma> H k" and put: "put\<^bsub>x\<^esub> k \<in> borel \<rightarrow>\<^sub>M S"
   shows "\<exists>P. dfresh_end P (dSDE_fresh1 x b \<sigma> H) k"
 proof -
-  obtain P where P: "fresh_end P (SDE_fresh1 x b \<sigma> H) k" using fresh_end_SDE[OF ok put] by blast
-  have "SHP_starts (SDE_fresh1 x b \<sigma> H)" by (rule SDE_fresh_md_starts)
+  obtain P where P: "fresh_end P (SDE_fresh1_time x b \<sigma> H) k" using fresh_end_SDE[OF ok put] by blast
+  have "SHP_starts_time (SDE_fresh1_time x b \<sigma> H)" by (rule SDE_fresh_md_starts)
   then show ?thesis unfolding dSDE_fresh_eq using dfresh_end_dflow P by blast
 qed
 
@@ -1860,8 +1860,8 @@ text \<open> As @{text fdia_clocked}, for non-negative formulas (the embedding c
   times, @{thm [source] dfdia_dflow}) and programs that start in their initial state. \<close>
 
 lemma dfdia_dclocked:
-  assumes st: "SHP_starts \<alpha>" and oi: "outcome_indep f" and f0: "0 \<le> f"
-  shows "dfdia (dclocked \<theta> \<alpha>) (lift_sdl f) = lift_sdl (\<langle>\<alpha>\<rangle> f)"
+  assumes st: "SHP_starts_time \<alpha>" and oi: "outcome_indep f" and f0: "0 \<le> f"
+  shows "dfdia (dclocked \<theta> \<alpha>) (lift_sdl f) = lift_sdl (\<langle>\<alpha>\<rangle>\<^sub>T f)"
   using dfdia_dflow[OF SHP_starts_clocked[where \<theta>=\<theta>, OF st \<theta>_0] lift_sdl_nonneg[OF f0]] fdia_clocked[OF oi]
   by (simp add: dclocked_eq)
 
@@ -1885,9 +1885,9 @@ lemma dSDE_fresh_mon:
   unfolding dfdia_app dSDE_fresh_eq states_dflow[OF SDE_fresh_md_starts]
 proof (rule SUP_least, safe)
   fix t v
-  assume t: "0 \<le> t" "SHP_process (SDE_fresh1 x b \<sigma> H) (k, \<omega>) t () = Some v"
-  obtain v1 where v1: "SHP_process (SDE1 x b \<sigma> H) k t \<omega> = Some v1" "v = (v1, \<theta> t \<omega>)"
-    using t(2) by (auto simp: SDE_fresh_def SHP_process_clocked)
+  assume t: "0 \<le> t" "SHP_process (SDE_fresh1_time x b \<sigma> H) (k, \<omega>) t () = Some v"
+  obtain v1 where v1: "SHP_process (SDE1_time x b \<sigma> H) k t \<omega> = Some v1" "v = (v1, \<theta> t \<omega>)"
+    using t(2) by (auto simp: SDE_fresh_time_def SHP_process_clocked)
   obtain u where "u \<in> closure {v. H (put\<^bsub>x\<^esub> k v)}" "v1 = put\<^bsub>x\<^esub> k u"
     using SDE_md_process_closure[OF x Hk v1(1)] by blast
   then show "app_sdl f v () \<le> l" using v1(2) f[of u "\<theta> t \<omega>"] by simp

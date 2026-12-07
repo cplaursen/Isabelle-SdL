@@ -1,4 +1,4 @@
-theory SHP_Fresh
+theory SHP_Fresh_Time
   imports SdL_SDE_Scalar "Ito_Integral.Shift_Strong_Markov"
 begin
 
@@ -19,35 +19,35 @@ text \<open> Design prototype for PLAN.md, Phase 6 (Fresh randomness: design); S
   \<^verbatim>\<open>SHP\<close> and all pathwise rules of \<^verbatim>\<open>SdL\<close> are polymorphic, so they apply
   unchanged, for every outcome. \<close>
 
-type_synonym ('a, 's) fshp = "(unit, 's \<times> 'a) shp"
+type_synonym ('a, 's) fshp_time = "(unit, 's \<times> 'a) shp_time"
 type_synonym ('a, 's) fsdl = "(unit, 's \<times> 'a) sdl"
 
 subsection \<open> The pathwise rules survive by instantiation \<close>
 
 lemma fresh_seq:
-  fixes \<alpha> \<beta> :: "('a, 's) fshp" and f :: "('a, 's) fsdl"
-  shows "\<langle>\<alpha> ; \<beta>\<rangle> f \<le> \<langle>\<alpha>\<rangle> (f \<squnion> \<langle>\<beta>\<rangle> f)"
-  by (rule seq)
+  fixes \<alpha> \<beta> :: "('a, 's) fshp_time" and f :: "('a, 's) fsdl"
+  shows "\<langle>\<alpha> ;\<^sub>T \<beta>\<rangle>\<^sub>T f \<le> \<langle>\<alpha>\<rangle>\<^sub>T (f \<squnion> \<langle>\<beta>\<rangle>\<^sub>T f)"
+  by (rule seq_time)
 
 lemma fresh_seq_starts:
-  fixes \<alpha> \<beta> :: "('a, 's) fshp" and f :: "('a, 's) fsdl"
-  shows "SHP_starts \<beta> \<Longrightarrow> \<langle>\<alpha> ; \<beta>\<rangle> f \<le> \<langle>\<alpha>\<rangle> (\<langle>\<beta>\<rangle> f)"
+  fixes \<alpha> \<beta> :: "('a, 's) fshp_time" and f :: "('a, 's) fsdl"
+  shows "SHP_starts_time \<beta> \<Longrightarrow> \<langle>\<alpha> ;\<^sub>T \<beta>\<rangle>\<^sub>T f \<le> \<langle>\<alpha>\<rangle>\<^sub>T (\<langle>\<beta>\<rangle>\<^sub>T f)"
   by (rule seq_starts)
 
 lemma fresh_ind:
-  fixes \<alpha> :: "('a, 's) fshp" and g :: "('a, 's) fsdl"
-  shows "0 \<le> g \<Longrightarrow> \<langle>\<alpha>\<rangle> g \<le> g \<Longrightarrow> \<langle>SHP_star \<alpha>\<rangle> g \<le> g"
-  by (rule ind)
+  fixes \<alpha> :: "('a, 's) fshp_time" and g :: "('a, 's) fsdl"
+  shows "0 \<le> g \<Longrightarrow> \<langle>\<alpha>\<rangle>\<^sub>T g \<le> g \<Longrightarrow> \<langle>SHP_star_time \<alpha>\<rangle>\<^sub>T g \<le> g"
+  by (rule ind_time)
 
 lemma fresh_mon:
-  fixes \<alpha> :: "('a, 's) fshp" and f g :: "('a, 's) fsdl"
-  shows "f \<le> g \<Longrightarrow> \<langle>\<alpha>\<rangle> f \<le> \<langle>\<alpha>\<rangle> g"
-  by (rule mon)
+  fixes \<alpha> :: "('a, 's) fshp_time" and f g :: "('a, 's) fsdl"
+  shows "f \<le> g \<Longrightarrow> \<langle>\<alpha>\<rangle>\<^sub>T f \<le> \<langle>\<alpha>\<rangle>\<^sub>T g"
+  by (rule mon_time)
 
 lemma fresh_scale:
-  fixes \<alpha> :: "('a, 's) fshp" and f :: "('a, 's) fsdl"
-  shows "0 \<le> s \<Longrightarrow> \<langle>\<alpha>\<rangle> (s *\<^sub>R f) = s *\<^sub>R \<langle>\<alpha>\<rangle> f"
-  by (rule scale)
+  fixes \<alpha> :: "('a, 's) fshp_time" and f :: "('a, 's) fsdl"
+  shows "0 \<le> s \<Longrightarrow> \<langle>\<alpha>\<rangle>\<^sub>T (s *\<^sub>R f) = s *\<^sub>R \<langle>\<alpha>\<rangle>\<^sub>T f"
+  by (rule scale_time)
 
 subsection \<open> Embedding the current semantics \<close>
 
@@ -64,12 +64,12 @@ text \<open> @{term "clocked \<theta> \<alpha>"} runs a program of the current s
   starts with, and at time t leaves the outcome shifted by @{term "\<theta> t"}. With the
   constant shift @{term "\<lambda>_ \<omega>. \<omega>"} it is the current semantics (@{term freeze}). \<close>
 
-lift_definition clocked :: "(real \<Rightarrow> 'a \<Rightarrow> 'a) \<Rightarrow> ('a, 's) shp \<Rightarrow> ('a, 's) fshp" is
+lift_definition clocked :: "(real \<Rightarrow> 'a \<Rightarrow> 'a) \<Rightarrow> ('a, 's) shp_time \<Rightarrow> ('a, 's) fshp_time" is
 "\<lambda>\<theta> \<alpha> k\<omega> _. (\<lambda>t. map_option (\<lambda>k'. (k', \<theta> t (snd k\<omega>))) (fst (\<alpha> (fst k\<omega>) (snd k\<omega>)) t),
               snd (\<alpha> (fst k\<omega>) (snd k\<omega>)))"
   by (auto simp: wb_SHP_def)
 
-definition freeze :: "('a, 's) shp \<Rightarrow> ('a, 's) fshp" where
+definition freeze :: "('a, 's) shp_time \<Rightarrow> ('a, 's) fshp_time" where
 "freeze = clocked (\<lambda>_ \<omega>. \<omega>)"
 
 lemma SHP_process_clocked:
@@ -89,68 +89,68 @@ lemma outcome_indep_SdL_fun: "outcome_indep (SdL_fun h)"
 
 lemma fdia_clocked_app:
   assumes "outcome_indep f \<or> (\<forall>t \<omega>. \<theta> t \<omega> = \<omega>)"
-  shows "app_sdl (\<langle>clocked \<theta> \<alpha>\<rangle> (lift_sdl f)) (k, \<omega>) u = app_sdl (\<langle>\<alpha>\<rangle> f) k \<omega>"
+  shows "app_sdl (\<langle>clocked \<theta> \<alpha>\<rangle>\<^sub>T (lift_sdl f)) (k, \<omega>) u = app_sdl (\<langle>\<alpha>\<rangle>\<^sub>T f) k \<omega>"
 proof -
-  have "(case map_option (\<lambda>k'. (k', \<theta> t \<omega>)) (fst (dest_SHP \<alpha> k \<omega>) t) of
+  have "(case map_option (\<lambda>k'. (k', \<theta> t \<omega>)) (fst (dest_SHP_time \<alpha> k \<omega>) t) of
            Some v \<Rightarrow> app_sdl (lift_sdl f) v () | None \<Rightarrow> 0) =
-        (case fst (dest_SHP \<alpha> k \<omega>) t of Some v \<Rightarrow> app_sdl f v \<omega> | None \<Rightarrow> 0)" for t
+        (case fst (dest_SHP_time \<alpha> k \<omega>) t of Some v \<Rightarrow> app_sdl f v \<omega> | None \<Rightarrow> 0)" for t
     using assms by (auto simp: outcome_indep_def split: option.split)
   then show ?thesis by (cases u) (simp add: fdia_app clocked.rep_eq)
 qed
 
 lemma fdia_freeze:
-  "\<langle>freeze \<alpha>\<rangle> (lift_sdl f) = lift_sdl (\<langle>\<alpha>\<rangle> f)"
+  "\<langle>freeze \<alpha>\<rangle>\<^sub>T (lift_sdl f) = lift_sdl (\<langle>\<alpha>\<rangle>\<^sub>T f)"
   by (rule app_sdl_inject[THEN iffD1])
      (auto simp: fun_eq_iff freeze_def fdia_clocked_app)
 
 lemma fdia_clocked:
-  "outcome_indep f \<Longrightarrow> \<langle>clocked \<theta> \<alpha>\<rangle> (lift_sdl f) = lift_sdl (\<langle>\<alpha>\<rangle> f)"
+  "outcome_indep f \<Longrightarrow> \<langle>clocked \<theta> \<alpha>\<rangle>\<^sub>T (lift_sdl f) = lift_sdl (\<langle>\<alpha>\<rangle>\<^sub>T f)"
   by (rule app_sdl_inject[THEN iffD1])
      (auto simp: fun_eq_iff fdia_clocked_app)
 
 text \<open> @{term freeze} is a homomorphism for the outcome-blind operators, so the current
   semantics is the frozen fragment of the fresh one. \<close>
 
-lemma freeze_seq: "freeze (\<alpha> ; \<beta>) = freeze \<alpha> ; freeze \<beta>"
-  by (rule dest_SHP_inject[THEN iffD1])
-     (auto simp: freeze_def clocked.rep_eq SHP_seq.rep_eq case_prod_beta fun_eq_iff
+lemma freeze_seq: "freeze (\<alpha> ;\<^sub>T \<beta>) = freeze \<alpha> ;\<^sub>T freeze \<beta>"
+  by (rule dest_SHP_time_inject[THEN iffD1])
+     (auto simp: freeze_def clocked.rep_eq SHP_seq_time.rep_eq case_prod_beta fun_eq_iff
            split: option.split)
 
-lemma freeze_cond: "freeze (SHP_cond b \<alpha> \<beta>) = SHP_cond (b \<circ> fst) (freeze \<alpha>) (freeze \<beta>)"
-  by (rule dest_SHP_inject[THEN iffD1])
-     (auto simp: freeze_def clocked.rep_eq SHP_cond.rep_eq fun_eq_iff)
+lemma freeze_cond: "freeze (SHP_cond_time b \<alpha> \<beta>) = SHP_cond_time (b \<circ> fst) (freeze \<alpha>) (freeze \<beta>)"
+  by (rule dest_SHP_time_inject[THEN iffD1])
+     (auto simp: freeze_def clocked.rep_eq SHP_cond_time.rep_eq fun_eq_iff)
 
 lemma freeze_discrete:
-  "freeze (discrete_SHP P) = discrete_SHP (\<lambda>k\<omega> _. map_option (\<lambda>k'. (k', snd k\<omega>)) (P (fst k\<omega>) (snd k\<omega>)))"
-  by (rule dest_SHP_inject[THEN iffD1])
-     (auto simp: freeze_def clocked.rep_eq discrete_SHP.rep_eq fun_eq_iff)
+  "freeze (discrete_SHP_time P) = discrete_SHP_time (\<lambda>k\<omega> _. map_option (\<lambda>k'. (k', snd k\<omega>)) (P (fst k\<omega>) (snd k\<omega>)))"
+  by (rule dest_SHP_time_inject[THEN iffD1])
+     (auto simp: freeze_def clocked.rep_eq discrete_SHP_time.rep_eq fun_eq_iff)
 
-lemma freeze_pow: "freeze (SHP_pow n \<alpha>) = SHP_pow n (freeze \<alpha>)"
+lemma freeze_pow: "freeze (SHP_pow_time n \<alpha>) = SHP_pow_time n (freeze \<alpha>)"
 proof (induction n)
   case 0
-  show ?case by (simp add: SHP_test_def freeze_discrete)
+  show ?case by (simp add: SHP_test_time_def freeze_discrete)
 next
   case (Suc n)
   then show ?case by (simp add: freeze_seq)
 qed
 
 lemma freeze_star_app:
-  "dest_SHP (freeze (SHP_star \<alpha>)) (k, \<omega>) u = dest_SHP (SHP_star (freeze \<alpha>)) (k, \<omega>) u"
+  "dest_SHP_time (freeze (SHP_star_time \<alpha>)) (k, \<omega>) u = dest_SHP_time (SHP_star_time (freeze \<alpha>)) (k, \<omega>) u"
 proof -
-  have T: "SHP_time (SHP_pow n (freeze \<alpha>)) (k, \<omega>) () = SHP_time (SHP_pow n \<alpha>) k \<omega>" for n
+  have T: "SHP_time (SHP_pow_time n (freeze \<alpha>)) (k, \<omega>) () = SHP_time (SHP_pow_time n \<alpha>) k \<omega>" for n
     by (simp only: freeze_pow[symmetric]) (simp add: freeze_def)
-  have P: "SHP_process (SHP_pow n (freeze \<alpha>)) (k, \<omega>) t () =
-           map_option (\<lambda>k'. (k', \<omega>)) (SHP_process (SHP_pow n \<alpha>) k t \<omega>)" for n t
+  have P: "SHP_process (SHP_pow_time n (freeze \<alpha>)) (k, \<omega>) t () =
+           map_option (\<lambda>k'. (k', \<omega>)) (SHP_process (SHP_pow_time n \<alpha>) k t \<omega>)" for n t
     by (simp only: freeze_pow[symmetric]) (simp add: freeze_def SHP_process_clocked)
-  have LL: "loop_last (clocked (\<lambda>_ \<omega>. \<omega>) \<alpha>) (k, \<omega>) () t = loop_last \<alpha> k \<omega> t" for t
-    unfolding fun_eq_iff loop_last_def T[unfolded freeze_def] P[unfolded freeze_def] by simp
+  have LL: "loop_last_time (clocked (\<lambda>_ \<omega>. \<omega>) \<alpha>) (k, \<omega>) () t = loop_last_time \<alpha> k \<omega> t" for t
+    unfolding fun_eq_iff loop_last_time_def T[unfolded freeze_def] P[unfolded freeze_def] by simp
   show ?thesis
     by (cases u) (auto simp: SHP_star_rep T[unfolded freeze_def] P[unfolded freeze_def] freeze_def LL
                      clocked.rep_eq SHP_process_star SHP_time_star fun_eq_iff)
 qed
 
-lemma freeze_star: "freeze (SHP_star \<alpha>) = SHP_star (freeze \<alpha>)"
-  apply (rule dest_SHP_inject[THEN iffD1])
+lemma freeze_star: "freeze (SHP_star_time \<alpha>) = SHP_star_time (freeze \<alpha>)"
+  apply (rule dest_SHP_time_inject[THEN iffD1])
   apply (intro ext)
   apply (rename_tac k\<omega> u)
   apply (case_tac k\<omega>)
@@ -191,20 +191,20 @@ text \<open> A draw consumes one uniform. Probabilistic choice reads the current
   consumes it; so does random assignment, which pushes the uniform through
   @{term X} (every law on a standard Borel space is of this form). \<close>
 
-definition draw :: "('a, 's) fshp" where
-"draw = discrete_SHP (\<lambda>k\<omega> _. Some (fst k\<omega>, \<delta> (snd k\<omega>)))"
+definition draw :: "('a, 's) fshp_time" where
+"draw = discrete_SHP_time (\<lambda>k\<omega> _. Some (fst k\<omega>, \<delta> (snd k\<omega>)))"
 
-definition foplus :: "real \<Rightarrow> ('a, 's) fshp \<Rightarrow> ('a, 's) fshp \<Rightarrow> ('a, 's) fshp" where
-"foplus p \<alpha> \<beta> = SHP_cond (\<lambda>k\<omega>. U (snd k\<omega>) \<le> p) (draw ; \<alpha>) (draw ; \<beta>)"
+definition foplus :: "real \<Rightarrow> ('a, 's) fshp_time \<Rightarrow> ('a, 's) fshp_time \<Rightarrow> ('a, 's) fshp_time" where
+"foplus p \<alpha> \<beta> = SHP_cond_time (\<lambda>k\<omega>. U (snd k\<omega>) \<le> p) (draw ;\<^sub>T \<alpha>) (draw ;\<^sub>T \<beta>)"
 
-definition frand_assign :: "('b \<Longrightarrow> 's) \<Rightarrow> (real \<Rightarrow> 'b) \<Rightarrow> ('a, 's) fshp" where
-"frand_assign l X = discrete_SHP (\<lambda>k\<omega> _. Some (put\<^bsub>l\<^esub> (fst k\<omega>) (X (U (snd k\<omega>))), \<delta> (snd k\<omega>)))"
+definition frand_assign :: "('b \<Longrightarrow> 's) \<Rightarrow> (real \<Rightarrow> 'b) \<Rightarrow> ('a, 's) fshp_time" where
+"frand_assign l X = discrete_SHP_time (\<lambda>k\<omega> _. Some (put\<^bsub>l\<^esub> (fst k\<omega>) (X (U (snd k\<omega>))), \<delta> (snd k\<omega>)))"
 
 lemma fdia_seq_discrete_fresh:
-  "SdL_fdia (SHP_seq (discrete_SHP P) \<beta>) f k \<omega>
-    = (case P k \<omega> of None \<Rightarrow> 0 | Some k' \<Rightarrow> SdL_fdia \<beta> f k' \<omega>)"
+  "SdL_fdia_time (SHP_seq_time (discrete_SHP_time P) \<beta>) f k \<omega>
+    = (case P k \<omega> of None \<Rightarrow> 0 | Some k' \<Rightarrow> SdL_fdia_time \<beta> f k' \<omega>)"
   apply (cases "P k \<omega>")
-   apply (auto simp: SdL_fdia.rep_eq SHP_seq.rep_eq discrete_SHP.rep_eq case_prod_beta)
+   apply (auto simp: SdL_fdia_time.rep_eq SHP_seq_time.rep_eq discrete_SHP_time.rep_eq case_prod_beta)
    apply (rule Sup_eqI)
     apply auto
   apply (rule arg_cong[where f=Sup])
@@ -214,13 +214,13 @@ lemma fdia_seq_discrete_fresh:
 text \<open> Each choice uses its own draw; the branches continue with the rest. \<close>
 
 lemma fdia_foplus:
-  "app_sdl (\<langle>foplus p \<alpha> \<beta>\<rangle> f) (k, \<omega>) u =
-   (if U \<omega> \<le> p then app_sdl (\<langle>\<alpha>\<rangle> f) (k, \<delta> \<omega>) u else app_sdl (\<langle>\<beta>\<rangle> f) (k, \<delta> \<omega>) u)"
-  by (simp add: foplus_def draw_def SdL_fdia.rep_eq SHP_cond.rep_eq
-                fdia_seq_discrete_fresh[unfolded SdL_fdia.rep_eq])
+  "app_sdl (\<langle>foplus p \<alpha> \<beta>\<rangle>\<^sub>T f) (k, \<omega>) u =
+   (if U \<omega> \<le> p then app_sdl (\<langle>\<alpha>\<rangle>\<^sub>T f) (k, \<delta> \<omega>) u else app_sdl (\<langle>\<beta>\<rangle>\<^sub>T f) (k, \<delta> \<omega>) u)"
+  by (simp add: foplus_def draw_def SdL_fdia_time.rep_eq SHP_cond_time.rep_eq
+                fdia_seq_discrete_fresh[unfolded SdL_fdia_time.rep_eq])
 
 lemma fdia_frand_assign:
-  "app_sdl (\<langle>frand_assign l X\<rangle> f) (k, \<omega>) u = app_sdl f (put\<^bsub>l\<^esub> k (X (U \<omega>)), \<delta> \<omega>) u"
+  "app_sdl (\<langle>frand_assign l X\<rangle>\<^sub>T f) (k, \<omega>) u = app_sdl f (put\<^bsub>l\<^esub> k (X (U \<omega>)), \<delta> \<omega>) u"
   by (simp add: frand_assign_def fdia_discrete_app)
 
 subsubsection \<open> Programs that consume their randomness \<close>
@@ -231,7 +231,7 @@ text \<open> A program consumes its randomness if, whenever it is in some state 
   freshness. It fails for the frozen SDE (the current semantics), which keeps the initial
   outcome while time passes. \<close>
 
-definition consumes :: "('a, 's) fshp \<Rightarrow> bool" where
+definition consumes :: "('a, 's) fshp_time \<Rightarrow> bool" where
 "consumes \<alpha> \<longleftrightarrow> (\<forall>k \<omega> t k' \<omega>' u. 0 \<le> t \<longrightarrow> ereal t \<le> SHP_time \<alpha> (k, \<omega>) u \<longrightarrow>
     SHP_process \<alpha> (k, \<omega>) t u = Some (k', \<omega>') \<longrightarrow> (\<exists>n. \<omega>' = consume t n \<omega>))"
 
@@ -245,8 +245,8 @@ lemma consumes_clocked: "consumes (clocked \<theta> \<alpha>)"
 
 lemma consumes_discrete:
   assumes "\<And>k \<omega> k' \<omega>'. P (k, \<omega>) () = Some (k', \<omega>') \<Longrightarrow> \<exists>n. \<omega>' = (\<delta> ^^ n) \<omega>"
-  shows "consumes (discrete_SHP P)"
-  using assms by (fastforce simp: consumes_def consume_def \<theta>_0 SHP_process.rep_eq discrete_SHP.rep_eq)
+  shows "consumes (discrete_SHP_time P)"
+  using assms by (fastforce simp: consumes_def consume_def \<theta>_0 SHP_process.rep_eq discrete_SHP_time.rep_eq)
 
 lemma consumes_draw: "consumes draw"
   unfolding draw_def by (rule consumes_discrete) (auto intro: exI[of _ 1])
@@ -254,26 +254,26 @@ lemma consumes_draw: "consumes draw"
 lemma consumes_frand_assign: "consumes (frand_assign l X)"
   unfolding frand_assign_def by (rule consumes_discrete) (auto intro: exI[of _ 1])
 
-lemma consumes_test: "consumes (SHP_test H)"
-  unfolding SHP_test_def by (rule consumes_discrete) (auto split: if_splits intro: exI[of _ 0])
+lemma consumes_test: "consumes (SHP_test_time H)"
+  unfolding SHP_test_time_def by (rule consumes_discrete) (auto split: if_splits intro: exI[of _ 0])
 
-lemma consumes_cond: "consumes \<alpha> \<Longrightarrow> consumes \<beta> \<Longrightarrow> consumes (SHP_cond b \<alpha> \<beta>)"
-  by (auto simp: consumes_def SHP_process.rep_eq SHP_time.rep_eq SHP_cond.rep_eq split: if_splits)
+lemma consumes_cond: "consumes \<alpha> \<Longrightarrow> consumes \<beta> \<Longrightarrow> consumes (SHP_cond_time b \<alpha> \<beta>)"
+  by (auto simp: consumes_def SHP_process.rep_eq SHP_time.rep_eq SHP_cond_time.rep_eq split: if_splits)
 
 lemma consumes_seq:
   assumes A: "consumes \<alpha>" and B: "consumes \<beta>"
-  shows "consumes (\<alpha> ; \<beta>)"
+  shows "consumes (\<alpha> ;\<^sub>T \<beta>)"
   unfolding consumes_def
 proof (intro allI impI)
   fix k \<omega> t k' \<omega>' u
-  assume t: "0 \<le> t" and tle: "ereal t \<le> SHP_time (\<alpha> ; \<beta>) (k, \<omega>) u"
-    and st: "SHP_process (\<alpha> ; \<beta>) (k, \<omega>) t u = Some (k', \<omega>')"
+  assume t: "0 \<le> t" and tle: "ereal t \<le> SHP_time (\<alpha> ;\<^sub>T \<beta>) (k, \<omega>) u"
+    and st: "SHP_process (\<alpha> ;\<^sub>T \<beta>) (k, \<omega>) t u = Some (k', \<omega>')"
   define s where "s = SHP_time \<alpha> (k, \<omega>) u"
   show "\<exists>n. \<omega>' = consume t n \<omega>"
   proof (cases "ereal t < s")
     case True
     then have "SHP_process \<alpha> (k, \<omega>) t u = Some (k', \<omega>')"
-      using st by (simp add: SHP_process.rep_eq SHP_seq.rep_eq case_prod_beta s_def SHP_time.rep_eq)
+      using st by (simp add: SHP_process.rep_eq SHP_seq_time.rep_eq case_prod_beta s_def SHP_time.rep_eq)
     with True t show ?thesis by (intro consumesD[OF A]) (auto simp: s_def)
   next
     case False
@@ -285,14 +285,14 @@ proof (intro allI impI)
     obtain k1 \<omega>1 where e: "SHP_process \<alpha> (k, \<omega>) r u = Some (k1, \<omega>1)"
       using st False r
       by (cases "SHP_process \<alpha> (k, \<omega>) r u")
-         (auto simp: SHP_process.rep_eq SHP_seq.rep_eq case_prod_beta s_def SHP_time.rep_eq)
+         (auto simp: SHP_process.rep_eq SHP_seq_time.rep_eq case_prod_beta s_def SHP_time.rep_eq)
     obtain n where n: "\<omega>1 = consume r n \<omega>"
       using consumesD[OF A r0 _ e] r by (auto simp: s_def)
     have st2: "SHP_process \<beta> (k1, \<omega>1) (t - r) u = Some (k', \<omega>')"
       using st False r e
-      by (auto simp: SHP_process.rep_eq SHP_seq.rep_eq case_prod_beta s_def SHP_time.rep_eq)
-    have tot: "SHP_time (\<alpha> ; \<beta>) (k, \<omega>) u = s + SHP_time \<beta> (k1, \<omega>1) u"
-      using e r by (simp add: SHP_time.rep_eq SHP_process.rep_eq SHP_seq.rep_eq case_prod_beta s_def)
+      by (auto simp: SHP_process.rep_eq SHP_seq_time.rep_eq case_prod_beta s_def SHP_time.rep_eq)
+    have tot: "SHP_time (\<alpha> ;\<^sub>T \<beta>) (k, \<omega>) u = s + SHP_time \<beta> (k1, \<omega>1) u"
+      using e r by (simp add: SHP_time.rep_eq SHP_process.rep_eq SHP_seq_time.rep_eq case_prod_beta s_def)
     have "ereal (t - r) \<le> SHP_time \<beta> (k1, \<omega>1) u"
     proof -
       have "ereal t \<le> ereal r + SHP_time \<beta> (k1, \<omega>1) u" using tle tot r by simp
@@ -307,19 +307,19 @@ proof (intro allI impI)
   qed
 qed
 
-lemma consumes_pow: "consumes \<alpha> \<Longrightarrow> consumes (SHP_pow n \<alpha>)"
+lemma consumes_pow: "consumes \<alpha> \<Longrightarrow> consumes (SHP_pow_time n \<alpha>)"
   by (induction n) (simp_all add: consumes_test consumes_seq)
 
 lemma consumes_star:
   assumes A: "consumes \<alpha>"
-  shows "consumes (SHP_star \<alpha>)"
+  shows "consumes (SHP_star_time \<alpha>)"
   unfolding consumes_def
 proof (intro allI impI)
   fix k \<omega> t k' \<omega>' u
-  assume t: "0 \<le> t" and st: "SHP_process (SHP_star \<alpha>) (k, \<omega>) t u = Some (k', \<omega>')"
+  assume t: "0 \<le> t" and st: "SHP_process (SHP_star_time \<alpha>) (k, \<omega>) t u = Some (k', \<omega>')"
   from SHP_process_star_cases[of \<alpha> "(k, \<omega>)" t u] st obtain n where
-    "ereal t \<le> SHP_time (SHP_pow n \<alpha>) (k, \<omega>) u"
-    "SHP_process (SHP_pow n \<alpha>) (k, \<omega>) t u = Some (k', \<omega>')" by auto
+    "ereal t \<le> SHP_time (SHP_pow_time n \<alpha>) (k, \<omega>) u"
+    "SHP_process (SHP_pow_time n \<alpha>) (k, \<omega>) t u = Some (k', \<omega>')" by auto
   then show "\<exists>n. \<omega>' = consume t n \<omega>" by (rule consumesD[OF consumes_pow[OF A] t])
 qed
 
@@ -466,20 +466,20 @@ text \<open> The fresh SDE: the Euclidean SDE of @{text SdL_SDE_Sem_MD}, run und
   outcome @{term "\<theta> s \<omega>"}, it is driven by @{term "\<lambda>t. process W t (\<theta> s \<omega>)"}, the
   increments of @{term W} after @{term s} (@{thm W_\<theta>}). \<close>
 
-definition SDE_fresh :: "('v::euclidean_space \<Longrightarrow> 's) \<Rightarrow> ('s \<Rightarrow> 'v) \<Rightarrow> ('s \<Rightarrow> unit \<Rightarrow> 'v) \<Rightarrow> ('s \<Rightarrow> bool) \<Rightarrow> ('a, 's) fshp" where
-"SDE_fresh x b \<sigma> H = clocked \<theta> (SDE x b \<sigma> H)"
+definition SDE_fresh_time :: "('v::euclidean_space \<Longrightarrow> 's) \<Rightarrow> ('s \<Rightarrow> 'v) \<Rightarrow> ('s \<Rightarrow> unit \<Rightarrow> 'v) \<Rightarrow> ('s \<Rightarrow> bool) \<Rightarrow> ('a, 's) fshp_time" where
+"SDE_fresh_time x b \<sigma> H = clocked \<theta> (SDE_time x b \<sigma> H)"
 
-abbreviation SDE_fresh1 :: "(real \<Longrightarrow> 's) \<Rightarrow> ('s \<Rightarrow> real) \<Rightarrow> ('s \<Rightarrow> real) \<Rightarrow> ('s \<Rightarrow> bool) \<Rightarrow> ('a, 's) fshp" where
-  "SDE_fresh1 x b \<sigma> H \<equiv> SDE_fresh x b (\<lambda>k _. \<sigma> k) H"
+abbreviation SDE_fresh1_time :: "(real \<Longrightarrow> 's) \<Rightarrow> ('s \<Rightarrow> real) \<Rightarrow> ('s \<Rightarrow> real) \<Rightarrow> ('s \<Rightarrow> bool) \<Rightarrow> ('a, 's) fshp_time" where
+  "SDE_fresh1_time x b \<sigma> H \<equiv> SDE_fresh_time x b (\<lambda>k _. \<sigma> k) H"
 
-lemma SDE_fresh_md_starts: "SHP_starts (SDE_fresh x b \<sigma> H)"
-  using SDE_md_starts[of x b \<sigma> H] by (auto simp: SHP_starts_def SDE_fresh_def SHP_process_clocked \<theta>_0)
+lemma SDE_fresh_md_starts: "SHP_starts_time (SDE_fresh_time x b \<sigma> H)"
+  using SDE_md_starts[of x b \<sigma> H] by (auto simp: SHP_starts_time_def SDE_fresh_time_def SHP_process_clocked \<theta>_0)
 
-lemma SDE_fresh_starts: "vwb_lens x \<Longrightarrow> SHP_starts (SDE_fresh1 x b \<sigma> H)"
+lemma SDE_fresh_starts: "vwb_lens x \<Longrightarrow> SHP_starts_time (SDE_fresh1_time x b \<sigma> H)"
   by (rule SDE_fresh_md_starts)
 
-lemma consumes_SDE_fresh: "consumes (SDE_fresh1 x b \<sigma> H)"
-  by (simp add: SDE_fresh_def consumes_clocked)
+lemma consumes_SDE_fresh: "consumes (SDE_fresh1_time x b \<sigma> H)"
+  by (simp add: SDE_fresh_time_def consumes_clocked)
 
 text \<open> @{text "mon'"} for the fresh SDE. The bound must now hold at every outcome, since
   the formula is read at the shifted outcome. For outcome-independent formulas this is
@@ -488,17 +488,17 @@ text \<open> @{text "mon'"} for the fresh SDE. The bound must now hold at every 
 lemma SDE_fresh_mon:
   assumes "vwb_lens x" "sde_open x H" "H k" "0 \<le> l"
     and f: "\<And>v \<omega>'. v \<in> closure {v. H (put\<^bsub>x\<^esub> k v)} \<Longrightarrow> app_sdl f (put\<^bsub>x\<^esub> k v, \<omega>') () \<le> l"
-  shows "app_sdl (\<langle>SDE_fresh1 x b \<sigma> H\<rangle> f) (k, \<omega>) () \<le> l"
+  shows "app_sdl (\<langle>SDE_fresh1_time x b \<sigma> H\<rangle>\<^sub>T f) (k, \<omega>) () \<le> l"
   unfolding fdia_app
 proof (rule Sup_least, safe)
   fix t :: real
   assume t: "0 \<le> t"
-  have p: "fst (dest_SHP (SDE_fresh1 x b \<sigma> H) (k, \<omega>) ()) t =
-           map_option (\<lambda>k'. (k', \<theta> t \<omega>)) (SHP_process (SDE1 x b \<sigma> H) k t \<omega>)"
-    by (simp add: SDE_fresh_def clocked.rep_eq SHP_process.rep_eq)
-  show "(case fst (dest_SHP (SDE_fresh1 x b \<sigma> H) (k, \<omega>) ()) t of
+  have p: "fst (dest_SHP_time (SDE_fresh1_time x b \<sigma> H) (k, \<omega>) ()) t =
+           map_option (\<lambda>k'. (k', \<theta> t \<omega>)) (SHP_process (SDE1_time x b \<sigma> H) k t \<omega>)"
+    by (simp add: SDE_fresh_time_def clocked.rep_eq SHP_process.rep_eq)
+  show "(case fst (dest_SHP_time (SDE_fresh1_time x b \<sigma> H) (k, \<omega>) ()) t of
            Some v \<Rightarrow> app_sdl f v () | None \<Rightarrow> 0) \<le> l"
-  proof (cases "SHP_process (SDE1 x b \<sigma> H) k t \<omega>")
+  proof (cases "SHP_process (SDE1_time x b \<sigma> H) k t \<omega>")
     case (Some v)
     then obtain u where "u \<in> closure {v. H (put\<^bsub>x\<^esub> k v)}" "v = put\<^bsub>x\<^esub> k u"
       using SDE_md_process_closure[OF assms(1,3) Some] by blast
@@ -508,24 +508,24 @@ qed
 
 text \<open> The fresh semantics on SDEs without a prefix is the current one, for
   outcome-independent formulas. So @{thm SDE_ville} and @{thm diff} transfer verbatim to
-  @{term SDE_fresh} when it runs first. \<close>
+  @{term SDE_fresh_time} when it runs first. \<close>
 
 lemma fdia_SDE_fresh:
-  "outcome_indep f \<Longrightarrow> \<langle>SDE_fresh1 x b \<sigma> H\<rangle> (lift_sdl f) = lift_sdl (\<langle>SDE1 x b \<sigma> H\<rangle> f)"
-  by (simp add: SDE_fresh_def fdia_clocked)
+  "outcome_indep f \<Longrightarrow> \<langle>SDE_fresh1_time x b \<sigma> H\<rangle>\<^sub>T (lift_sdl f) = lift_sdl (\<langle>SDE1_time x b \<sigma> H\<rangle>\<^sub>T f)"
+  by (simp add: SDE_fresh_time_def fdia_clocked)
 
 subsubsection \<open> Fresh restarts \<close>
 
 text \<open> Where and in which outcome a run from @{term "(k, \<omega>)"} ends. \<close>
 
-definition ends :: "('a, 's) fshp \<Rightarrow> 's \<Rightarrow> 'a \<Rightarrow> bool" where
+definition ends :: "('a, 's) fshp_time \<Rightarrow> 's \<Rightarrow> 'a \<Rightarrow> bool" where
 "ends \<alpha> k \<omega> \<longleftrightarrow> SHP_time \<alpha> (k, \<omega>) () \<noteq> \<infinity> \<and>
    SHP_process \<alpha> (k, \<omega>) (real_of_ereal (SHP_time \<alpha> (k, \<omega>) ())) () \<noteq> None"
 
-definition end_state :: "('a, 's) fshp \<Rightarrow> 's \<Rightarrow> 'a \<Rightarrow> 's" where
+definition end_state :: "('a, 's) fshp_time \<Rightarrow> 's \<Rightarrow> 'a \<Rightarrow> 's" where
 "end_state \<alpha> k \<omega> = fst (the (SHP_process \<alpha> (k, \<omega>) (real_of_ereal (SHP_time \<alpha> (k, \<omega>) ())) ()))"
 
-definition end_outcome :: "('a, 's) fshp \<Rightarrow> 's \<Rightarrow> 'a \<Rightarrow> 'a" where
+definition end_outcome :: "('a, 's) fshp_time \<Rightarrow> 's \<Rightarrow> 'a \<Rightarrow> 'a" where
 "end_outcome \<alpha> k \<omega> = snd (the (SHP_process \<alpha> (k, \<omega>) (real_of_ereal (SHP_time \<alpha> (k, \<omega>) ())) ()))"
 
 text \<open> @{term "fresh_end P \<alpha> k"}: the past @{term P} of the run from @{term k} (a
@@ -533,7 +533,7 @@ text \<open> @{term "fresh_end P \<alpha> k"}: the past @{term P} of the run fro
   end, and on the event that it ends, the remaining outcome is independent of the past
   and has law @{term M}. This is the probabilistic half of freshness. \<close>
 
-definition fresh_end :: "'a measure \<Rightarrow> ('a, 's) fshp \<Rightarrow> 's \<Rightarrow> bool" where
+definition fresh_end :: "'a measure \<Rightarrow> ('a, 's) fshp_time \<Rightarrow> 's \<Rightarrow> bool" where
 "fresh_end P \<alpha> k \<longleftrightarrow> subalgebra M P \<and>
    {\<omega> \<in> space M. ends \<alpha> k \<omega>} \<in> sets P \<and>
    (\<lambda>\<omega>. SHP_time \<alpha> (k, \<omega>) ()) \<in> borel_measurable P \<and>
@@ -650,7 +650,7 @@ qed
 
 text \<open> The key lemma: on the event that @{term \<alpha>} ends, anything computed from its end
   state and the remaining outcome has, given the past, the law of a fresh run from that
-  end state. With @{term "G (k', \<omega>') = indicator {c..} (app_sdl (\<langle>\<beta>\<rangle> f) (k', \<omega>') ())"}
+  end state. With @{term "G (k', \<omega>') = indicator {c..} (app_sdl (\<langle>\<beta>\<rangle>\<^sub>T f) (k', \<omega>') ())"}
   it says that @{term \<beta>} after @{term \<alpha>} behaves like @{term \<beta>} started afresh in
   @{term \<alpha>}'s end state. It is @{thm [source] restart_event} for the end state. \<close>
 
@@ -691,24 +691,24 @@ text \<open> The measurability layer of @{text SdL_measurable} at the fresh type
   measure is the product of @{term S} and @{term M}, and the outer outcome is trivial. Its closure under the program
   operators is inherited. \<close>
 
-definition fresh_meas :: "('a, 's) fshp \<Rightarrow> bool" where
-"fresh_meas \<alpha> \<longleftrightarrow> sdl_space.shp_measurable (count_space UNIV) (S \<Otimes>\<^sub>M M) \<alpha>"
+definition fresh_meas :: "('a, 's) fshp_time \<Rightarrow> bool" where
+"fresh_meas \<alpha> \<longleftrightarrow> sdl_space.shp_time_measurable (count_space UNIV) (S \<Otimes>\<^sub>M M) \<alpha>"
 
-lemma fresh_meas_seq: "fresh_meas \<alpha> \<Longrightarrow> fresh_meas \<beta> \<Longrightarrow> fresh_meas (\<alpha> ; \<beta>)"
+lemma fresh_meas_seq: "fresh_meas \<alpha> \<Longrightarrow> fresh_meas \<beta> \<Longrightarrow> fresh_meas (\<alpha> ;\<^sub>T \<beta>)"
   unfolding fresh_meas_def by (rule sdl_space.shp_measurable_seq[OF sdl_space_unit])
 
-lemma fresh_meas_pow: "fresh_meas \<alpha> \<Longrightarrow> fresh_meas (SHP_pow n \<alpha>)"
+lemma fresh_meas_pow: "fresh_meas \<alpha> \<Longrightarrow> fresh_meas (SHP_pow_time n \<alpha>)"
   unfolding fresh_meas_def by (rule sdl_space.shp_measurable_pow[OF sdl_space_unit])
 
-lemma fresh_meas_star: "fresh_meas \<alpha> \<Longrightarrow> fresh_meas (SHP_star \<alpha>)"
+lemma fresh_meas_star: "fresh_meas \<alpha> \<Longrightarrow> fresh_meas (SHP_star_time \<alpha>)"
   unfolding fresh_meas_def by (rule sdl_space.shp_measurable_star[OF sdl_space_unit])
 
 lemma fresh_meas_cond:
   "{z \<in> space (S \<Otimes>\<^sub>M M). b z} \<in> sets (S \<Otimes>\<^sub>M M) \<Longrightarrow> fresh_meas \<alpha> \<Longrightarrow> fresh_meas \<beta> \<Longrightarrow>
-   fresh_meas (SHP_cond b \<alpha> \<beta>)"
+   fresh_meas (SHP_cond_time b \<alpha> \<beta>)"
   unfolding fresh_meas_def by (rule sdl_space.shp_measurable_cond[OF sdl_space_unit])
 
-lemma fresh_meas_test: "{z \<in> space (S \<Otimes>\<^sub>M M). H z} \<in> sets (S \<Otimes>\<^sub>M M) \<Longrightarrow> fresh_meas (SHP_test H)"
+lemma fresh_meas_test: "{z \<in> space (S \<Otimes>\<^sub>M M). H z} \<in> sets (S \<Otimes>\<^sub>M M) \<Longrightarrow> fresh_meas (SHP_test_time H)"
   unfolding fresh_meas_def by (rule sdl_space.shp_measurable_test[OF sdl_space_unit])
 
 lemma fresh_meas_draw: "fresh_meas draw"
@@ -730,7 +730,7 @@ lemma fresh_measD:
 proof -
   have T: "(\<lambda>(z, u). SHP_time \<alpha> z u) \<in> borel_measurable ((S \<Otimes>\<^sub>M M) \<Otimes>\<^sub>M count_space UNIV)"
     and P: "(\<lambda>(t, (z, u)). SHP_process \<alpha> z t u) \<in> borel \<Otimes>\<^sub>M ((S \<Otimes>\<^sub>M M) \<Otimes>\<^sub>M count_space UNIV) \<rightarrow>\<^sub>M option_measure (S \<Otimes>\<^sub>M M)"
-    using assms unfolding fresh_meas_def sdl_space.shp_measurable_def[OF sdl_space_unit] by auto
+    using assms unfolding fresh_meas_def sdl_space.shp_time_measurable_def[OF sdl_space_unit] by auto
   have u: "(\<lambda>z. (z, ())) \<in> S \<Otimes>\<^sub>M M \<rightarrow>\<^sub>M (S \<Otimes>\<^sub>M M) \<Otimes>\<^sub>M count_space (UNIV :: unit set)"
     by measurable
   from measurable_compose[OF u T] show "(\<lambda>z. SHP_time \<alpha> z ()) \<in> borel_measurable (S \<Otimes>\<^sub>M M)"
@@ -744,18 +744,18 @@ proof -
 qed
 
 text \<open> A clocked program is jointly measurable when the underlying program is
-  (@{const shp_measurable}), since the shift is jointly measurable (@{thm [source]
-  \<theta>_measurable}). This is how @{term "SDE_fresh x b \<sigma> H"} meets @{const fresh_meas}
+  (@{const shp_time_measurable}), since the shift is jointly measurable (@{thm [source]
+  \<theta>_measurable}). This is how @{term "SDE_fresh_time x b \<sigma> H"} meets @{const fresh_meas}
   (@{text fresh_meas_SDE_fresh}). \<close>
 
 lemma fresh_meas_clocked:
-  assumes a: "shp_measurable \<alpha>"
+  assumes a: "shp_time_measurable \<alpha>"
   shows "fresh_meas (clocked \<theta> \<alpha>)"
 proof -
   have Ta: "(\<lambda>x. SHP_time \<alpha> (fst x) (snd x)) \<in> borel_measurable (S \<Otimes>\<^sub>M M)"
     and Pa: "(\<lambda>x. SHP_process \<alpha> (fst (snd x)) (fst x) (snd (snd x))) \<in>
       (borel :: real measure) \<Otimes>\<^sub>M (S \<Otimes>\<^sub>M M) \<rightarrow>\<^sub>M option_measure S"
-    using a unfolding shp_measurable_def by (simp_all add: split_def)
+    using a unfolding shp_time_measurable_def by (simp_all add: split_def)
   have time: "SHP_time (clocked \<theta> \<alpha>) z u = SHP_time \<alpha> (fst z) (snd z)" for z u
     by (cases z) simp
   have proc: "SHP_process (clocked \<theta> \<alpha>) z t u =
@@ -787,12 +787,12 @@ proof -
   have T: "(\<lambda>(z, u). SHP_time (clocked \<theta> \<alpha>) z u) \<in> borel_measurable ((S \<Otimes>\<^sub>M M) \<Otimes>\<^sub>M count_space (UNIV :: unit set))"
     using measurable_compose[OF measurable_fst Ta] by (simp add: time split_def)
   show ?thesis
-    unfolding fresh_meas_def sdl_space.shp_measurable_def[OF sdl_space_unit]
+    unfolding fresh_meas_def sdl_space.shp_time_measurable_def[OF sdl_space_unit]
     using T P by (simp add: PM_def)
 qed
 
-lemma fresh_meas_SDE_fresh: "sde_meas S x b \<sigma> H \<Longrightarrow> fresh_meas (SDE_fresh1 x b \<sigma> H)"
-  unfolding SDE_fresh_def
+lemma fresh_meas_SDE_fresh: "sde_meas S x b \<sigma> H \<Longrightarrow> fresh_meas (SDE_fresh1_time x b \<sigma> H)"
+  unfolding SDE_fresh_time_def
   by (rule fresh_meas_clocked[OF SDE_md_measurable[OF sde_meas_md_real[THEN iffD2]]])
 
 text \<open> The end point (state and outcome) of a jointly measurable program. \<close>
@@ -825,30 +825,30 @@ qed
 subsubsection \<open> Sequential composition, pathwise \<close>
 
 lemma time_seq_fresh:
-  "SHP_time (\<alpha> ; \<beta>) (k, \<omega>) () = SHP_time \<alpha> (k, \<omega>) () +
+  "SHP_time (\<alpha> ;\<^sub>T \<beta>) (k, \<omega>) () = SHP_time \<alpha> (k, \<omega>) () +
      (if ends \<alpha> k \<omega> then SHP_time \<beta> (end_state \<alpha> k \<omega>, end_outcome \<alpha> k \<omega>) () else 0)"
   by (cases "SHP_process \<alpha> (k, \<omega>) (real_of_ereal (SHP_time \<alpha> (k, \<omega>) ())) ()";
       cases "SHP_time \<alpha> (k, \<omega>) ()")
      (auto simp: SHP_time_seq ends_def end_state_def end_outcome_def)
 
 lemma ends_seq_fresh:
-  "ends (\<alpha> ; \<beta>) k \<omega> \<longleftrightarrow> ends \<alpha> k \<omega> \<and> ends \<beta> (end_state \<alpha> k \<omega>) (end_outcome \<alpha> k \<omega>)"
+  "ends (\<alpha> ;\<^sub>T \<beta>) k \<omega> \<longleftrightarrow> ends \<alpha> k \<omega> \<and> ends \<beta> (end_state \<alpha> k \<omega>) (end_outcome \<alpha> k \<omega>)"
   using SHP_time_nonneg[of \<beta> "(end_state \<alpha> k \<omega>, end_outcome \<alpha> k \<omega>)" "()"]
   by (cases "SHP_time \<alpha> (k, \<omega>) ()"; cases "SHP_process \<alpha> (k, \<omega>) (real_of_ereal (SHP_time \<alpha> (k, \<omega>) ())) ()";
       cases "SHP_time \<beta> (end_state \<alpha> k \<omega>, end_outcome \<alpha> k \<omega>) ()";
       auto simp: ends_def end_state_def end_outcome_def SHP_process_seq SHP_time_seq)
 
 lemma end_seq_fresh:
-  assumes "ends (\<alpha> ; \<beta>) k \<omega>"
-  shows "end_state (\<alpha> ; \<beta>) k \<omega> = end_state \<beta> (end_state \<alpha> k \<omega>) (end_outcome \<alpha> k \<omega>)"
-    and "end_outcome (\<alpha> ; \<beta>) k \<omega> = end_outcome \<beta> (end_state \<alpha> k \<omega>) (end_outcome \<alpha> k \<omega>)"
+  assumes "ends (\<alpha> ;\<^sub>T \<beta>) k \<omega>"
+  shows "end_state (\<alpha> ;\<^sub>T \<beta>) k \<omega> = end_state \<beta> (end_state \<alpha> k \<omega>) (end_outcome \<alpha> k \<omega>)"
+    and "end_outcome (\<alpha> ;\<^sub>T \<beta>) k \<omega> = end_outcome \<beta> (end_state \<alpha> k \<omega>) (end_outcome \<alpha> k \<omega>)"
   using assms SHP_time_nonneg[of \<beta> "(end_state \<alpha> k \<omega>, end_outcome \<alpha> k \<omega>)" "()"]
   by (cases "SHP_time \<alpha> (k, \<omega>) ()"; cases "SHP_process \<alpha> (k, \<omega>) (real_of_ereal (SHP_time \<alpha> (k, \<omega>) ())) ()";
       cases "SHP_time \<beta> (end_state \<alpha> k \<omega>, end_outcome \<alpha> k \<omega>) ()";
       auto simp: ends_def end_state_def end_outcome_def SHP_process_seq SHP_time_seq)+
 
 lemma traj_seq_fresh:
-  "(if ereal t \<le> SHP_time (\<alpha> ; \<beta>) (k, \<omega>) () then map_option fst (SHP_process (\<alpha> ; \<beta>) (k, \<omega>) t ()) else None) =
+  "(if ereal t \<le> SHP_time (\<alpha> ;\<^sub>T \<beta>) (k, \<omega>) () then map_option fst (SHP_process (\<alpha> ;\<^sub>T \<beta>) (k, \<omega>) t ()) else None) =
    (if ereal t < SHP_time \<alpha> (k, \<omega>) ()
     then (if ereal t \<le> SHP_time \<alpha> (k, \<omega>) () then map_option fst (SHP_process \<alpha> (k, \<omega>) t ()) else None)
     else if ends \<alpha> k \<omega>
@@ -861,7 +861,7 @@ lemma traj_seq_fresh:
       cases "SHP_time \<beta> (end_state \<alpha> k \<omega>, end_outcome \<alpha> k \<omega>) ()";
       auto simp: ends_def end_state_def end_outcome_def SHP_process_seq SHP_time_seq)
 
-text \<open> Fresh ends compose. The past of @{term "\<alpha> ; \<beta>"} is generated by the past of
+text \<open> Fresh ends compose. The past of @{term "\<alpha> ;\<^sub>T \<beta>"} is generated by the past of
   @{term \<alpha>} and by the events about @{term \<alpha>}'s end time, end state and end outcome
   that, for each fixed end time and end state, lie in the past of @{term \<beta>} from that
   state (a sectionwise sigma-algebra). So the pasts @{term "Q k'"} need not depend
@@ -877,7 +877,7 @@ lemma fresh_end_seq:
   assumes fa: "fresh_end P \<alpha> k"
     and fb: "\<And>k'. k' \<in> space S \<Longrightarrow> fresh_end (Q k') \<beta> k'"
     and mb: "fresh_meas \<beta>"
-  shows "\<exists>R. fresh_end R (\<alpha> ; \<beta>) k \<and> sets P \<subseteq> sets R"
+  shows "\<exists>R. fresh_end R (\<alpha> ;\<^sub>T \<beta>) k \<and> sets P \<subseteq> sets R"
 proof -
   have Mp: "prob_space M" by unfold_locales
   then have fM: "finite_measure M" by (rule prob_space.finite_measure)
@@ -1081,20 +1081,20 @@ proof -
     using that by (auto simp: HE_def spTM)
 
   text \<open> The composite, pathwise. \<close>
-  have endsc: "ends (\<alpha> ; \<beta>) k \<omega> \<longleftrightarrow> \<omega> \<in> E1 \<and> Z \<omega> \<in> HE" if "\<omega> \<in> space M" for \<omega>
+  have endsc: "ends (\<alpha> ;\<^sub>T \<beta>) k \<omega> \<longleftrightarrow> \<omega> \<in> E1 \<and> Z \<omega> \<in> HE" if "\<omega> \<in> space M" for \<omega>
     using that Zsp by (auto simp: ends_seq_fresh E1_def HE_def Z_def X1_def Y1_def)
-  have endsBc: "ends (\<alpha> ; \<beta>) k \<omega> \<and> end_outcome (\<alpha> ; \<beta>) k \<omega> \<in> B \<longleftrightarrow> \<omega> \<in> E1 \<and> Z \<omega> \<in> HB B"
+  have endsBc: "ends (\<alpha> ;\<^sub>T \<beta>) k \<omega> \<and> end_outcome (\<alpha> ;\<^sub>T \<beta>) k \<omega> \<in> B \<longleftrightarrow> \<omega> \<in> E1 \<and> Z \<omega> \<in> HB B"
     if "\<omega> \<in> space M" for \<omega> B
     using that Zsp by (auto simp: ends_seq_fresh end_seq_fresh E1_def HB_def Z_def X1_def Y1_def)
 
   text \<open> The clauses of @{const fresh_end} for the composite. \<close>
-  have c_ends: "{\<omega> \<in> space M. ends (\<alpha> ; \<beta>) k \<omega>} \<in> sets R"
+  have c_ends: "{\<omega> \<in> space M. ends (\<alpha> ;\<^sub>T \<beta>) k \<omega>} \<in> sets R"
   proof -
-    have "{\<omega> \<in> space M. ends (\<alpha> ; \<beta>) k \<omega>} = {\<omega> \<in> E1. Z \<omega> \<in> HE}"
+    have "{\<omega> \<in> space M. ends (\<alpha> ;\<^sub>T \<beta>) k \<omega>} = {\<omega> \<in> E1. Z \<omega> \<in> HE}"
       using endsc E1sp by auto
     then show ?thesis using ZR[OF HE_D] by simp
   qed
-  have c_time: "(\<lambda>\<omega>. SHP_time (\<alpha> ; \<beta>) (k, \<omega>) ()) \<in> borel_measurable R"
+  have c_time: "(\<lambda>\<omega>. SHP_time (\<alpha> ;\<^sub>T \<beta>) (k, \<omega>) ()) \<in> borel_measurable R"
   proof -
     have fT: "(\<lambda>z. SHP_time \<beta> (snd (fst z), snd z) ()) \<in> borel_measurable TM"
       using measurable_compose[OF pr fresh_meas_time[OF mb]] by simp
@@ -1107,7 +1107,7 @@ proof -
       by (rule measurable_cong[THEN iffD1, rotated])
          (simp add: time_seq_fresh Rsp E1_def Z_def X1_def Y1_def)
   qed
-  have c_opt: "(\<lambda>\<omega>. if ends (\<alpha> ; \<beta>) k \<omega> then Some (end_state (\<alpha> ; \<beta>) k \<omega>) else None) \<in> R \<rightarrow>\<^sub>M option_measure S"
+  have c_opt: "(\<lambda>\<omega>. if ends (\<alpha> ;\<^sub>T \<beta>) k \<omega> then Some (end_state (\<alpha> ;\<^sub>T \<beta>) k \<omega>) else None) \<in> R \<rightarrow>\<^sub>M option_measure S"
   proof -
     have fo: "(\<lambda>z. map_option fst (eb z)) \<in> TM \<rightarrow>\<^sub>M option_measure S"
       using measurable_compose[OF ebM measurable_map_option_measure[OF measurable_fst]] by simp
@@ -1117,7 +1117,7 @@ proof -
       by (rule measurable_cong[THEN iffD1, rotated])
          (auto simp: Rsp eb_def endsc HE_def end_seq_fresh Z_def X1_def Y1_def E1_def ends_seq_fresh)
   qed
-  have c_traj: "(\<lambda>\<omega>. if ereal t \<le> SHP_time (\<alpha> ; \<beta>) (k, \<omega>) () then map_option fst (SHP_process (\<alpha> ; \<beta>) (k, \<omega>) t ())
+  have c_traj: "(\<lambda>\<omega>. if ereal t \<le> SHP_time (\<alpha> ;\<^sub>T \<beta>) (k, \<omega>) () then map_option fst (SHP_process (\<alpha> ;\<^sub>T \<beta>) (k, \<omega>) t ())
       else None) \<in> R \<rightarrow>\<^sub>M option_measure S" for t
   proof -
     define ft where "ft = (\<lambda>z. if ereal (t - fst (fst z)) \<le> SHP_time \<beta> (snd (fst z), snd z) ()
@@ -1158,14 +1158,14 @@ proof -
       by (rule measurable_cong[THEN iffD1, rotated])
          (simp add: traj_seq_fresh Rsp E1_def ft_def Z_def s_def X1_def Y1_def)
   qed
-  have c_sp: "\<forall>\<omega> \<in> space M. ends (\<alpha> ; \<beta>) k \<omega> \<longrightarrow> end_outcome (\<alpha> ; \<beta>) k \<omega> \<in> space M"
+  have c_sp: "\<forall>\<omega> \<in> space M. ends (\<alpha> ;\<^sub>T \<beta>) k \<omega> \<longrightarrow> end_outcome (\<alpha> ;\<^sub>T \<beta>) k \<omega> \<in> space M"
     using X1sp Y1sp Qsp by (auto simp: ends_seq_fresh end_seq_fresh E1_def X1_def Y1_def)
-  have c_meas: "\<forall>B \<in> sets M. {\<omega> \<in> space M. ends (\<alpha> ; \<beta>) k \<omega> \<and> end_outcome (\<alpha> ; \<beta>) k \<omega> \<in> B} \<in> sets M"
+  have c_meas: "\<forall>B \<in> sets M. {\<omega> \<in> space M. ends (\<alpha> ;\<^sub>T \<beta>) k \<omega> \<and> end_outcome (\<alpha> ;\<^sub>T \<beta>) k \<omega> \<in> B} \<in> sets M"
   proof
     fix B assume B: "B \<in> sets M"
-    have "{\<omega> \<in> space M. ends (\<alpha> ; \<beta>) k \<omega> \<and> end_outcome (\<alpha> ; \<beta>) k \<omega> \<in> B} = {\<omega> \<in> E1. Z \<omega> \<in> HB B}"
+    have "{\<omega> \<in> space M. ends (\<alpha> ;\<^sub>T \<beta>) k \<omega> \<and> end_outcome (\<alpha> ;\<^sub>T \<beta>) k \<omega> \<in> B} = {\<omega> \<in> E1. Z \<omega> \<in> HB B}"
       using endsBc E1sp by auto
-    then show "{\<omega> \<in> space M. ends (\<alpha> ; \<beta>) k \<omega> \<and> end_outcome (\<alpha> ; \<beta>) k \<omega> \<in> B} \<in> sets M"
+    then show "{\<omega> \<in> space M. ends (\<alpha> ;\<^sub>T \<beta>) k \<omega> \<and> end_outcome (\<alpha> ;\<^sub>T \<beta>) k \<omega> \<in> B} \<in> sets M"
       using ZD[OF HB_M[OF B]] by simp
   qed
 
@@ -1196,26 +1196,26 @@ proof -
     finally show ?thesis .
   qed
   have c_ind: "\<forall>A \<in> sets R. \<forall>B \<in> sets M.
-      measure M (A \<inter> {\<omega> \<in> space M. ends (\<alpha> ; \<beta>) k \<omega> \<and> end_outcome (\<alpha> ; \<beta>) k \<omega> \<in> B})
-      = measure M (A \<inter> {\<omega> \<in> space M. ends (\<alpha> ; \<beta>) k \<omega>}) * measure M B"
+      measure M (A \<inter> {\<omega> \<in> space M. ends (\<alpha> ;\<^sub>T \<beta>) k \<omega> \<and> end_outcome (\<alpha> ;\<^sub>T \<beta>) k \<omega> \<in> B})
+      = measure M (A \<inter> {\<omega> \<in> space M. ends (\<alpha> ;\<^sub>T \<beta>) k \<omega>}) * measure M B"
   proof (intro ballI)
     fix A B assume A: "A \<in> sets R" and B: "B \<in> sets M"
-    show "measure M (A \<inter> {\<omega> \<in> space M. ends (\<alpha> ; \<beta>) k \<omega> \<and> end_outcome (\<alpha> ; \<beta>) k \<omega> \<in> B})
-      = measure M (A \<inter> {\<omega> \<in> space M. ends (\<alpha> ; \<beta>) k \<omega>}) * measure M B"
+    show "measure M (A \<inter> {\<omega> \<in> space M. ends (\<alpha> ;\<^sub>T \<beta>) k \<omega> \<and> end_outcome (\<alpha> ;\<^sub>T \<beta>) k \<omega> \<in> B})
+      = measure M (A \<inter> {\<omega> \<in> space M. ends (\<alpha> ;\<^sub>T \<beta>) k \<omega>}) * measure M B"
     proof (rule indep_event_sigma[OF fM Gint GM Gsp])
-      show "{\<omega> \<in> space M. ends (\<alpha> ; \<beta>) k \<omega> \<and> end_outcome (\<alpha> ; \<beta>) k \<omega> \<in> B} \<in> sets M"
+      show "{\<omega> \<in> space M. ends (\<alpha> ;\<^sub>T \<beta>) k \<omega> \<and> end_outcome (\<alpha> ;\<^sub>T \<beta>) k \<omega> \<in> B} \<in> sets M"
         using c_meas B by blast
-      show "{\<omega> \<in> space M. ends (\<alpha> ; \<beta>) k \<omega>} \<in> sets M" using c_ends RM by blast
+      show "{\<omega> \<in> space M. ends (\<alpha> ;\<^sub>T \<beta>) k \<omega>} \<in> sets M" using c_ends RM by blast
       show "A \<in> sigma_sets (space M) \<G>" using A RS by simp
     next
       fix A assume "A \<in> \<G>"
       then obtain A1 D where A: "A = A1 \<inter> {\<omega> \<in> space M. \<omega> \<in> E1 \<longrightarrow> Z \<omega> \<in> D}" and A1: "A1 \<in> sets P"
         and D: "D \<in> \<D>" unfolding \<G>_def by blast
       have DTM: "D \<in> sets TM" using D by (simp add: \<D>_def)
-      have eqH: "A \<inter> {\<omega> \<in> space M. ends (\<alpha> ; \<beta>) k \<omega> \<and> end_outcome (\<alpha> ; \<beta>) k \<omega> \<in> B} =
+      have eqH: "A \<inter> {\<omega> \<in> space M. ends (\<alpha> ;\<^sub>T \<beta>) k \<omega> \<and> end_outcome (\<alpha> ;\<^sub>T \<beta>) k \<omega> \<in> B} =
           A1 \<inter> {\<omega> \<in> E1. Z \<omega> \<in> D \<inter> HB B}"
         using endsBc E1sp by (auto simp: A)
-      have eqE: "A \<inter> {\<omega> \<in> space M. ends (\<alpha> ; \<beta>) k \<omega>} = A1 \<inter> {\<omega> \<in> E1. Z \<omega> \<in> D \<inter> HE}"
+      have eqE: "A \<inter> {\<omega> \<in> space M. ends (\<alpha> ;\<^sub>T \<beta>) k \<omega>} = A1 \<inter> {\<omega> \<in> E1. Z \<omega> \<in> D \<inter> HE}"
         using endsc E1sp by (auto simp: A)
       have HE_TM: "HE \<in> sets TM" using HE_D by (simp add: \<D>_def)
       have pw: "emeasure M (Pair (s \<omega>, X1 \<omega>) -` (D \<inter> HB B)) =
@@ -1232,7 +1232,7 @@ proof -
           unfolding 1 2 using Qind[OF k' Ds B]
           by (simp add: finite_measure.emeasure_eq_measure[OF fM] ennreal_mult)
       qed
-      have "ennreal (measure M (A \<inter> {\<omega> \<in> space M. ends (\<alpha> ; \<beta>) k \<omega> \<and> end_outcome (\<alpha> ; \<beta>) k \<omega> \<in> B}))
+      have "ennreal (measure M (A \<inter> {\<omega> \<in> space M. ends (\<alpha> ;\<^sub>T \<beta>) k \<omega> \<and> end_outcome (\<alpha> ;\<^sub>T \<beta>) k \<omega> \<in> B}))
           = emeasure M (A1 \<inter> {\<omega> \<in> E1. Z \<omega> \<in> D \<inter> HB B})"
         unfolding eqH by (simp add: finite_measure.emeasure_eq_measure[OF fM])
       also have "\<dots> = (\<integral>\<^sup>+\<omega>. indicator (A1 \<inter> E1) \<omega> * emeasure M (Pair (s \<omega>, X1 \<omega>) -` (D \<inter> HB B)) \<partial>M)"
@@ -1262,14 +1262,14 @@ proof -
       qed
       also have "\<dots> = emeasure M (A1 \<inter> {\<omega> \<in> E1. Z \<omega> \<in> D \<inter> HE}) * emeasure M B"
         using key[OF A1 sets.Int[OF DTM HE_TM]] by simp
-      also have "\<dots> = ennreal (measure M (A \<inter> {\<omega> \<in> space M. ends (\<alpha> ; \<beta>) k \<omega>}) * measure M B)"
+      also have "\<dots> = ennreal (measure M (A \<inter> {\<omega> \<in> space M. ends (\<alpha> ;\<^sub>T \<beta>) k \<omega>}) * measure M B)"
         unfolding eqE by (simp add: finite_measure.emeasure_eq_measure[OF fM] ennreal_mult)
-      finally show "measure M (A \<inter> {\<omega> \<in> space M. ends (\<alpha> ; \<beta>) k \<omega> \<and> end_outcome (\<alpha> ; \<beta>) k \<omega> \<in> B})
-          = measure M (A \<inter> {\<omega> \<in> space M. ends (\<alpha> ; \<beta>) k \<omega>}) * measure M B"
+      finally show "measure M (A \<inter> {\<omega> \<in> space M. ends (\<alpha> ;\<^sub>T \<beta>) k \<omega> \<and> end_outcome (\<alpha> ;\<^sub>T \<beta>) k \<omega> \<in> B})
+          = measure M (A \<inter> {\<omega> \<in> space M. ends (\<alpha> ;\<^sub>T \<beta>) k \<omega>}) * measure M B"
         by (subst (asm) ennreal_inj) auto
     qed
   qed
-  have "fresh_end R (\<alpha> ; \<beta>) k"
+  have "fresh_end R (\<alpha> ;\<^sub>T \<beta>) k"
     unfolding fresh_end_def using subR c_ends c_time c_opt c_traj c_sp c_meas c_ind by blast
   then show ?thesis using PR by blast
 qed
@@ -1336,17 +1336,17 @@ text \<open> A test that reads only the state: the past is trivial, and the outc
 
 lemma fresh_end_test:
   assumes k: "k \<in> space S"
-  shows "fresh_end (sigma (space M) {}) (SHP_test (\<lambda>z. H (fst z))) k"
+  shows "fresh_end (sigma (space M) {}) (SHP_test_time (\<lambda>z. H (fst z))) k"
 proof -
   define P0 where "P0 = sigma (space M) ({} :: 'a set set)"
   have Mp: "prob_space M" by unfold_locales
   have setsP0: "sets P0 = {{}, space M}" unfolding P0_def by (simp add: sigma_sets_empty_eq)
   have spP0: "space P0 = space M" unfolding P0_def by simp
   have sub: "subalgebra M P0" unfolding subalgebra_def using setsP0 spP0 by auto
-  have proc: "SHP_process (SHP_test (\<lambda>z. H (fst z))) (k, \<omega>) t u = (if H k then Some (k, \<omega>) else None)" for \<omega> t u
-    by (simp add: SHP_test_def)
-  have time: "SHP_time (SHP_test (\<lambda>z. H (fst z))) (k, \<omega>) u = 0" for \<omega> u
-    by (simp add: SHP_test_def)
+  have proc: "SHP_process (SHP_test_time (\<lambda>z. H (fst z))) (k, \<omega>) t u = (if H k then Some (k, \<omega>) else None)" for \<omega> t u
+    by (simp add: SHP_test_time_def)
+  have time: "SHP_time (SHP_test_time (\<lambda>z. H (fst z))) (k, \<omega>) u = 0" for \<omega> u
+    by (simp add: SHP_test_time_def)
   have one: "measure M (space M) = 1" using Mp by (rule prob_space.prob_space)
   have ind: "measure M (A \<inter> {\<omega> \<in> space M. H k \<and> \<omega> \<in> B}) = measure M (A \<inter> {\<omega> \<in> space M. H k}) * measure M B"
     if "A \<in> sets P0" "B \<in> sets M" for A B
@@ -1371,7 +1371,7 @@ text \<open> A conditional. Its guard may read the outcome (probabilistic choice
 lemma fresh_end_cond:
   assumes fa: "fresh_end P \<alpha> k" and fb: "fresh_end Q \<beta> k"
     and bP: "{\<omega> \<in> space M. b (k, \<omega>)} \<in> sets P" and bQ: "{\<omega> \<in> space M. b (k, \<omega>)} \<in> sets Q"
-  shows "\<exists>R. fresh_end R (SHP_cond b \<alpha> \<beta>) k"
+  shows "\<exists>R. fresh_end R (SHP_cond_time b \<alpha> \<beta>) k"
 proof -
   have Mp: "prob_space M" by unfold_locales
   then have fM: "finite_measure M" by (rule prob_space.finite_measure)
@@ -1436,13 +1436,13 @@ proof -
       by (rule AR2[OF measurable_sets[OF g X]])
     ultimately show "(\<lambda>\<omega>. if b (k, \<omega>) then f \<omega> else g \<omega>) -` X \<inter> space R \<in> sets R" by auto
   qed
-  have proc: "SHP_process (SHP_cond b \<alpha> \<beta>) (k, \<omega>) t u =
+  have proc: "SHP_process (SHP_cond_time b \<alpha> \<beta>) (k, \<omega>) t u =
       (if b (k, \<omega>) then SHP_process \<alpha> (k, \<omega>) t u else SHP_process \<beta> (k, \<omega>) t u)" for \<omega> t u
-    by (simp add: SHP_process.rep_eq SHP_cond.rep_eq)
-  have time: "SHP_time (SHP_cond b \<alpha> \<beta>) (k, \<omega>) u =
+    by (simp add: SHP_process.rep_eq SHP_cond_time.rep_eq)
+  have time: "SHP_time (SHP_cond_time b \<alpha> \<beta>) (k, \<omega>) u =
       (if b (k, \<omega>) then SHP_time \<alpha> (k, \<omega>) u else SHP_time \<beta> (k, \<omega>) u)" for \<omega> u
-    by (simp add: SHP_time.rep_eq SHP_cond.rep_eq)
-  define c where "c = SHP_cond b \<alpha> \<beta>"
+    by (simp add: SHP_time.rep_eq SHP_cond_time.rep_eq)
+  define c where "c = SHP_cond_time b \<alpha> \<beta>"
   have ends: "ends c k \<omega> = (if b (k, \<omega>) then ends \<alpha> k \<omega> else ends \<beta> k \<omega>)"
     and es: "end_state c k \<omega> = (if b (k, \<omega>) then end_state \<alpha> k \<omega> else end_state \<beta> k \<omega>)"
     and eo: "end_outcome c k \<omega> = (if b (k, \<omega>) then end_outcome \<alpha> k \<omega> else end_outcome \<beta> k \<omega>)" for \<omega>
@@ -1533,17 +1533,17 @@ text \<open> Powers: a jointly measurable program that is fresh from every state
 
 lemma fresh_end_pow:
   assumes fa: "\<And>k. k \<in> space S \<Longrightarrow> \<exists>P. fresh_end P \<alpha> k" and ma: "fresh_meas \<alpha>"
-  shows "k \<in> space S \<Longrightarrow> \<exists>P. fresh_end P (SHP_pow n \<alpha>) k"
+  shows "k \<in> space S \<Longrightarrow> \<exists>P. fresh_end P (SHP_pow_time n \<alpha>) k"
 proof (induction n arbitrary: k)
   case 0
-  have "fresh_end (sigma (space M) {}) (SHP_test (\<lambda>z. (\<lambda>_. True) (fst z))) k"
+  have "fresh_end (sigma (space M) {}) (SHP_test_time (\<lambda>z. (\<lambda>_. True) (fst z))) k"
     by (rule fresh_end_test[OF 0])
   then show ?case by auto
 next
   case (Suc n)
   obtain P where P: "fresh_end P \<alpha> k" using fa[OF Suc.prems] by blast
-  define Q where "Q k' = (SOME P. fresh_end P (SHP_pow n \<alpha>) k')" for k'
-  have "fresh_end (Q k') (SHP_pow n \<alpha>) k'" if "k' \<in> space S" for k'
+  define Q where "Q k' = (SOME P. fresh_end P (SHP_pow_time n \<alpha>) k')" for k'
+  have "fresh_end (Q k') (SHP_pow_time n \<alpha>) k'" if "k' \<in> space S" for k'
     using Suc.IH[OF that] unfolding Q_def by (rule someI_ex)
   from fresh_end_seq[OF P this fresh_meas_pow[OF ma]] show ?case by auto
 qed
@@ -1568,16 +1568,16 @@ proof -
     using fa[OF that] unfolding Qa_def by (rule someI_ex)
   have Qb: "fresh_end (Qb k') \<beta> k'" if "k' \<in> space S" for k'
     using fb[OF that] unfolding Qb_def by (rule someI_ex)
-  obtain Ra where Ra: "fresh_end Ra (draw ; \<alpha>) k" "sets PU \<subseteq> sets Ra"
+  obtain Ra where Ra: "fresh_end Ra (draw ;\<^sub>T \<alpha>) k" "sets PU \<subseteq> sets Ra"
     using fresh_end_seq[OF fresh_end_draw[OF k, folded PU_def] Qa ma] by blast
-  obtain Rb where Rb: "fresh_end Rb (draw ; \<beta>) k" "sets PU \<subseteq> sets Rb"
+  obtain Rb where Rb: "fresh_end Rb (draw ;\<^sub>T \<beta>) k" "sets PU \<subseteq> sets Rb"
     using fresh_end_seq[OF fresh_end_draw[OF k, folded PU_def] Qb mb] by blast
   show ?thesis
     unfolding foplus_def
     by (rule fresh_end_cond[OF Ra(1) Rb(1)]) (use Bs Ra(2) Rb(2) in auto)
 qed
 
-text \<open> Iteration. With the previous end point of @{const SHP_star} (the least power attaining the
+text \<open> Iteration. With the previous end point of @{const SHP_star_time} (the least power attaining the
   final stop time) fresh ends were not preserved (SOUNDNESS.md, entry 20). Now that the loop ends
   where its body blocks (entry 21), @{text fresh_end_star} in @{text SHP_Fresh_Star} proves the
   fresh end of a loop whose body is fresh, jointly measurable, and blocks by state. \<close>
@@ -2012,7 +2012,7 @@ qed
 
 text \<open> Consequence (target): @{text diff} after an arbitrary fresh prefix, with random
   end state. By @{thm fresh_end_restart} with
-  @{term "G (k', \<omega>') = indicator {c..} (app_sdl (\<langle>SDE_fresh x b \<sigma> H\<rangle> f) (k', \<omega>') ())"}, the
+  @{term "G (k', \<omega>') = indicator {c..} (app_sdl (\<langle>SDE_fresh_time x b \<sigma> H\<rangle>\<^sub>T f) (k', \<omega>') ())"}, the
   probability that the SDE part exceeds c is the average over the end state of the
   probability for a deterministic start, which @{thm SDE_ville} bounds. The remaining
   requirement is joint measurability of that diamond in the start state; the program is

@@ -67,10 +67,10 @@ next
     unfolding dfdia_app dfOn_SDE_def dSDE_fresh_eq states_dflow[OF SDE_fresh_md_starts]
   proof (rule SUP_least, safe)
     fix t v
-    assume "SHP_process (SDE_fresh1 temp (temp + increase_rate)\<^sub>e (0.1)\<^sub>e (temp < 25)\<^sub>e) (k, \<omega>) t () = Some v"
-    then obtain v1 where v1: "SHP_process (SDE1 temp (temp + increase_rate)\<^sub>e (0.1)\<^sub>e (temp < 25)\<^sub>e) k t \<omega> = Some v1"
+    assume "SHP_process (SDE_fresh1_time temp (temp + increase_rate)\<^sub>e (0.1)\<^sub>e (temp < 25)\<^sub>e) (k, \<omega>) t () = Some v"
+    then obtain v1 where v1: "SHP_process (SDE1_time temp (temp + increase_rate)\<^sub>e (0.1)\<^sub>e (temp < 25)\<^sub>e) k t \<omega> = Some v1"
       "v = (v1, \<theta> t \<omega>)"
-      by (auto simp: SDE_fresh_def SHP_process_clocked)
+      by (auto simp: SDE_fresh_time_def SHP_process_clocked)
     then have "v1 = k" using nokm by (simp add: SHP_process_SDE_md split: if_splits)
     then show "app_sdl (lift_sdl (SdL_fun (temp)\<^sup>e)) v () \<le> 25"
       using assms v1 by (simp add: SdL_fun.rep_eq)

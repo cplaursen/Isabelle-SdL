@@ -1,5 +1,5 @@
 theory SdL_Dense_example
-  imports SdL_example SdL_Dense_SDE
+  imports SdL_Time_example SdL_Dense_SDE
 begin
 
 section \<open> The example in superdense time \<close>
@@ -19,7 +19,7 @@ text \<open> PLAN.md, step 7.5. Not in ROOT. This is @{text SdL_example} on the 
   @{text 1}, not @{text "\<le> 1/3"} (proved below as @{text dexample_fails}). The precondition is
   the minimal change: it is exactly what makes the test a precondition again. \<close>
 
-context SdL_example
+context SdL_Time_example
 begin
 
 text \<open> The discrete prefix. The bound needs the precondition at @{text Z}: both visited states

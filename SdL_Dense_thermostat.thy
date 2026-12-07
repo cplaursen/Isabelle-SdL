@@ -1,5 +1,5 @@
 theory SdL_Dense_thermostat
-  imports SdL_thermostat SdL_Dense_SDE
+  imports SdL_Time_thermostat SdL_Dense_SDE
 begin
 
 section \<open> The thermostat in superdense time \<close>
@@ -62,7 +62,7 @@ next
   show ?thesis unfolding dfdia_app dOn_SDE_def dSDE_def states_dflow[OF SDE_md_starts]
   proof (rule SUP_least, safe)
     fix t v
-    assume "SHP_process (SDE1 temp (temp + increase_rate)\<^sub>e (0.1)\<^sub>e (temp < 25)\<^sub>e) k t \<omega> = Some v"
+    assume "SHP_process (SDE1_time temp (temp + increase_rate)\<^sub>e (0.1)\<^sub>e (temp < 25)\<^sub>e) k t \<omega> = Some v"
     then have "v = k" using nokm by (simp add: SHP_process_SDE_md split: if_splits)
     then show "app_sdl (SdL_fun (temp)\<^sup>e) v \<omega> \<le> 25" using assms by (simp add: SdL_fun.rep_eq)
   qed

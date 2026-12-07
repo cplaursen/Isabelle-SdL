@@ -188,7 +188,7 @@ text \<open> Generic versions, for any program started in its initial state whos
   end state of the prefix. \<close>
 
 theorem dbox_diff_gen:
-  assumes st: "SHP_starts \<beta>" and va: "ville_at \<beta> \<phi> Z'"
+  assumes st: "SHP_starts_time \<beta>" and va: "ville_at \<beta> \<phi> Z'"
     and k0: "0 < k" and bd: "\<And>\<omega>. app_sdl (dfdia \<alpha> (SdL_fun \<phi>)) Z \<omega> \<le> ereal (k * p)" and fnn0: "0 \<le> SdL_fun \<phi>"
     and de: "\<And>\<omega> Z''. tr_fin (dtr \<alpha> Z \<omega>) = Some Z'' \<Longrightarrow> Z'' = Z'"
     and ev: "{\<omega>\<in>space M. ereal k \<le> app_sdl (dfdia (\<alpha> ;\<^sub>D dflow \<beta>) (SdL_fun \<phi>)) Z \<omega>} \<in> sets M"
@@ -205,7 +205,7 @@ proof -
 qed
 
 theorem dbox_diff_safe_gen:
-  assumes st: "SHP_starts \<beta>" and va: "ville_at \<beta> \<phi> Z'"
+  assumes st: "SHP_starts_time \<beta>" and va: "ville_at \<beta> \<phi> Z'"
     and k0: "0 < k" and bd: "\<And>\<omega>. app_sdl (dfdia \<alpha> (SdL_fun \<phi>)) Z \<omega> \<le> ereal (k * p)" and fnn0: "0 \<le> SdL_fun \<phi>"
     and de: "\<And>\<omega> Z''. tr_fin (dtr \<alpha> Z \<omega>) = Some Z'' \<Longrightarrow> Z'' = Z'"
     and ev: "{\<omega>\<in>space M. ereal k \<le> app_sdl (dfdia (\<alpha> ;\<^sub>D dflow \<beta>) (SdL_fun \<phi>)) Z \<omega>} \<in> sets M"

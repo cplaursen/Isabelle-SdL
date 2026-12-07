@@ -89,7 +89,7 @@ proof -
 qed
 
 theorem ddiff_gen:
-  assumes st: "SHP_starts \<beta>" and va: "ville_at \<beta> \<phi> Z'"
+  assumes st: "SHP_starts_time \<beta>" and va: "ville_at \<beta> \<phi> Z'"
     and k0: "0 < k" and bd: "\<And>\<omega>. app_sdl (dfdia \<alpha> (SdL_fun \<phi>)) Z \<omega> \<le> ereal (k * p)" and fnn0: "0 \<le> SdL_fun \<phi>"
     and de: "\<And>\<omega> Z''. tr_fin (dtr \<alpha> Z \<omega>) = Some Z'' \<Longrightarrow> Z'' = Z'"
   shows "\<P>(\<omega> in M. ereal k \<le> app_sdl (dfdia (\<alpha> ;\<^sub>D dflow \<beta>) (SdL_fun \<phi>)) Z \<omega>) \<le> p"
@@ -123,7 +123,7 @@ proof -
     then have p1: "p < 1" by simp
     have kp: "k * p < k" using p1 k0 by simp
     let ?E = "{\<omega>\<in>space M. ereal k \<le> app_sdl (dfdia (\<alpha> ;\<^sub>D dflow \<beta>) ?f) Z \<omega>}"
-    have inE: "tr_fin (dtr \<alpha> Z \<omega>) = Some Z' \<and> ereal k \<le> (\<langle>\<beta>\<rangle> ?f) Z' \<omega>" if "\<omega> \<in> ?E" for \<omega>
+    have inE: "tr_fin (dtr \<alpha> Z \<omega>) = Some Z' \<and> ereal k \<le> (\<langle>\<beta>\<rangle>\<^sub>T ?f) Z' \<omega>" if "\<omega> \<in> ?E" for \<omega>
     proof -
       from that have le: "ereal k \<le> app_sdl (dfdia (\<alpha> ;\<^sub>D dflow \<beta>) ?f) Z \<omega>" by simp
       have a1: "app_sdl (dfdia \<alpha> ?f) Z \<omega> < ereal k"
@@ -131,7 +131,7 @@ proof -
       from dseq_event[OF a1 le] obtain Z'' where Z'': "tr_fin (dtr \<alpha> Z \<omega>) = Some Z''"
         "ereal k \<le> app_sdl (dfdia (dflow \<beta>) ?f) Z'' \<omega>" by blast
       have "Z'' = Z'" using de Z''(1) by blast
-      moreover have "app_sdl (dfdia (dflow \<beta>) ?f) Z' \<omega> = (\<langle>\<beta>\<rangle> ?f) Z' \<omega>"
+      moreover have "app_sdl (dfdia (dflow \<beta>) ?f) Z' \<omega> = (\<langle>\<beta>\<rangle>\<^sub>T ?f) Z' \<omega>"
         by (simp add: dfdia_dflow[OF st fnn])
       ultimately show ?thesis using Z'' by simp
     qed
@@ -152,7 +152,7 @@ proof -
         finally show ?thesis by simp
       qed
       obtain B where B: "B \<in> sets M"
-        "{\<omega>\<in>space M. ereal k \<le> (\<langle>\<beta>\<rangle> ?f) Z' \<omega>} \<subseteq> B" "k * measure M B \<le> \<phi> Z'"
+        "{\<omega>\<in>space M. ereal k \<le> (\<langle>\<beta>\<rangle>\<^sub>T ?f) Z' \<omega>} \<subseteq> B" "k * measure M B \<le> \<phi> Z'"
         using va[unfolded ville_at_def, rule_format, OF k0] by blast
       have "?E \<subseteq> B" using inE B(2) by auto
       then have "measure M ?E \<le> measure M B" by (rule finite_measure.finite_measure_mono[OF fm _ B(1)])
@@ -165,7 +165,7 @@ qed
 text \<open> Generic version of @{text ddiff_random}, from Ville's property at a random start. \<close>
 
 theorem ddiff_random_gen:
-  assumes st: "SHP_starts \<beta>" and vr: "ville_random \<beta> x \<phi> Z'"
+  assumes st: "SHP_starts_time \<beta>" and vr: "ville_random \<beta> x \<phi> Z'"
     and k0: "0 < k" and bd: "\<And>\<omega>. app_sdl (dfdia \<alpha> (SdL_fun \<phi>)) Z \<omega> \<le> ereal (k * p)" and fnn0: "0 \<le> SdL_fun \<phi>"
     and R: "R \<in> borel_measurable (ito_augment M F 0)" and A: "A \<in> sets (ito_augment M F 0)"
     and ends: "\<And>\<omega> Z''. tr_fin (dtr \<alpha> Z \<omega>) = Some Z'' \<longleftrightarrow> \<omega> \<in> A \<and> Z'' = put\<^bsub>x\<^esub> Z' (R \<omega>)"
@@ -202,7 +202,7 @@ proof -
     then have p1: "p < 1" by simp
     have kp: "k * p < k" using p1 k0 by simp
     let ?E = "{\<omega>\<in>space M. ereal k \<le> app_sdl (dfdia (\<alpha> ;\<^sub>D dflow \<beta>) ?f) Z \<omega>}"
-    have inE: "\<omega> \<in> A \<and> ereal k \<le> (\<langle>\<beta>\<rangle> ?f) (put\<^bsub>x\<^esub> Z' (R \<omega>)) \<omega>" if "\<omega> \<in> ?E" for \<omega>
+    have inE: "\<omega> \<in> A \<and> ereal k \<le> (\<langle>\<beta>\<rangle>\<^sub>T ?f) (put\<^bsub>x\<^esub> Z' (R \<omega>)) \<omega>" if "\<omega> \<in> ?E" for \<omega>
     proof -
       from that have le: "ereal k \<le> app_sdl (dfdia (\<alpha> ;\<^sub>D dflow \<beta>) ?f) Z \<omega>" by simp
       have a1: "app_sdl (dfdia \<alpha> ?f) Z \<omega> < ereal k"
@@ -210,7 +210,7 @@ proof -
       from dseq_event[OF a1 le] obtain Z'' where Z'': "tr_fin (dtr \<alpha> Z \<omega>) = Some Z''"
         "ereal k \<le> app_sdl (dfdia (dflow \<beta>) ?f) Z'' \<omega>" by blast
       have "\<omega> \<in> A \<and> Z'' = put\<^bsub>x\<^esub> Z' (R \<omega>)" using ends Z''(1) by blast
-      moreover have "app_sdl (dfdia (dflow \<beta>) ?f) Z'' \<omega> = (\<langle>\<beta>\<rangle> ?f) Z'' \<omega>"
+      moreover have "app_sdl (dfdia (dflow \<beta>) ?f) Z'' \<omega> = (\<langle>\<beta>\<rangle>\<^sub>T ?f) Z'' \<omega>"
         by (simp add: dfdia_dflow[OF st fnn])
       ultimately show ?thesis using Z'' by auto
     qed
@@ -225,7 +225,7 @@ proof -
     have AM: "A \<in> sets M"
       using A Aug.subalgebra_F unfolding subalgebra_def by blast
     obtain E where E: "E \<in> sets M"
-      "{\<omega>\<in>space M. \<omega> \<in> A \<and> ereal k \<le> (\<langle>\<beta>\<rangle> ?f) (put\<^bsub>x\<^esub> Z' (R \<omega>)) \<omega>} \<subseteq> E"
+      "{\<omega>\<in>space M. \<omega> \<in> A \<and> ereal k \<le> (\<langle>\<beta>\<rangle>\<^sub>T ?f) (put\<^bsub>x\<^esub> Z' (R \<omega>)) \<omega>} \<subseteq> E"
       "k * measure M E \<le> (k * p) * measure M A"
       using vr[unfolded ville_random_def, rule_format, OF k0 kp0 kp R A fA] by blast
     have sub: "?E \<subseteq> E" using inE E(2) by auto
@@ -282,8 +282,8 @@ text \<open> The SDE trajectory is defined on the whole interval before the stop
   premise of @{thm [source] dshp_rcont_dflow} holds. \<close>
 
 lemma SDE_defined_before_stop:
-  assumes "0 \<le> s" "ereal s < SHP_time (SDE1 x b \<sigma> H) k \<omega>"
-  shows "SHP_process (SDE1 x b \<sigma> H) k s \<omega> \<noteq> None"
+  assumes "0 \<le> s" "ereal s < SHP_time (SDE1_time x b \<sigma> H) k \<omega>"
+  shows "SHP_process (SDE1_time x b \<sigma> H) k s \<omega> \<noteq> None"
   using assms by (rule SDE_md_defined_before_stop)
 
 lemma dshp_rcont_dSDE:
@@ -296,7 +296,7 @@ text \<open> The embedding of a jointly measurable SDE is measurable. With data 
   (@{thm [source] SDE_md_measurable}). \<close>
 
 lemma dshp_measurable_dSDE:
-  assumes "vwb_lens x" "shp_measurable (SDE1 x b \<sigma> H)"
+  assumes "vwb_lens x" "shp_time_measurable (SDE1_time x b \<sigma> H)"
   shows "dshp_measurable (dSDE1 x b \<sigma> H)"
   unfolding dSDE_def by (rule dshp_measurable_dflow[OF SDE_md_starts assms(2)])
 

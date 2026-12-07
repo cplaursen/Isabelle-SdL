@@ -1,5 +1,5 @@
 theory SdL_Platzer_Equiv
-  imports SdL
+  imports SdL_Time
 begin
 
 section \<open> Equivalence with Platzer's formulation \<close>
@@ -96,37 +96,37 @@ definition P_star where
 text \<open> The operators of \<^verbatim>\<open>SHP\<close> commute with @{const \<phi>}. \<close>
 
 lemma \<phi>_discrete_SHP:
-  "\<phi> (dest_SHP (discrete_SHP f)) = P_discrete (\<lambda>Z \<omega>. Option.bind (Z \<omega>) (\<lambda>k. f k \<omega>))"
-  by (auto simp: \<phi>_def P_discrete_def discrete_SHP.rep_eq split: option.split intro!: ext)
+  "\<phi> (dest_SHP_time (discrete_SHP_time f)) = P_discrete (\<lambda>Z \<omega>. Option.bind (Z \<omega>) (\<lambda>k. f k \<omega>))"
+  by (auto simp: \<phi>_def P_discrete_def discrete_SHP_time.rep_eq split: option.split intro!: ext)
 
-lemma \<phi>_assign: "\<phi> (dest_SHP (SHP_assign \<sigma>)) = P_assign \<sigma>"
-  by (auto simp: SHP_assign_def P_assign_def \<phi>_discrete_SHP P_discrete_def
+lemma \<phi>_assign: "\<phi> (dest_SHP_time (SHP_assign_time \<sigma>)) = P_assign \<sigma>"
+  by (auto simp: SHP_assign_time_def P_assign_def \<phi>_discrete_SHP P_discrete_def
            split: option.split intro!: ext)
 
-lemma \<phi>_rand_assign: "\<phi> (dest_SHP (SHP_rand_assign l X)) = P_rand_assign l X"
-  by (auto simp: SHP_rand_assign_def P_rand_assign_def \<phi>_discrete_SHP P_discrete_def
+lemma \<phi>_rand_assign: "\<phi> (dest_SHP_time (SHP_rand_assign_time l X)) = P_rand_assign l X"
+  by (auto simp: SHP_rand_assign_time_def P_rand_assign_def \<phi>_discrete_SHP P_discrete_def
            split: option.split intro!: ext)
 
-lemma \<phi>_test: "\<phi> (dest_SHP (SHP_test H)) = P_test H"
-  by (auto simp: SHP_test_def P_test_def \<phi>_discrete_SHP P_discrete_def
+lemma \<phi>_test: "\<phi> (dest_SHP_time (SHP_test_time H)) = P_test H"
+  by (auto simp: SHP_test_time_def P_test_def \<phi>_discrete_SHP P_discrete_def
            split: option.split intro!: ext)
 
 lemma \<phi>_seq:
-  "\<phi> (dest_SHP (SHP_seq \<alpha> \<beta>)) = P_seq (\<phi> (dest_SHP \<alpha>)) (\<phi> (dest_SHP \<beta>))"
-  by (auto simp: \<phi>_def P_seq_def SHP_seq.rep_eq case_prod_beta
+  "\<phi> (dest_SHP_time (SHP_seq_time \<alpha> \<beta>)) = P_seq (\<phi> (dest_SHP_time \<alpha>)) (\<phi> (dest_SHP_time \<beta>))"
+  by (auto simp: \<phi>_def P_seq_def SHP_seq_time.rep_eq case_prod_beta
            split: option.split intro!: ext)
 
 lemma \<phi>_cond:
-  "\<phi> (dest_SHP (SHP_cond b \<alpha> \<beta>)) = P_cond b (\<phi> (dest_SHP \<alpha>)) (\<phi> (dest_SHP \<beta>))"
-  by (auto simp: \<phi>_def P_cond_def SHP_cond.rep_eq split: option.split intro!: ext)
+  "\<phi> (dest_SHP_time (SHP_cond_time b \<alpha> \<beta>)) = P_cond b (\<phi> (dest_SHP_time \<alpha>)) (\<phi> (dest_SHP_time \<beta>))"
+  by (auto simp: \<phi>_def P_cond_def SHP_cond_time.rep_eq split: option.split intro!: ext)
 
 lemma \<phi>_pow:
-  "\<phi> (dest_SHP (SHP_pow n \<alpha>)) = P_pow n (\<phi> (dest_SHP \<alpha>))"
+  "\<phi> (dest_SHP_time (SHP_pow_time n \<alpha>)) = P_pow n (\<phi> (dest_SHP_time \<alpha>))"
   by (induction n) (simp_all add: \<phi>_test \<phi>_seq)
 
 lemma \<phi>_star:
-  "\<phi> (dest_SHP (SHP_star \<alpha>)) = P_star (\<phi> (dest_SHP \<alpha>))"
-  unfolding P_star_def P_last_def \<phi>_pow[symmetric] SHP_star_rep loop_last_def
+  "\<phi> (dest_SHP_time (SHP_star_time \<alpha>)) = P_star (\<phi> (dest_SHP_time \<alpha>))"
+  unfolding P_star_def P_last_def \<phi>_pow[symmetric] SHP_star_rep loop_last_time_def
   apply (rule ext)
   apply (auto simp: \<phi>_def fun_eq_iff SHP_time.rep_eq SHP_process.rep_eq split: option.splits)
   done
@@ -194,14 +194,14 @@ lemma \<xi>_iverson: "\<xi> (app_sdl (iverson H)) = P_iverson H"
 
 text \<open> The diamond corresponds. \<close>
 
-lemma \<xi>_fdia:
-  "\<xi> (app_sdl (SdL_fdia \<alpha> f)) = P_fdia (\<phi> (dest_SHP \<alpha>)) (\<xi> (app_sdl f))"
+lemma \<xi>_fdia_time:
+  "\<xi> (app_sdl (SdL_fdia_time \<alpha> f)) = P_fdia (\<phi> (dest_SHP_time \<alpha>)) (\<xi> (app_sdl f))"
 proof (intro ext)
   fix Z \<omega>
-  show "\<xi> (app_sdl (SdL_fdia \<alpha> f)) Z \<omega> = P_fdia (\<phi> (dest_SHP \<alpha>)) (\<xi> (app_sdl f)) Z \<omega>"
+  show "\<xi> (app_sdl (SdL_fdia_time \<alpha> f)) Z \<omega> = P_fdia (\<phi> (dest_SHP_time \<alpha>)) (\<xi> (app_sdl f)) Z \<omega>"
   proof (cases "Z \<omega>")
     case None
-    then have "{\<xi> (app_sdl f) (fst (\<phi> (dest_SHP \<alpha>) Z) t) \<omega> |t. 0 \<le> t \<and> ereal t \<le> snd (\<phi> (dest_SHP \<alpha>) Z) \<omega>}
+    then have "{\<xi> (app_sdl f) (fst (\<phi> (dest_SHP_time \<alpha>) Z) t) \<omega> |t. 0 \<le> t \<and> ereal t \<le> snd (\<phi> (dest_SHP_time \<alpha>) Z) \<omega>}
                = {0}"
       by (auto simp: \<phi>_def \<xi>_def)
     with None show ?thesis
@@ -209,7 +209,7 @@ proof (intro ext)
   next
     case (Some k)
     then show ?thesis
-      by (simp add: \<xi>_def P_fdia_def \<phi>_def SdL_fdia.rep_eq)
+      by (simp add: \<xi>_def P_fdia_def \<phi>_def SdL_fdia_time.rep_eq)
   qed
 qed
 

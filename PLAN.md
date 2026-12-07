@@ -931,7 +931,11 @@ segment, right-continuity on `[0, tr_dur j)` (value ⊥ where undefined). The di
     embedding and will move to `loop_last_time` and `SHP_starts_time`.
     Isabelle2025-2 IC2 passed `SHP_Fresh_Star` and `SdL_Dense_Platzer`, with no
     diagnostics or admitted proofs in either theory.
-  - [ ] Vacate the time names, keeping the superdense API unchanged for this step.
+  - [x] Vacate the time names without changing the superdense API: `SHP_Time`,
+    `SdL_Formula`, `SdL_Time` and the `*_Time*` consumers; `shp_time`, `SDE_time`,
+    `SDE_fresh_time`, and explicit time notation. Isabelle2025-2 IC2 passed
+    37 of 38 ROOT theories, with no admitted proofs in the checked theories;
+    `SHP_Fresh_Model` was deferred to integration (baseline command timeout).
   - [ ] Split and promote the superdense theories and verify the full session.
 - [x] 7.6b (2026-12-06, `SdL_Dense_box.thy`, outside ROOT, IC2 `ok`, sorry-free) Boxes by duality (decided 2026-12-06, user): `dfbox α f = −⟨α⟩(−f)` (inf over
   visited states; exact because every trace contains the initial state) and the

@@ -80,9 +80,9 @@ lemma sup_interval_measurable:
     and rc: "\<And>x t. 0 \<le> t \<Longrightarrow> ereal t < \<tau> x \<Longrightarrow> continuous (at_right t) (\<lambda>s. v s x)"
   shows "(\<lambda>x. \<Squnion>{v t x | t. 0 \<le> t \<and> ereal t \<le> \<tau> x}) \<in> borel_measurable N"
 proof -
-  define \<alpha> :: "('b, ereal) shp" where "\<alpha> = mk_SHP (\<lambda>_ x. (\<lambda>t. Some (v t x), \<tau> x))"
-  have rep: "dest_SHP \<alpha> = (\<lambda>_ x. (\<lambda>t. Some (v t x), \<tau> x))"
-    unfolding \<alpha>_def using \<tau>0 by (intro mk_SHP_inverse) (auto simp: wb_SHP_def)
+  define \<alpha> :: "('b, ereal) shp_time" where "\<alpha> = mk_SHP_time (\<lambda>_ x. (\<lambda>t. Some (v t x), \<tau> x))"
+  have rep: "dest_SHP_time \<alpha> = (\<lambda>_ x. (\<lambda>t. Some (v t x), \<tau> x))"
+    unfolding \<alpha>_def using \<tau>0 by (intro mk_SHP_time_inverse) (auto simp: wb_SHP_def)
   define f :: "('b, ereal) sdl" where "f = mk_sdl (\<lambda>e _. e)"
   have fapp: "app_sdl f e x = e" for e x
     unfolding f_def by (simp add: mk_sdl_inverse)
@@ -90,9 +90,9 @@ proof -
     by (simp add: SHP_time.rep_eq rep fun_eq_iff)
   have val: "fdia_val \<alpha> f k t x = v t x" for k t x
     by (simp add: fdia_val_def SHP_process.rep_eq rep fapp)
-  have "(\<lambda>x. SdL_fdia \<alpha> f 0 x) \<in> borel_measurable N"
+  have "(\<lambda>x. SdL_fdia_time \<alpha> f 0 x) \<in> borel_measurable N"
     by (rule fdia_measurable) (use \<tau> v v\<tau> rc in \<open>simp_all add: T val\<close>)
-  moreover have "SdL_fdia \<alpha> f 0 x = \<Squnion>{v t x | t. 0 \<le> t \<and> ereal t \<le> \<tau> x}" for x
+  moreover have "SdL_fdia_time \<alpha> f 0 x = \<Squnion>{v t x | t. 0 \<le> t \<and> ereal t \<le> \<tau> x}" for x
     by (simp add: fdia_eq_Sup_val val T)
   ultimately show ?thesis by simp
 qed
@@ -387,7 +387,7 @@ text \<open> The embedding of an old program inherits right-continuity if its tr
   not give that of the other where the trajectory is undefined. \<close>
 
 lemma dshp_rcont_dflow:
-  assumes R: "shp_rcont \<alpha> f"
+  assumes R: "shp_time_rcont \<alpha> f"
     and D: "\<And>k \<omega> s. 0 \<le> s \<Longrightarrow> ereal s < SHP_time \<alpha> k \<omega> \<Longrightarrow> SHP_process \<alpha> k s \<omega> \<noteq> None"
   shows "dshp_rcont (dflow \<alpha>) f"
   unfolding dshp_rcont_def
@@ -415,7 +415,7 @@ proof (intro allI impI)
         using y s(1) by (intro eqv[symmetric]) auto
     qed (rule u(1))
     have "((\<lambda>y. fdia_val \<alpha> f k y \<omega>) \<longlongrightarrow> fdia_val \<alpha> f k s \<omega>) (at_right s)"
-      using R s(1) sT unfolding shp_rcont_def continuous_within by blast
+      using R s(1) sT unfolding shp_time_rcont_def continuous_within by blast
     then have "(dval (dflow \<alpha>) f k \<omega> j \<longlongrightarrow> dval (dflow \<alpha>) f k \<omega> j s) (at_right s)"
       using eqv[OF s(1) sT] by (simp add: tendsto_cong[OF ev])
     then show ?thesis unfolding continuous_within .
@@ -834,17 +834,17 @@ lemma dflow_fields:
 
 text \<open> The embedding of an old program is measurable if the old program is and the event that
   it starts in its initial state is measurable (it is everything for an SDE,
-  @{const SHP_starts}). \<close>
+  @{const SHP_starts_time}). \<close>
 
 lemma dshp_measurable_dflow_gen:
-  assumes A: "shp_measurable \<alpha>"
+  assumes A: "shp_time_measurable \<alpha>"
     and st: "{x \<in> space (S \<Otimes>\<^sub>M M). SHP_process \<alpha> (fst x) 0 (snd x) = Some (fst x)} \<in> sets (S \<Otimes>\<^sub>M M)"
   shows "dshp_measurable (dflow \<alpha>)"
 proof (rule dshp_measurableI)
   have T [measurable]: "(\<lambda>x. SHP_time \<alpha> (fst x) (snd x)) \<in> borel_measurable (S \<Otimes>\<^sub>M M)"
-    using A unfolding shp_measurable_def by (simp add: split_beta')
+    using A unfolding shp_time_measurable_def by (simp add: split_beta')
   have P: "(\<lambda>x. SHP_process \<alpha> (fst (snd x)) (fst x) (snd (snd x))) \<in> (borel :: real measure) \<Otimes>\<^sub>M (S \<Otimes>\<^sub>M M) \<rightarrow>\<^sub>M option_measure S"
-    using A unfolding shp_measurable_def by (simp add: split_beta')
+    using A unfolding shp_time_measurable_def by (simp add: split_beta')
   have C [measurable]: "Measurable.pred (S \<Otimes>\<^sub>M M) (\<lambda>x. SHP_process \<alpha> (fst x) 0 (snd x) = Some (fst x))"
     using st by (simp add: pred_def)
   have C2: "Measurable.pred ((borel :: real measure) \<Otimes>\<^sub>M (S \<Otimes>\<^sub>M M)) (\<lambda>x. SHP_process \<alpha> (fst (snd x)) 0 (snd (snd x)) = Some (fst (snd x)))"
@@ -864,8 +864,8 @@ proof (rule dshp_measurableI)
     unfolding dflow_fields by (intro measurable_If PT) measurable
 qed
 
-lemma dshp_measurable_dflow: "SHP_starts \<alpha> \<Longrightarrow> shp_measurable \<alpha> \<Longrightarrow> dshp_measurable (dflow \<alpha>)"
-  by (rule dshp_measurable_dflow_gen) (simp_all add: SHP_starts_def)
+lemma dshp_measurable_dflow: "SHP_starts_time \<alpha> \<Longrightarrow> shp_time_measurable \<alpha> \<Longrightarrow> dshp_measurable (dflow \<alpha>)"
+  by (rule dshp_measurable_dflow_gen) (simp_all add: SHP_starts_time_def)
 
 end
 

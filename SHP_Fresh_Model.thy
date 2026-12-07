@@ -1,5 +1,5 @@
 theory SHP_Fresh_Model
-  imports SHP_Fresh "Ito_Integral.Wiener_Shift_Markov"
+  imports SHP_Fresh_Time "Ito_Integral.Wiener_Shift_Markov"
 begin
 
 section \<open>The canonical model of fresh randomness\<close>
