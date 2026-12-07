@@ -350,8 +350,9 @@ Per the user (2026-12-03), every item here is part of the target, not optional.
     (`Ito_S2_Vector`, `Ito_Picard_Vector`). MD.6a (vector `ito_lsde_*` existence and
     uniqueness, `Ito_Local_Lipschitz_SDE_Vector`) is done. MD.6b part 1 is done
     (`ito_lsde_props_md`, locale `ito_lsde_process_md`, vector Dynkin and
-    `ville_lsde_event_md`/`ville_lsde_md` in `Ito_Dynkin_Vector`). Next: MD.6b
-    part 2 (vector parametric and regularised flows), partly drafted but UNCHECKED and uncommitted in the Ito_Integral working tree: see "Session hand-over (2026-12-07)" under MD.6b in the appendix.
+    `ville_lsde_event_md`/`ville_lsde_md` in `Ito_Dynkin_Vector`). MD.6b part 2 (vector parametric and regularised flows) now passes Isabelle2025-2
+    source checks, including the natural-filtration and freezing APIs. See the MD.6b
+    checkpoint below for integration status. Next SdL work: MS.1/MS.2.
   - Both payoffs need only Milestone A: vector state with **one** driver. The
     original `SdL_example` SDE has one `W`, and the thermostat clock has no
     noise. So the 1-D fresh model (`SHP_Fresh_Model`) is unchanged for A.
@@ -1358,8 +1359,8 @@ Total: about 15–22k lines; the scalar library is 43k.
       `lsde_drift_prefix` moved from `brownian_picard` into `brownian_horizon`.
       `lsde_cut_bound` is over `real_normed_vector` and takes `0 ≤ K`.
     - `Ito_Param_Flow` has two one-line `dist_real_def` fixes.
-- [ ] MD.6b (A) Vector props, locale, Dynkin and Ville (done 2026-12-07);
-  parametric and regularised flows over `'v` (open, hand-over below).
+- [x] MD.6b (A) Vector props, locale, Dynkin and Ville; parametric and regularised
+  flows over `'v` for one Brownian driver. Integrated 2026-12-07.
   - Done, with no sorry, all checked on the `ito_md` server (Isabelle2025-2):
     - `Ito_Dynkin` (generalised in place): new locale `ito_lsde_paths W F G ξ Y ζ`
       over `'v::euclidean_space`. It has the pathwise assumptions of
@@ -1417,7 +1418,7 @@ Total: about 15–22k lines; the scalar library is 43k.
         - `ville_lsde_event_md` and `ville_lsde_md`. These have the same
           conclusions as the scalar `ville_lsde_event`/`ville_lsde` (four and five
           conclusions respectively), with `ito_c2_on_md` and `ito_generator_md` premises.
-  - Remaining (hand-over), in order:
+  - Original construction plan (items 1–2 now implemented):
     1. `Ito_Param_Flow_Vector`: the vector parametric flow consumed by SdL
        (`ito_lsde_param_coeffs`, `ito_lsde_param_flow`, `_exists_natural`, `_total`,
        `_good_AE`, `ito_lsde_param_exhaust_measurable`) for `x ∈ G p ⊆ 'v`.
@@ -1445,7 +1446,15 @@ Total: about 15–22k lines; the scalar library is 43k.
        `ito_lsde_process_md.ville_lsde_event_md` (already available) once the
        state is vector.
   - `ito_lsde_flow` (continuous in `x`) for d ≥ 2 stays MD.9.
-  - **Session hand-over (2026-12-07): UNCOMMITTED, UNCHECKED work in the
+  - **Current MD.6b checkpoint:** `ito_lsde_param_flow_md_exists_natural` selects one total
+    pair with joint natural progressivity/stopping and ambient per-start solution properties.
+    `ito_lsde_param_flow_md_good_AE` identifies its regularisation before the lifetime
+    per fixed start. `Ito_Natural_Freeze` supplies an independent outcome algebra for MS.2;
+    it does not itself prove random-start Ville (SOUNDNESS #36). Isabelle2025-2 IC2 passed
+    the full vector theory (`ok 9916ms`). The three new theories are registered;
+    the Isabelle2026 builds of `Ito_Integral` and `SdL` both passed. The two scalar
+    consumers of `left_limit_rat_iff` use `dist_real_def`; their statements are unchanged.
+  - **Historical hand-over (superseded): UNCOMMITTED, UNCHECKED work in the
     Ito_Integral working tree.** An agent working on items 1–2 was stopped
     mid-edit (last action: "generalise `ito_lsde_param_coeffs` and the exhaust
     measurability lemma in place"). Ito_Integral HEAD `df6e1f3` is the last

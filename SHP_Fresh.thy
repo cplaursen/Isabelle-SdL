@@ -1819,7 +1819,7 @@ proof -
       unfolding YwT by (rule tendsto_cong[OF ev])
     have ZT: "Z (max 0 (min T t)) \<omega> = Y T \<omega>" using YwT by (simp add: Yw_def)
     then show ?thesis
-      using lr cong by (simp add: LL_def st_t Zt YwT ZT T_def[symmetric] Yw_def)
+      using lr cong by (simp add: LL_def st_t Zt YwT ZT T_def[symmetric] Yw_def dist_real_def)
   qed
   text \<open> Measurability at time t. \<close>
   have adZ: "adapted ?F Z borel"

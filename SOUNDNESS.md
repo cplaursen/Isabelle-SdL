@@ -528,3 +528,25 @@ semantics stays as the layer that `dflow` lifts (and as the projection `dproj`).
 - Box forms by duality: `dfbox_foplus_prob`, `dfend_box_foplus_prob`; pathwise
   `dfbox_foplus`, `dfend_box_foplus`; continuations `dfoplus_seq`, `dfdia_foplus_seq_prob`,
   `dfend_foplus_seq_prob`.
+
+### 35. The vector cut-off bound depends on the coefficient’s codomain (MD.6b)
+The draft bound for the drift cut-off used `DIM('z) * L`, where `'z` need not
+be the drift codomain. For example, take `U = (-1,1)` in ℝ, `b = (0,0)` and
+`σ = id`. The common constant computed on the dense set is 1. At `x > 1`
+each McShane-extended drift coordinate is `x - 1`, so the vector cut-off
+has slope of norm √2 there. An unrelated one-dimensional `'z` gives the
+false bound 1. `ito_lsde_param_cut_md` now uses the dimensions of the drift
+and diffusion codomains respectively; it does not claim these bounds are sharp.
+
+### 36. Per-start almost-sure agreement is not random-start substitution (MD.6b / MS.2)
+`∀x. AE w. A x w` does not imply `AE w. A (ξ w) w`, even for a jointly
+measurable `A`. On the unit interval with uniform measure, take `A x w` to
+mean `x ≠ w` and `ξ w = w`. Every deterministic section has full measure,
+but the substituted event is empty.
+
+`ito_lsde_param_flow_md_good_AE` therefore keeps the start fixed *outside*
+`AE`. For random-initial Ville, `ito_lsde_param_flow_md_exists_natural`
+provides natural joint measurability for the **same** total pair used in the
+ambient solution theorem. `ito_natural_future_indep_initial` gives the
+independent outcome algebra. MS.2 must freeze a jointly measurable crossing
+event against this algebra; the flow theorem alone proves no random-start bound.

@@ -814,7 +814,7 @@ proof -
     then have c: "continuous_on {0..<z} (\<lambda>t. ?Y t \<omega>)" using cont[of \<omega>] by simp
     have "(\<lambda>t. Ym t \<omega>) t = ?Y t \<omega>" if "0 \<le> t" for t using that by (simp add: Ym_def)
     from left_limit_rat_iff[OF zp c this]
-    show ?thesis using True z unfolding C_def by simp
+    show ?thesis using True z unfolding C_def by (simp add: dist_real_def)
   qed (auto simp: C_def)
   have eq: "{p \<in> space ((borel :: real measure) \<Otimes>\<^sub>M M).
       sde_reach ?Y ?\<zeta> (fst p) (snd p)} =
