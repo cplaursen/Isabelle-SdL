@@ -348,8 +348,10 @@ Per the user (2026-12-03), every item here is part of the target, not optional.
     `Ito_Vector_Integral`, `Ito_Multi_Formula`, `Ito_Multi_Formula_Local`: local
     formula, `ito_generator_md`, Brownian `md_dynkin_formula_local`). MD.5 is done
     (`Ito_S2_Vector`, `Ito_Picard_Vector`). MD.6a (vector `ito_lsde_*` existence and
-    uniqueness, `Ito_Local_Lipschitz_SDE_Vector`) is done. Next: MD.6b (vector
-    parametric and regularised flows).
+    uniqueness, `Ito_Local_Lipschitz_SDE_Vector`) is done. MD.6b part 1 is done
+    (`ito_lsde_props_md`, locale `ito_lsde_process_md`, vector Dynkin and
+    `ville_lsde_event_md`/`ville_lsde_md` in `Ito_Dynkin_Vector`). Next: MD.6b
+    part 2 (vector parametric and regularised flows; see the appendix hand-over).
   - Both payoffs need only Milestone A: vector state with **one** driver. The
     original `SdL_example` SDE has one `W`, and the thermostat clock has no
     noise. So the 1-D fresh model (`SHP_Fresh_Model`) is unchanged for A.
@@ -1238,7 +1240,7 @@ Total: about 15–22k lines; the scalar library is 43k.
     Obtains predictable `Q = Df(Y)(H)` and its local integral `I` with AE for
     all `t ≥ 0`: `f (Y t) - f (Y 0) - ∫_{(0,t]} ito_generator_md b (λ_::unit. σ)
     Df D2f (Y s) ds = I t`.
-  - Not done here (next, with MD.5/MD.6): Dynkin super/martingale and
+  - (Done in MD.6b: `Ito_Dynkin_Vector`.) Previously not done here: Dynkin super/martingale and
     `ville_lsde` for vector SDEs (need `ito_lsde_*` over `'v`, i.e. MD.6, and a
     C² cut-off in `'v`, e.g. `ito_c2_step ∘ norm²`); the martingale property of
     `I` up to exit times is the scalar `Ito_Dynkin` argument applied to `Q`.
@@ -1356,26 +1358,93 @@ Total: about 15–22k lines; the scalar library is 43k.
       `lsde_drift_prefix` moved from `brownian_picard` into `brownian_horizon`.
       `lsde_cut_bound` is over `real_normed_vector` and takes `0 ≤ K`.
     - `Ito_Param_Flow` has two one-line `dist_real_def` fixes.
-- [ ] MD.6b (A) Hand-over: parametric and regularised flows over `'v`.
-  - Remaining work, in order:
-    1. `ito_lsde_props_md` and the `ito_lsde_process_md` locale (vector analogues of
-       `ito_lsde_props`, `ito_lsde_props_process` and `ito_lsde_process`). Derive
-       them from `ito_lsde_exists_md` and `ito_lsde_unique_md` exactly as in the
-       scalar file.
-    2. `Ito_Param_Flow_Vector`: `ito_lsde_param_coeffs`, `ito_lsde_param_flow`,
-       `_exists_natural`, `_total`, `_good_AE` and `ito_lsde_param_exhaust_measurable`
-       for initial value `x ∈ G ⊆ 'v`. Swap `ito_lsde_param_cut` (scalar McShane in
-       `(x,y)`) for the coordinatewise extension `ito_lsde_extend_md`. Replace the
-       scalar Picard/S² parameter estimates (`Ito_Param_Integral`, `Ito_Param_Limit`)
-       by `Ito_S2_Vector`/`Ito_Picard_Vector` ones: `ito_S2v_*`, and
-       `brownian_md_energy_estimate` for the Lipschitz-in-parameter bound.
-    3. `Ito_Param_Flow_Regular(_Hitting)` over `'v`: `pflow_good`/`reg`/`left`/
-       `has_left`, `pflow_*_measurable`, `pflow_good_zero`/`continuous`/
-       `in_domain`, `pflow_left_eq`. These are pathwise and should mostly
-       generalise by type, with `abs` → `norm`.
-    4. `ville_lsde_event` for the vector solution, using the vector Dynkin (MD.4).
-  - `ito_lsde_flow` (continuous in `x`) for d ≥ 2 stays MD.9. SdL vector should go
-    through the parametric flow.
+- [ ] MD.6b (A) Vector props, locale, Dynkin and Ville (done 2026-12-07);
+  parametric and regularised flows over `'v` (open, hand-over below).
+  - Done, with no sorry, all checked on the `ito_md` server (Isabelle2025-2):
+    - `Ito_Dynkin` (generalised in place): new locale `ito_lsde_paths W F G ξ Y ζ`
+      over `'v::euclidean_space`. It has the pathwise assumptions of
+      `ito_lsde_process` without `coeffs`/`solution`, and
+      `ito_lsde_process ⊆ paths?: ito_lsde_paths`. `ito_dynkin_process` is now
+      over `'v`. The stopping, adaptedness and sign lemmas (`dynkin_bounds`,
+      `dynkin_adapted`, `Y_in_closure_upto`, `closure_f_sign`,
+      `generator_integral_decr`, `stop_less_zeta`, `ville_lsde_space_weight`) live
+      in `ito_lsde_paths`. Generic results take the martingale property as a
+      premise (`mart: ⋀U. U ∈ ito_lsde_inner G ⟹ martingale M Fa 0
+      (ito_dynkin_process Y (ito_exit_time Y U) f Lf)`) plus `continuous_on G Lf`:
+      `dynkin_supermartingale_gen`, `ville_lsde_event_gen`, `ville_lsde_gen`,
+      `ville_lsde_strict(_event)_gen`.
+      The scalar `dynkin_supermartingale`, `ville_lsde_event` and `ville_lsde` have
+      unchanged statements (SdL's `lp.ville_lsde(3,4)` and `lp.ville_lsde_event`
+      are unaffected). New scalar helpers are `generator_continuous_on` and
+      `dynkin_martingale_inner`. The scalar `ville_lsde_strict(_event)` were
+      removed: they were used only internally, and the `_gen` versions replace them.
+      `ito_continuous_set_integrable` is now over Banach spaces.
+    - `Ito_Local_Lipschitz_SDE_Vector`:
+      - `ito_lsde_solution_md_real` (`'v = real`, unit driver ⟷ `ito_lsde_solution`).
+      - In `relative_brownian_motion`: `definition ito_lsde_props_md G b σ ξ Y ζ`
+        (exactly the conjuncts of `ito_lsde_props`, with
+        `ito_lsde_solution_md M (ito_augment M F) (λ_::unit. X) G ξ b (λ_. σ) Y ζ`).
+      - `ito_lsde_props_md_real` (⟷ `ito_lsde_props` on `real`),
+        `ito_lsde_props_md_exist`, `ito_lsde_props_md_exist_deterministic` and
+        `ito_lsde_props_md_unique`.
+    - New `thys/Ito_Dynkin_Vector.thy` (ROOT, after `Ito_Local_Lipschitz_SDE_Vector`;
+      README line added):
+      - Vector C² calculus: `ito_c2_on_md_sum`, `_mult` (product rule with
+        `blinfun_scaleR_left`), `_compose_real` (scalar C² `q` after vector C² `h`),
+        `_dist_sq`, `ito_c2_on_step`.
+      - `ito_c2_bump_md`, `ito_c2_extension_md` (compactly supported C² extension
+        agreeing with `f` and its derivatives near a compact `K ⊆ V`) and
+        `ito_c2_extension_md_bounded`.
+      - `relative_brownian_motion.ito_formula_strong_solution_md`: for
+        `ito_strong_solution_md_on M F (λ_::unit. X) (λ_ t _. t) T ξ (λ_. b')
+        (λ_ _. σ') Z` with continuous `b' σ'` and `ito_c2_on_md UNIV g Dg D2g`,
+        `‖Dg x‖ ≤ B`, it obtains a continuous progressive martingale `S` with
+        `S 0 = 0` and, AE for all `t ∈ [0,T]`,
+        `g (Z t) - g ξ - ∫_{(0,t]} ito_generator_md b' (λ_::unit. σ') Dg D2g (Z s) ds = S t`.
+        This is the vector analogue of `ito_formula_strong_solution`, via
+        `md_ito_formula_finite` and `ito_integral_process_martingale`.
+      - `locale ito_lsde_process_md W F G b σ ξ Y ζ` (`G :: 'v set`, `b σ :: 'v ⇒ 'v`;
+        same assumptions as `ito_lsde_process`, with the md solution), and
+        `ito_lsde_process_md ⊆ paths?: ito_lsde_paths`.
+        Also `ito_lsde_props_md_process`, `ito_lsde_process_md_exists` and
+        `ito_lsde_process_md_real` (⟷ `ito_lsde_process` on `real`).
+      - In `ito_lsde_process_md`:
+        - `dynkin_martingale_md`: for `U` inner and `ito_c2_on_md V f Df D2f` with
+          `closure U ⊆ V`, the Dynkin process with generator
+          `ito_generator_md b (λ_::unit. σ) Df D2f` is an `Fa`-martingale.
+        - `dynkin_martingale_md_inner`, `generator_md_continuous_on`,
+          `dynkin_supermartingale_md`.
+        - `ville_lsde_event_md` and `ville_lsde_md`. These have the same
+          conclusions as the scalar `ville_lsde_event`/`ville_lsde` (four and five
+          conclusions respectively), with `ito_c2_on_md` and `ito_generator_md` premises.
+  - Remaining (hand-over), in order:
+    1. `Ito_Param_Flow_Vector`: the vector parametric flow consumed by SdL
+       (`ito_lsde_param_coeffs`, `ito_lsde_param_flow`, `_exists_natural`, `_total`,
+       `_good_AE`, `ito_lsde_param_exhaust_measurable`) for `x ∈ G p ⊆ 'v`.
+       Design note: the scalar `ito_lsde_param_flow` is stated via
+       `ito_lsde_flow`, i.e. continuity in `x`. Its construction certifies
+       space-time dyadic grids, which is Kolmogorov in `x` and needs L^p
+       estimates (MD.9) for d ≥ 2. The vector version should therefore be per-`(p, x)`.
+       - For each `p` and `x ∈ G p`, `Φ p x` and `ζ p x` satisfy
+         `ito_lsde_props_md` AE.
+       - `Φ` is jointly progressively measurable in `(p, x, s, w)`, and
+         `{ζ ≤ t}` is jointly measurable.
+       - There is no continuity in `x`.
+       Use time-only certification: the scalar `pflow_cert` is effectively
+       time-only via the `q - x + Φ p x r w` trick. The parametric Picard
+       iteration can reuse the scalar `ito_integral_param`/`param_limit_version`
+       per coordinate with the `brownian_md_energy_estimate` bound. SdL MS.1/MS.2
+       must then argue per initial value, using independence of the restart and
+       Fubini, rather than through flow continuity.
+    2. `Ito_Param_Flow_Regular(_Hitting)` over `'v`. The `pflow_*` notions are
+       pathwise; one route is the coordinate trick (apply the scalar `pflow_reg`
+       to each coordinate `Φ ∙ c`, with parameter `(p, x)`). `regular_hitting_time`
+       and `dyadic_certified` are real-valued and need generalising by type
+       (`abs` → `norm`).
+    3. For SdL: the scalar `ville_lsde_event` consumer becomes
+       `ito_lsde_process_md.ville_lsde_event_md` (already available) once the
+       state is vector.
+  - `ito_lsde_flow` (continuous in `x`) for d ≥ 2 stays MD.9.
   Then SdL Phase 6 MD-SdL (below) for Milestone A.
 - [ ] MD.7 (B) Distinct-driver cross bracket (`Ito_Multi_Covariation`): elementary
   integrands (`cross_martingale` + conditioning as in `Ito_Isometry`), L² extension,
