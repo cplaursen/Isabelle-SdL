@@ -31,9 +31,7 @@ definition \<phi> :: "('b \<Rightarrow> 'a \<Rightarrow> (real \<Rightarrow> 'b 
 "\<phi> \<alpha> Z \<equiv> let \<alpha>_val = (\<lambda>\<omega>. case Z \<omega> of Some k \<Rightarrow> \<alpha> k \<omega> | None \<Rightarrow> (\<lambda>_. None, 0))
                 in (\<lambda>t \<omega>. fst (\<alpha>_val \<omega>) t, \<lambda>\<omega>. snd (\<alpha>_val \<omega>))"
 
-text_raw\<open>\DefineSnippet{wb_SHP_bij}{\<close>
 lemma wb_SHP_bij: "bij_betw \<phi> (Collect wb_SHP) (Collect wb_SHP_Platzer)"
-text_raw \<open>}%EndSnippet\<close>
 proof (rule bij_betwI)
   show "\<psi> \<in> Collect wb_SHP_Platzer \<rightarrow> Collect wb_SHP"
     unfolding wb_SHP_Platzer_def wb_SHP_def \<psi>_def by auto
@@ -145,9 +143,7 @@ definition wb_SdL :: "(('a \<rightharpoonup> 's) \<Rightarrow> 'a \<Rightarrow> 
 definition \<xi> :: "('s \<Rightarrow> 'a \<Rightarrow> ereal) \<Rightarrow> ('a \<rightharpoonup> 's) \<Rightarrow> 'a \<Rightarrow> ereal" where
 "\<xi> f Z \<omega> = (case Z \<omega> of None \<Rightarrow> 0 | Some x \<Rightarrow> f x \<omega>)"
 
-text_raw \<open>\DefineSnippet{wb_SdL_bij}{\<close>
 lemma wb_SdL_bij: "bij_betw \<xi> UNIV (Collect wb_SdL)"
-text_raw \<open>}%EndSnippet\<close>
   apply (rule bij_betwI[where g=\<zeta>])
   unfolding \<xi>_def wb_SdL_def \<zeta>_def apply simp_all
   apply (auto split: option.split intro!: ext)

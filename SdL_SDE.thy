@@ -132,7 +132,6 @@ text \<open> @{term "SDE x b \<sigma> H"} evolves the coordinate @{term x} by
   @{text SdL_SDE_sem}, where @{locale sdl_brownian} is shown to be a sublocale of
   @{text sdl_sde}. \<close>
 
-text_raw \<open>\DefineSnippet{SdL_axioms}{\<close>
 locale sdl_sde = sdl_brownian W F S
   for W :: "(real, 'a, real) stochastic_process" and F :: "real \<Rightarrow> 'a measure"
     and S :: "'s measure" +
@@ -146,6 +145,5 @@ locale sdl_sde = sdl_brownian W F S
                \<And>v. v \<in> closure {v. H (put\<^bsub>x\<^esub> k v)} \<Longrightarrow> app_sdl f (put\<^bsub>x\<^esub> k v) \<omega> \<le> l;
                H k; 0 \<le> l\<rbrakk>
        \<Longrightarrow> (\<langle>SDE x b \<sigma> H\<rangle> f) k \<omega> \<le> l"
-text_raw \<open>}%EndSnippet\<close>
 
 end

@@ -2,17 +2,14 @@ theory SdL
   imports SHP
 begin
 
-text_raw \<open>\DefineSnippet{sdl_typedef}{\<close>
 typedef ('a, 's) sdl = "UNIV :: ('s \<Rightarrow> 'a \<Rightarrow> ereal) set"
   morphisms app_sdl mk_sdl
   by simp
-text_raw \<open>}%EndSnippet\<close>
 
 setup_lifting type_definition_sdl
 
 declare [[coercion app_sdl]]
 
-text_raw \<open>\DefineSnippet{order_sdl}{\<close>
 instantiation sdl :: (type, type) order begin
 
 lift_definition less_eq_sdl ::
@@ -22,7 +19,6 @@ lift_definition less_eq_sdl ::
 lift_definition less_sdl ::
   "('a, 'b) sdl \<Rightarrow> ('a, 'b) sdl \<Rightarrow> bool" is
   "\<lambda>f g. f \<le> g \<and> (\<exists>Z \<omega>. f Z \<omega> < g Z \<omega>)" .
-text_raw \<open>}%EndSnippet\<close>
 
 instance proof
   fix x :: "('a, 'b) sdl"
@@ -44,7 +40,6 @@ lemma SdL_leqI:
   shows "(\<And>Z \<omega>. f Z \<omega> \<le> g Z \<omega>) \<Longrightarrow> f \<le> g"
   by (transfer, simp add: le_fun_def)
 
-text_raw \<open>\DefineSnippet{lattice_sdl}{\<close>
 instantiation sdl :: (type, type) lattice begin
 
 lift_definition inf_sdl :: "('a, 'b) sdl \<Rightarrow> ('a, 'b) sdl \<Rightarrow> ('a, 'b) sdl" is
@@ -52,13 +47,11 @@ lift_definition inf_sdl :: "('a, 'b) sdl \<Rightarrow> ('a, 'b) sdl \<Rightarrow
 
 lift_definition sup_sdl :: "('a, 'b) sdl \<Rightarrow> ('a, 'b) sdl \<Rightarrow> ('a, 'b) sdl" is
   "\<lambda>f g Z \<omega>. max (f Z \<omega>) (g Z \<omega>)" .
-text_raw \<open>}%EndSnippet\<close>
 
 instance
   by (intro_classes; transfer; simp add: inf_sdl.rep_eq sup_sdl.rep_eq le_fun_def)
 end
 
-text_raw \<open>\DefineSnippet{real_vector_sdl}{\<close>
 instantiation sdl :: (type, type) "{zero, one, plus, minus, uminus, times, scaleR}" begin
 
 lift_definition uminus_sdl :: "('a, 'b) sdl \<Rightarrow> ('a, 'b) sdl" is "\<lambda>f Z \<omega>. - f Z \<omega>" .
@@ -78,7 +71,6 @@ lift_definition times_sdl :: "('a, 'b) sdl \<Rightarrow> ('a, 'b) sdl \<Rightarr
 
 lift_definition scaleR_sdl :: "real \<Rightarrow> ('a, 'b) sdl \<Rightarrow> ('a, 'b) sdl" is
   "\<lambda>r f Z \<omega>. ereal r * f Z \<omega>" .
-text_raw \<open>}%EndSnippet\<close>
 
 instance ..
 end
@@ -90,15 +82,11 @@ text \<open> Formulas are @{typ ereal}-valued so that suprema always exist and d
 lift_definition SdL_fun :: "('s \<Rightarrow> real) \<Rightarrow> ('a, 's) sdl" is
   "\<lambda>P k _. ereal (P k)" .
 
-text_raw \<open>\DefineSnippet{iverson}{\<close>
 lift_definition iverson :: "('s \<Rightarrow> bool) \<Rightarrow> ('a, 's) sdl" is
   "\<lambda>H k \<omega>. if H k = True then 1 else 0" .
-text_raw \<open>}%EndSnippet\<close>
 
-text_raw \<open>\DefineSnippet{SdL_imp}{\<close>
 definition SdL_imp :: "('s \<Rightarrow> bool) \<Rightarrow> ('a, 's) sdl \<Rightarrow> ('a, 's) sdl" (infix "(\<longrightarrow>\<^sub>S)" 55) where
   "H \<longrightarrow>\<^sub>S f = iverson H * f"
-text_raw \<open>}%EndSnippet\<close>
 
 lemma SdL_imp_ge_0 [intro]: "0 \<le> f \<Longrightarrow> 0 \<le> SdL_imp H f"
   unfolding SdL_imp_def apply transfer
@@ -108,11 +96,9 @@ lemma SdL_imp_le_0 [intro]: "f \<le> 0 \<Longrightarrow> SdL_imp H f \<le> 0"
   unfolding SdL_imp_def apply transfer
   by (auto simp add: map_fun_def le_fun_def)
 
-text_raw \<open>\DefineSnippet{SdL_fdia}{\<close>
 lift_definition SdL_fdia :: "('a, 's) shp \<Rightarrow> ('a,'s) sdl \<Rightarrow> ('a, 's) sdl" is
   "\<lambda> \<alpha> f k \<omega>. (\<Squnion> {(case fst (\<alpha> k \<omega>) t of Some v \<Rightarrow> f v \<omega> | None \<Rightarrow> 0)
                  | t. 0 \<le> t \<and> ereal t \<le> snd (\<alpha> k \<omega>)})" .
-text_raw \<open>}%EndSnippet\<close>
 
 syntax "_fdia" :: "logic \<Rightarrow> logic \<Rightarrow> logic" ("\<langle>_\<rangle> _")
 translations "_fdia \<alpha> f" == "CONST SdL_fdia \<alpha> f"

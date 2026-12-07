@@ -2,19 +2,15 @@ theory SdL_example
   imports SdL_SDE_sem
 begin
 
-text_raw \<open>\DefineSnippet{SdL_example_dataspace}{\<close>
 dataspace SdL_example =
   variables
     x :: real
     y :: real
-text_raw \<open>}%EndSnippet\<close>
 
 context SdL_example
 begin
 
-text_raw \<open>\DefineSnippet{SdL_example_H}{\<close>
 abbreviation "H \<equiv> (x\<^sup>2 + y\<^sup>2 < 10)\<^sub>e"
-text_raw \<open>}%EndSnippet\<close>
 
 end
 
@@ -55,19 +51,13 @@ text \<open> Scalar version of the original two-dimensional SDE
   @{text "dx = -x/2 dt - y dW, dy = -y/2 dt + x dW"}: only @{term x} moves, by
   @{text "dx = -x/2 dt + x dW"}, so that the generator of @{text "x\<^sup>2 + y\<^sup>2"} is still 0. \<close>
 
-text_raw \<open>\DefineSnippet{SdL_example_sde}{\<close>
 abbreviation "example_SDE \<equiv> SDE x (- $x / 2)\<^sub>e ($x)\<^sub>e H"
-text_raw \<open>}%EndSnippet\<close>
 
-text_raw \<open>\DefineSnippet{SdL_example_SHP}{\<close>
 definition "SHP_example \<equiv> ((SHP_test (x\<^sup>2 + y\<^sup>2 \<le> 1/3)\<^sub>e
   ; SHP_assign [x \<leadsto> x/2])
   ; example_SDE)"
-text_raw \<open>}%EndSnippet\<close>
 
-text_raw \<open>\DefineSnippet{SdL_example_SdL}{\<close>
 definition "SdL_system \<equiv> \<langle>SHP_example\<rangle> (SdL_fun (x\<^sup>2 + y\<^sup>2)\<^sub>e)"
-text_raw \<open>}%EndSnippet\<close>
 
 lemma example_coeffs: "sde_coeffs x (- $x / 2)\<^sub>e ($x)\<^sub>e H"
   by (rule sde_coeffs_global[of 1]) simp_all
@@ -99,10 +89,8 @@ lemma example_det_end:
   "SHP_det_end (SHP_test (x\<^sup>2 + y\<^sup>2 \<le> 1/3)\<^sub>e ; SHP_assign [x \<leadsto> x/2]) Z ([x \<leadsto> x/2] Z)"
   by (rule SHP_det_end_seq[OF SHP_det_end_test SHP_det_end_assign])
 
-text_raw \<open>\DefineSnippet{SdL_example_proof}{\<close>
 lemma example:
   shows "\<P>(\<omega> in M. SdL_system Z \<omega> \<ge> 1) \<le> 1/3"
-text_raw \<open>}%EndSnippet\<close>
 proof -
   let ?f = "SdL_fun (x\<^sup>2 + y\<^sup>2)\<^sub>e"
   have "\<P>(\<omega> in M. ereal 1 \<le> SdL_fdia ((SHP_test (x\<^sup>2 + y\<^sup>2 \<le> 1/3)\<^sub>e
@@ -116,19 +104,13 @@ proof -
       by (rule example_det_end)
     show "0 < (1::real)"
       by simp
-    text_raw \<open>\DefineSnippet{SdL_example_subgoal_1}{\<close>
     show "0 \<le> ?f"
-    text_raw \<open>}%EndSnippet\<close>
       by (rule SdL_leqI) (simp add: SdL_fun.rep_eq zero_sdl.rep_eq)
     fix \<omega>
-    text_raw \<open>\DefineSnippet{SdL_example_subgoal_2}{\<close>
     show "(\<langle>SHP_test (x\<^sup>2 + y\<^sup>2 \<le> 1/3)\<^sub>e ; SHP_assign [x \<leadsto> x/2]\<rangle> ?f) Z \<omega>
           \<le> ereal (1 * (1/3))"
-    text_raw \<open>}%EndSnippet\<close>
       by (rule example_step)
-    text_raw \<open>\DefineSnippet{SdL_example_subgoal_3}{\<close>
     show "H \<longrightarrow>\<^sub>S L x (- $x / 2)\<^sub>e ($x)\<^sub>e ?f \<le> 0"
-    text_raw \<open>}%EndSnippet\<close>
       \<comment> \<open> Generator of x^2 + y^2: -x/2 * 2x + x^2 * 2 / 2 = 0, via L_SdL_fun_slice. \<close>
     proof (rule SdL_leqI)
       fix k \<omega>

@@ -527,7 +527,6 @@ text \<open> With admissible data, the trajectory is the run before its stop tim
   at the stop time; it is undefined afterwards. Otherwise the program stops immediately in
   @{term k}. \<close>
 
-text_raw \<open>\DefineSnippet{SDE_def}{\<close>
 definition SDE :: "(real \<Longrightarrow> 's) \<Rightarrow> ('s \<Rightarrow> real) \<Rightarrow> ('s \<Rightarrow> real) \<Rightarrow> ('s \<Rightarrow> bool) \<Rightarrow> ('a, 's) shp" where
 "SDE x b \<sigma> H = mk_SHP (\<lambda>k \<omega>.
    if sde_ok x b \<sigma> H k
@@ -535,7 +534,6 @@ definition SDE :: "(real \<Longrightarrow> 's) \<Rightarrow> ('s \<Rightarrow> r
               then Some (put\<^bsub>x\<^esub> k (sde_Y x b \<sigma> H k t \<omega>)) else None),
          enn2ereal (sde_T x b \<sigma> H k \<omega>))
    else ((\<lambda>t. if t = 0 then Some k else None), 0))"
-text_raw \<open>}%EndSnippet\<close>
 
 lemma SDE_rep: "dest_SHP (SDE x b \<sigma> H) = (\<lambda>k \<omega>.
    if sde_ok x b \<sigma> H k
@@ -1687,14 +1685,12 @@ subsection \<open> The differential rule \<close>
 text \<open> The differential rule (Platzer Thm 4), for an SDE run after a program with a
   deterministic end state. A random end state on one slice is @{text diff_random} below. \<close>
 
-text_raw \<open>\DefineSnippet{SdL_axioms_prob}{\<close>
 theorem diff:
   assumes "vwb_lens x" "sde_coeffs x b \<sigma> H" "sde_open x H" "sde_c2 x H \<phi>"
     and "0 < k" "\<And>\<omega>. (\<langle>\<alpha>\<rangle> (SdL_fun \<phi>)) Z \<omega> \<le> ereal (k * p)" "0 \<le> SdL_fun \<phi>"
     and "H \<longrightarrow>\<^sub>S L x b \<sigma> (SdL_fun \<phi>) \<le> 0"
     and "SHP_det_end \<alpha> Z Z'"
   shows "\<P>(\<omega> in M. ereal k \<le> (\<langle>\<alpha> ; SDE x b \<sigma> H\<rangle> (SdL_fun \<phi>)) Z \<omega>) \<le> p"
-text_raw \<open>}%EndSnippet\<close>
   \<comment> \<open>Sketch. 0 \<le> p (pos: 0 \<le> \<langle>\<alpha>\<rangle> f \<le> k p). If 1 \<le> p: prob_space.prob_le_1 (or measure 0 if
     not measurable). Otherwise k p < k, so by fdia_seq_ends the event is contained in
     E = {\<omega>. \<exists>Z''. SHP_ends_in \<alpha> Z \<omega> Z'' \<and> k \<le> \<langle>SDE\<rangle> f Z'' \<omega>} = {SHP_ends_in \<alpha> Z \<omega> Z' \<and>
