@@ -1012,6 +1012,17 @@ segment, right-continuity on `[0, tr_dur j)` (value ⊥ where undefined). The di
     their old content moved to the end modality `dfend`. Representation: dTL trace of
     segments (`'s trace`, `dshp`).
 
+15. Decided 2026-12-07 (user): switch the program signature (MS.2 design T12,
+    `notes/ms2_design.md` §4.1). The vector `SDE_md` becomes `SDE`, the old scalar
+    program becomes `SDE1` (and likewise `dSDE1`, `SDE_fresh1`, `dSDE_fresh1`), and the
+    examples and thermostats are ported. `dfsystem_upto_bound` keeps its statement.
+    Record the change in SOUNDNESS #39.
+16. Decided 2026-12-07 (user): the paper snippets (`\DefineSnippet`) are removed
+    entirely (commit c3477bd). No statement is constrained by a paper snippet.
+17. Decided 2026-12-07 (user): finish all remaining milestones in this order: T12,
+    MS.3, MS.4, 7.6, then Milestone B (Ito MD.7, MD.8, then MS.5), then MD.9.
+    Follow `../MECHANISATION_WORKFLOW.md`.
+
 ## Appendix: Multidimensional Itô calculus (Ito_Integral work)
 
 Design written 2026-12-06 for Isabelle-SdL Phase 6, "Multidimensional state"

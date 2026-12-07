@@ -3,6 +3,12 @@
 These extend `../AGENTS.md` (the Isabelle workflow). Also read `README.md`,
 `PLAN.md` and, when resuming, `RESUME.md`.
 
+`RESUME.md` holds only ephemeral session state (servers, in-flight work,
+the next action). Rewrite it in full at the end of each session; the user
+may delete it once the session has resumed. Anything that lasts beyond
+one session, such as decisions, status or conventions, goes in `PLAN.md`
+or this file.
+
 ## Soundness log
 
 `SOUNDNESS.md` is the record of every soundness problem in the original
