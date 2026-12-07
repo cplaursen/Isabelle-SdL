@@ -346,8 +346,9 @@ Per the user (2026-12-03), every item here is part of the target, not optional.
     calculus" (representation, generalisation table with sizes, steps MD.0–MD.9).
     MD.0/MD.0b, MD.3 and MD.4 done and in the Ito_Integral ROOT (`Ito_Multi_Brownian`,
     `Ito_Vector_Integral`, `Ito_Multi_Formula`, `Ito_Multi_Formula_Local`: local
-    formula, `ito_generator_md`, Brownian `md_dynkin_formula_local`). Next: MD.5
-    (vector S²/Picard).
+    formula, `ito_generator_md`, Brownian `md_dynkin_formula_local`). MD.5 is done
+    (`Ito_S2_Vector`, `Ito_Picard_Vector`). Next: MD.6 (locally Lipschitz vector
+    `ito_lsde_*`).
   - Both payoffs need only Milestone A: vector state with **one** driver. The
     original `SdL_example` SDE has one `W`, and the thermostat clock has no
     noise. So the 1-D fresh model (`SHP_Fresh_Model`) is unchanged for A.
@@ -1240,9 +1241,65 @@ Total: about 15–22k lines; the scalar library is 43k.
     `ville_lsde` for vector SDEs (need `ito_lsde_*` over `'v`, i.e. MD.6, and a
     C² cut-off in `'v`, e.g. `ito_c2_step ∘ norm²`); the martingale property of
     `I` up to exit times is the scalar `Ito_Dynkin` argument applied to `Q`.
-- [ ] MD.5 (A) Vector S²/Picard (generalise `Ito_S2` to `'v`, then
-  `brownian_picard` with vector coefficients) → `ito_strong_solution_md`;
-  pathwise uniqueness.
+- [x] MD.5 (A) Vector S²/Picard (2026-12-07; in the Ito_Integral ROOT after
+  `Ito_Multi_Formula_Local`). The work is in two new theories.
+  `thys/Ito_S2_Vector.thy` defines the coordinatewise S² space:
+  - `ito_S2v_space T = {Y. ∀c∈Basis. (λt w. Y t w ∙ c) ∈ ito_S2_space T}`.
+  - The moment is `ito_S2v_moment M u Y = Σ_c ito_S2_moment M u (Y∙c)`, and the sup
+    norm `ito_S2v_sup` is the sqrt of the sum of the squared coordinate sups.
+  - Completeness is `ito_S2v_summable_limit`, which uses the scalar
+    `ito_S2_complete` on each coordinate. Other results are `ito_S2v_limit_unique`
+    and `ito_S2v_moment_zero_iff`.
+  - The generic Volterra iteration lemmas are `ito_volterra_iterate` and
+    `ito_volterra_zero`. No quotient or Banach fixed point is used.
+
+  `thys/Ito_Picard_Vector.thy` holds the solution notion and the main results.
+  - The solution notion is multi-driver ready:
+    `ito_strong_solution_md_on M F X A T ξ b σ Y` with
+    `X A :: 'i::finite ⇒ real ⇒ 'a ⇒ real` and `σ :: 'i ⇒ real ⇒ 'v ⇒ 'v`. For
+    each driver `i` and basis vector `c`, it has a scalar `ito_sde_integral_witness`
+    for the coefficient `λs x. σ i s x ∙ c`, and the equation is AE on `[0,T]`:
+    `Y t = ξ + ∫_{(0,t]} b s (Y s) ds + Σ_c (Σ_i J i c t) *R c`.
+  - `ito_strong_solution_md` is the version for all `T ≥ 0`.
+  - The helper lemmas are `_on_single` (the unit form), `_on_restrict`, `_on_cong`,
+    `_iff_integer_horizons`, `_adapted` and `_continuous`.
+  - The locale `brownian_picard_md` (one Brownian driver, `ξ :: 'a ⇒ 'v`,
+    `b σ :: real ⇒ 'v ⇒ 'v`) assumes the following:
+    - `ξ` is `F 0`-measurable and `E‖ξ‖²` is integrable;
+    - `b` and `σ` are Borel in `t`;
+    - both are norm-Lipschitz with constant `L` on `[0,T]`;
+    - both satisfy linear growth with constant `K` on `[0,T]`.
+  - The locale proves the following:
+    - `brownian_strong_solution_md_on_S2_exists`: Picard iterates
+      `brownian_picard_md_iterate` converge, giving a solution in S²v.
+    - `brownian_strong_solution_md_on_imp_S2`: an a priori estimate by pathwise
+      Gronwall.
+    - `brownian_strong_solution_md_on_unique`: any two horizon solutions agree AE
+      on `[0,T]`.
+  - In `relative_brownian_motion` the global results are:
+    - `brownian_strong_solution_md_exists`, `brownian_strong_solution_md_unique`
+      (AE `∀t≥0`), and `brownian_strong_solution_md_exists_unique`. The last one
+      has direct hypotheses for all `t ≥ 0`, with the solution form
+      `ito_strong_solution_md M F (λ_::unit. X) (λ_ t _. t) ξ b (λ_. σ) Y`.
+    - `brownian_picard_md_on_nonnegative`.
+  - The bridge to `ito_vec_integral_rep` covers any finite driver family.
+    - `ito_strong_solution_md_vec_integral` requires
+      `(λ(t,x). if t∈{0..} then σ i t x else 0)` to be Borel. It gives a
+      predictable `H` with `ito_vec_integrable M F A H`, a `J` with
+      `ito_vec_integral_rep M F X A H J`, `H i t = σ i t (Y t)`, and
+      `Y t = ξ + ∫b + J t` (AE for all `t ≥ 0`).
+    - The Brownian corollary `brownian_strong_solution_md_vec_integral` assumes a
+      Lipschitz σ.
+    - The helpers in `ito_horizon` are `ito_sde_integral_witness_local_compare`,
+      `ito_sde_integral_witness_integrand_energy` and
+      `ito_sde_integral_witness_restrict`.
+  - In-place change in `Ito_Brownian_Picard`: `ito_coefficient_joint_borel` now
+    allows `c :: real ⇒ 'v::euclidean_space ⇒ 'w::euclidean_space`, so the
+    scalar uses are unchanged.
+  - Not done: a scalar-instance lemma (`'v = real`, unit driver) relating the new
+    notion to `ito_strong_solution`, and a multi-driver Picard locale. The
+    multi-driver case only needs the Volterra estimate summed over `i`, so it
+    belongs with MD.7.
 - [ ] MD.6 (A) Locally Lipschitz vector SDE (`ito_lsde_*` over `'v`;
   `ito_lsde_exists_deterministic`), then parametric flow with the initial value as
   parameter and the regularised flow (`pflow_*` over `'v`).
