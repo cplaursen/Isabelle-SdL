@@ -46,10 +46,10 @@ proof (intro allI conjI impI)
 qed
 
 text \<open> The domain @{term H} is open in the moving coordinate: every slice through a base
-  state is an open set of reals. The state space carries no topology; the trajectory
-  only moves along such a slice. \<close>
+  state is open in the topology of that coordinate. The state space itself needs no topology;
+  the trajectory only moves along such a slice. \<close>
 
-definition sde_open :: "(real \<Longrightarrow> 's) \<Rightarrow> ('s \<Rightarrow> bool) \<Rightarrow> bool" where
+definition sde_open :: "('v::topological_space \<Longrightarrow> 's) \<Rightarrow> ('s \<Rightarrow> bool) \<Rightarrow> bool" where
 "sde_open x H \<longleftrightarrow> (\<forall>k. open {v. H (put\<^bsub>x\<^esub> k v)})"
 
 subsection \<open> The generator \<close>

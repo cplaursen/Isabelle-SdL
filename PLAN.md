@@ -362,6 +362,15 @@ Per the user (2026-12-03), every item here is part of the target, not optional.
       (columns; `'i = unit` in A). `sde_coeffs` uses norms on slices, and
       the generator is `Df(b) + ½ Σ_i D2f(σ_i, σ_i)`. Scalar abbreviation `SDE1`,
       so existing examples change only by `SDE ↦ SDE1`.
+      Calculus checkpoint (Isabelle2025-2 IC2 `ok`): `sde_open` is generic;
+      `SdL_SDE_MD` provides `sde_coeffs_md`, `sde_c2_md`, `L_md`,
+      `L_md_SdL_fun_slice` and the real/unit bridges `sde_coeffs_md_real`,
+      `sde_c2_md_real`, `L_md_real` (generator agreement on the open domain only).
+      `Ito_Multi_Formula_Local` supplies the bounded-linear derivative selector
+      and the converse scalar C² bridge. Both Isabelle2026 sessions (`Ito_Integral`,
+      `SdL`) passed after registration.
+      The scalar program and locale are unchanged. The vector program signature,
+      `SDE1` and its dense/fresh adapters wait for the vector semantics.
     - [ ] MS.2 `SdL_SDE_sem`, `SdL_Dense_SDE`, `SdL_Dense_Fresh_SDE`: build on the
       vector `ito_lsde_*`, parametric and regularised flows (Ito MD.6). The proofs
       should go through by type generalisation; `diff`/Ville use the vector

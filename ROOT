@@ -14,6 +14,7 @@ session SdL = SdL_Base +
     SdL_prob
     SdL_measurable
     SdL_SDE
+    SdL_SDE_MD
     SdL_SDE_sem
     SdL_Platzer_Equiv
     SdL_example
