@@ -1665,9 +1665,13 @@ Total: about 15–22k lines; the scalar library is 43k.
     per-parameter continuity. `multi_param_progressive_component` shows that
     progressivity itself does not depend on the component. Isabelle2025-2
     IC2 `ok` (2.940 s, no errors or admissions); not yet release-built.
-  - [ ] Prove the parametric Picard input bounds and construct its fixed-parameter
-    locales. Use a common Lipschitz constant and a sum-of-squares growth bound
-    for the columns.
+  - [x] Picard input bounds and locale constructor (`Ito_Integral` `91e0e35`).
+    `brownian_multi_picard_md_lipschitz` shares the column growth argument with
+    the pre-existing `multi_lipschitz_solution` without changing its statement;
+    `multi_column_nn_integral_finite` supplies the parametric stochastic integral
+    energy premise. Isabelle2025-2 IC2 passed in 42.076 s for `Ito_Picard_Vector`,
+    `Ito_Local_Lipschitz_SDE_Vector` and `Ito_Param_Flow_Vector` together, with
+    no errors or admissions; not yet release-built.
   - [ ] Form the joint Picard step by summing the parametric integral witnesses
     and comparing them to the fixed-parameter representatives. Then prove the
     Lipschitz and locally Lipschitz kernels and combine with natural transfer.
