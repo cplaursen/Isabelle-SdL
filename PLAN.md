@@ -1578,10 +1578,13 @@ Total: about 15–22k lines; the scalar library is 43k.
     minimum. Logs `/tmp/md7a_release_2026_retry.log` and
     `/tmp/md7a_release_2026_retry_mem.log`; the record is the note-only
     `Ito_Integral` commit `7f5bba6` (`notes/md7a_design.md`). Fail-fixed-pass:
-    the 02:37 attempt died on the raw `×` lexer error, fixed by the escape rewrite
-    in `d8d8e59`; a later retry at roughly 9 GiB free drained the host to 549 MiB
-    (the prover hook has no `--maxheap`), so the gate stayed open; the 10:00
-    attempt above passed.
+    the one original real build (02:33–02:37) failed on the raw `×` lexer error
+    at line 925 and in the same run drained Windows free to a 549 MiB minimum (an
+    exported `--maxheap` is ignored, so memory cannot be capped that way); the
+    escape rewrite in `d8d8e59` fixed the syntax and passed Isabelle2025-2 IC2,
+    but the 02:43–02:51 window held only ~9.35 GiB free, below the ≥12 GiB gate
+    an uncapped release needs, so no retry was launched then; the first real
+    retry ran 09:56–10:00 and is the pass above.
     Scope: this closes the **MD.7a release gate** and covers the MD.7
     stopped/common-past stages, the shared bracket, the §2 local product, the
     finite-qvar preparation, and the MD.5 vector isometry and vector Doob bound.

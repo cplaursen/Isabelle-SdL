@@ -197,16 +197,20 @@ listed in `RESUME.md`.
 
 ## Release history for the source above (fail -> fixed -> pass)
 
-- Fail: the first Isabelle2026 attempt (2026-12-08T02:37) died in the lexer on a
-  raw UTF-8 multiplication sign in a type expression at `Ito_Multi_Covariation.thy:924`
-  (`/tmp/md7a_release_2026.log`).
-- Fix: the appended text was respelled with the project's escapes (`\<times>`,
-  `\<lambda>`, `\<^sup>`, ...) in `d8d8e59`; a decode-then-diff check showed the
-  rewrite was purely additive, and Isabelle2025-2 IC2 passed (`ok 101833ms`).
-- Fail: a later retry at roughly 9 GiB Windows-free drained the host to 549 MiB
-  (the prover hook is `--minheap 500 --enablegcsharing` with no `--maxheap`), so
-  the gate stayed open rather than risking the host.
-- Pass: the retry at 2026-12-08T10:00 on clean `fdc6ce0` finished in `0:04:19`
+- Fail 02:33-02:37: the one original real Isabelle2026 build failed in the
+  lexer on a raw UTF-8 multiplication sign at `Ito_Multi_Covariation.thy:924`
+  (`/tmp/md7a_release_2026.log`), and that same run drained Windows free to a
+  549 MiB minimum over 45 samples (typically ~610-650 MiB). An exported
+  `--maxheap` is silently ignored (the prover argv carries `--minheap 500
+  --enablegcsharing --gcthreads 2`), so the build cannot be capped that way.
+- Fix 02:38-02:43: the appended text was respelled with the project's escapes
+  (`\<times>`, `\<lambda>`, `\<^sup>`, ...) in `d8d8e59`; a decode-then-diff
+  check showed the rewrite was purely additive, and Isabelle2025-2 IC2 passed
+  (`ok 101833ms`).
+- Gate, no launch 02:43-02:51: Windows free was steady at ~9.35 GiB, below the
+  >=12 GiB window an uncapped release needs, so no retry was launched and no
+  release pass was claimed.
+- Pass 09:56-10:00: the first real retry, on clean `fdc6ce0`, finished in `0:04:19`
   (Ito_Integral `0:04:09`, factor 1.78), with no `FAILED`, no unfinished session,
   a fresh 77.6 MB Isabelle2026 heap and database for a session that had none, and
   empty `isabelle build_log -H Error`, `-H SORRY`, `-H Legacy`. Windows free was
