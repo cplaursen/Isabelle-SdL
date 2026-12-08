@@ -1672,9 +1672,18 @@ Total: about 15–22k lines; the scalar library is 43k.
     energy premise. Isabelle2025-2 IC2 passed in 42.076 s for `Ito_Picard_Vector`,
     `Ito_Local_Lipschitz_SDE_Vector` and `Ito_Param_Flow_Vector` together, with
     no errors or admissions; not yet release-built.
-  - [ ] Form the joint Picard step by summing the parametric integral witnesses
-    and comparing them to the fixed-parameter representatives. Then prove the
-    Lipschitz and locally Lipschitz kernels and combine with natural transfer.
+  - [x] Joint multi-driver Picard step (`Ito_Integral` `1cffff9`).
+    `ito_param_picard_step_multi_md` sums the parametric integrals and compares
+    them to actual fixed-parameter representatives, preserving joint
+    progressivity, per-parameter S² membership and pointwise initial values.
+    `ito_sde_integral_witness_prefix_ae_eq` handles each component's comparison
+    using compact-path integral uniqueness. Isabelle2025-2 IC2 `ok` (3.036 s,
+    no errors or admissions); not yet release-built.
+  - [ ] Prove the jointly progressive Lipschitz solution by iterating the
+    joint Picard step and taking a parametric limit. Use the multi-driver
+    Volterra estimate with the sum of squared column Lipschitz constants.
+  - [ ] Construct the locally Lipschitz kernels, their stopping lifetimes and
+    regularisation, then use natural-to-ambient transfer.
 - [ ] MD.8 (B) d-dim strong Markov; d-dim Wiener space and shift (Brownian_Motion);
   d-dim fresh model (`Wiener_Shift_Markov`).
 - [ ] MD.9 (later) Continuous flow in the initial value for d ≥ 2 (L^p estimates,
