@@ -1038,10 +1038,10 @@ segment, right-continuity on `[0, tr_dur j)` (value ⊥ where undefined). The di
     MS.3, MS.4, 7.6, then Milestone B (Ito MD.7, MD.8, then MS.5), then MD.9.
     Follow `../MECHANISATION_WORKFLOW.md`.
     Status 2026-12-08: T12, MS.3, MS.4 and 7.6 are done; Milestone B is in MD.7.
-    The Isabelle2026 release gate now covers `Ito_Integral` through `719eb8e`
-    and `SdL` through `d2ec5b0`. Multi-driver parametric flows and their
-    consumers remain open, as do MD.8, MD.9 and MS.5. The dated checkpoints sit
-    under MD.7 in the appendix.
+    The Isabelle2026 release gate now covers `Ito_Integral` through `d996f56`
+    and the `SdL` theory snapshot at `d2ec5b0` rebuilt against it from `a83e907`.
+    Multi-driver parametric flows and their consumers remain open, as do MD.8,
+    MD.9 and MS.5. The dated checkpoints sit under MD.7 in the appendix.
 
 ## Appendix: Multidimensional Itô calculus (Ito_Integral work)
 
@@ -1695,7 +1695,9 @@ Total: about 15–22k lines; the scalar library is 43k.
     SORRY or Legacy diagnostics. This supersedes the interrupted follow-up for
     Ito, covering the intervening changes as well. The process-local Java and
     Poly/ML caps kept sampled Windows available memory above 3.85 GiB. Logs:
-    `/tmp/sdl-md7-iter-release.RT13CP/`. SdL not rebuilt in this pass.
+    `/tmp/sdl-md7-iter-release.RT13CP/`. The downstream Isabelle2026 rebuild
+    from `a83e907` also passed (`SdL_Base` 2:05, `SdL` 5:51), with no Error,
+    SORRY or Legacy diagnostics and a 4.28 GiB Windows memory minimum.
   - [ ] Prove per-parameter Picard convergence and take a jointly measurable
     limit to obtain the Lipschitz solution. The Volterra coefficient must use
     the sum of squared column Lipschitz constants.
