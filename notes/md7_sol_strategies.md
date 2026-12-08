@@ -3,16 +3,18 @@
 Written 2026-12-08 for Decision 17 and Milestone B. This note records the
 durable implementation strategies from four read-only design runs on the sibling
 libraries. None of them is a proof, and none of them advances a plan checkbox.
-Lemma names are located at `Ito_Integral` `2626586` unless marked proposed. The
-run logs are the `subagent-log-<run id>.md` files of the runs below; exact paths
-for the two checked-but-uncommitted proof texts are recorded in `RESUME.md`.
+Lemma names are located at `Ito_Integral` `fdc6ce0`, the source closed by the
+Isabelle2026 release gate (its note-only record is `7f5bba6`). Statuses below are
+per declaration; the milestone boxes in `PLAN.md` are the authority, and the
+accepted-but-unintegrated local cross-qvar text and the unverified drafts are
+listed in `RESUME.md`.
 
-| Run | Target | Status at `2626586` |
+| Run | Target | Status after `fdc6ce0` |
 |---|---|---|
-| `50cce67a-4cce-4a58-9755-e02f0419be5c` | MD.7 common stops, local products, cross-qvar (`Ito_Multi_Covariation`) | stopping and local-product seams committed (`0b6959d`, `fc10109`, `e42ab5c`); finite cross-qvar dev-checked in a cached REPL, not committed |
-| `a0af7d98-6d68-4a4f-b14b-648c918b0c13` | MD.5/MD.7 finite-driver Picard estimates | read-only design; its prefix isometry landed at `2626586`; its Volterra step is still to be proved, and the generic scalar Doob theorem that step needs was dev-checked in a separate run (`RESUME.md`) |
-| `831fddc0-fed5-48b5-bc3a-5359a4ee9508` | MD.8 joint restart (`Brownian_Motion`, `Wiener_Shift_Markov_MD`) | design only |
-| `cb5228d6-039a-4e4f-a850-446396ef9fb8` | MD.9 continuity in the initial value (`Ito_Flow_MD`) | design only |
+| `50cce67a-4cce-4a58-9755-e02f0419be5c` | MD.7 common stops, local products, cross-qvar (`Ito_Multi_Covariation`) | stopping, local-product and shared-bracket seams committed (`0b6959d`, `fc10109`, `e42ab5c`), finite cross-qvar committed (`fd3486c`), all in the `fdc6ce0` release; the local cross-qvar endpoint is deemed accepted in a cached REPL (`e41a8fdc`) but unintegrated, and the weighted cross-qvar is an unverified draft |
+| `a0af7d98-6d68-4a4f-b14b-648c918b0c13` | MD.5/MD.7 finite-driver Picard estimates | read-only design; its prefix isometry (`2626586`), scalar Doob (`b140e61`) and vector Doob bound (`fdc6ce0`) are integrated and released; its multi-driver Volterra step and Picard map remain unproved |
+| `831fddc0-fed5-48b5-bc3a-5359a4ee9508` | MD.8 joint restart (`Brownian_Motion`, `Wiener_Shift_Markov_MD`) | design only; MD.8 open |
+| `cb5228d6-039a-4e4f-a850-446396ef9fb8` | MD.9 continuity in the initial value (`Ito_Flow_MD`) | design only; MD.9 open |
 
 ## MD.7: one raw stop, then local products
 
@@ -54,13 +56,27 @@ for the two checked-but-uncommitted proof texts are recorded in `RESUME.md`.
   drivers plus `ito_cross_qvar_polarization`, and the tail from
   `measure_subadditive` at `2 * e`. `T = 0` is a literal zero process. Keep the
   grid horizon fixed while comparing stages: shortening the grid horizon is not
-  restriction of prefix time.
+  restriction of prefix time. Landed as `fd3486c` with the exact measurable
+  supremum, own-clock trace L2 and no true-product premise, and inside the
+  `fdc6ce0` release.
 - Still open after that endpoint: MD.3 needs weighted cross-qvar on one refined
   subsequence for both signs (`capped_dyadic_weighted_qvar_AE`,
   `capped_dyadic_qvar_uniform_AE_refine`); unweighted convergence does not give
   weighted convergence. MD.4 needs common stages over all columns and Basis
   coordinates plus the derivative-weight inputs. Apply the stage formula at a
   deterministic `T` and transfer before the common stop.
+- Placement for the weighted proof: `Ito_Multi_Formula`, which must import
+  `Ito_Multi_Covariation`. The reverse import is forbidden (it would be a
+  directed cycle), and `Ito_S2_Vector` importing `Ito_Multi_Covariation` is the
+  existing precedent for a later theory taking it. The offline draft
+  `/tmp/md7_weighted_cross_01_import_variant.thy` is unverified.
+- The local cross-qvar endpoint (weighted free, actual stages) is accepted only
+  in a cached REPL (`e41a8fdc`, text
+  `md7_local_qvar_verified_snippets.thy`, 296 lines). It is not integrated and
+  outside the release; its REPL replay fixed five real defects in the draft
+  (cell-endpoint shape `1 + real j`, conditional-simp discharge, a nat `le_refl`
+  instance, a multiple-unifier helper application, and an open `space M`
+  obligation), so the draft itself must not be reused.
 
 ## MD.5/MD.7: finite-driver Picard estimates
 
@@ -72,11 +88,11 @@ for the two checked-but-uncommitted proof texts are recorded in `RESUME.md`.
   predictability and no energy against another column's clock is needed.
 - Doob goes on the **coordinate sum** of true martingales, not on each driver
   separately; cap slices at `u` with `min t u` and `measurable_F_mono`. The
-  proposed generic theorem is `ito_continuous_martingale_maximal` (dev-checked,
-  `filtered_probability_space`, explicit `0 <= u`); the private
-  `continuous_martingale_maximal` in `Ito_Process` then becomes a one-line
-  wrapper with an unchanged statement. `ito_S2v_sup` dominates the true path norm
-  supremum AE but is not equal to it.
+  generic theorem `ito_continuous_martingale_maximal` (`filtered_probability_space`,
+  explicit `0 <= u`) landed in `b140e61`, and the private
+  `continuous_martingale_maximal` in `Ito_Process` is now a one-line wrapper with
+  an unchanged statement and fact order. `ito_S2v_sup` dominates the true path
+  norm supremum AE but is not equal to it.
 - Brownian Volterra step: coefficient `2 * (u * Lb^2 + 4 * sum_i (Lc i)^2)`. The
   drift costs `u * Lb^2` (`brownian_predictable_drift_moment`), the stochastic
   term `4 * sum_i Lc i^2` via orthogonality plus the Doob bound. With `unit` and
@@ -93,7 +109,11 @@ for the two checked-but-uncommitted proof texts are recorded in `RESUME.md`.
 - The Volterra step only estimates an already constructed difference. The
   multi-driver Picard locale and map, and the self-map/fixed-point argument, are
   still to be built; `ito_volterra_iterate` gives the factorial estimate for
-  successive iterates once they exist.
+  successive iterates once they exist. The unverified draft
+  `/tmp/ito_multi_picard_volterra_draft_a0af7d98.thy` is the starting point, not
+  a checked result. The vector Doob bound
+  `ito_vec_integral_process_prefix_S2` landed in `Ito_S2_Vector` at `fdc6ce0`
+  and is in the release.
 
 ## MD.8: joint restart
 
@@ -174,3 +194,25 @@ for the two checked-but-uncommitted proof texts are recorded in `RESUME.md`.
   coefficients: extend agreement strictly before the exit using the compact path's
   positive clearance, and handle equality at the exit by continuity. A later
   nonexplosion result needs its own hypotheses.
+
+## Release history for the source above (fail -> fixed -> pass)
+
+- Fail: the first Isabelle2026 attempt (2026-12-08T02:37) died in the lexer on a
+  raw UTF-8 multiplication sign in a type expression at `Ito_Multi_Covariation.thy:924`
+  (`/tmp/md7a_release_2026.log`).
+- Fix: the appended text was respelled with the project's escapes (`\<times>`,
+  `\<lambda>`, `\<^sup>`, ...) in `d8d8e59`; a decode-then-diff check showed the
+  rewrite was purely additive, and Isabelle2025-2 IC2 passed (`ok 101833ms`).
+- Fail: a later retry at roughly 9 GiB Windows-free drained the host to 549 MiB
+  (the prover hook is `--minheap 500 --enablegcsharing` with no `--maxheap`), so
+  the gate stayed open rather than risking the host.
+- Pass: the retry at 2026-12-08T10:00 on clean `fdc6ce0` finished in `0:04:19`
+  (Ito_Integral `0:04:09`, factor 1.78), with no `FAILED`, no unfinished session,
+  a fresh 77.6 MB Isabelle2026 heap and database for a session that had none, and
+  empty `isabelle build_log -H Error`, `-H SORRY`, `-H Legacy`. Windows free was
+  15575 MiB before launch and 6797 MiB at minimum. Logs
+  `/tmp/md7a_release_2026_retry.log`, `/tmp/md7a_release_2026_retry_mem.log`;
+  the note-only `7f5bba6` in `Ito_Integral` records it.
+- Scope: the pass closes the MD.7a release gate for `fdc6ce0` only. It does not
+  complete MD.7, MD.5, MD.8, MD.9 or MS.5, and it is not SdL release evidence
+  (SdL's own Isabelle2026 evidence remains the 7.6 build at `ad0a6d4`).
