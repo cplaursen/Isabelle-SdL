@@ -1037,6 +1037,10 @@ segment, right-continuity on `[0, tr_dur j)` (value ⊥ where undefined). The di
 17. Decided 2026-12-07 (user): finish all remaining milestones in this order: T12,
     MS.3, MS.4, 7.6, then Milestone B (Ito MD.7, MD.8, then MS.5), then MD.9.
     Follow `../MECHANISATION_WORKFLOW.md`.
+    Status 2026-12-08: T12, MS.3, MS.4 and 7.6 are done; Milestone B is in MD.7
+    with development-verified work through `Ito_Integral` `2626586` and the
+    Isabelle2026 release gate still pending. The dated checkpoint sits under MD.7
+    in the appendix.
 
 ## Appendix: Multidimensional Itô calculus (Ito_Integral work)
 
@@ -1534,6 +1538,29 @@ Total: about 15–22k lines; the scalar library is 43k.
   localisation; cross qvar → 0. Remove the `card UNIV = 1` premises from MD.3–MD.6.
   See [MD.7a design and checkpoints](../Ito_Integral/notes/md7a_design.md) and the
   PaperLib proof references below.
+  - **Checkpoint 2026-12-08 (development only; Isabelle2026 pending).** The sibling
+    `Ito_Integral` has dev-verified work through `2626586`, all checked on the
+    Isabelle2025-2 `ito_md7` server against the `Brownian_Motion` heap and all
+    registered in that session's `ROOT`: `d8d8e59` (MD.7a regressions
+    `ito_distinct_drivers_crossing_grid_prefix_example` and
+    `ito_distinct_drivers_zero_horizon_example`, plus the `ROOT`/dev pass; it also
+    respells the raw `×` that aborted the Isabelle2026 attempt of
+    2026-12-08T02:37 as `\<times>` in `Ito_Multi_Covariation.thy`), `0b6959d`
+    (stopped-driver stages: `martingale_ito_stop_product_versions`,
+    `ito_orthogonal_drivers_stopped`), `fc10109` (local product of distinct-driver
+    stages: `local_ito_integral_stages_shrink`,
+    `local_ito_integral_rep_product_martingale`), `e42ab5c` (one literal clock for
+    both signs: `ito_driver_sum_diff_shared_bracket`), `2626586` (MD.5
+    `ito_vec_integral_at_prefix_isometry`). The finite public cross-qvar endpoint
+    and the generic scalar Doob theorem were dev-checked in a cached REPL but were
+    not committed at `2626586`; the integration owner lands them separately.
+    No Isabelle2026 build has run since the raw-`×` fix, and a release retry needs
+    an idle-server, host-memory-safe window. MD.7a release, MD.7, MD.8, MD.9 and
+    MS.5 therefore all remain open: development checks are not release checks, and
+    the remaining MD.7–MD.9 proofs do not exist yet. Strategies and pitfalls for
+    those proofs are in [notes/md7_sol_strategies.md](notes/md7_sol_strategies.md);
+    the design note and the PaperLib outlines above stay the statement-level
+    sources.
 - [ ] MD.8 (B) d-dim strong Markov; d-dim Wiener space and shift (Brownian_Motion);
   d-dim fresh model (`Wiener_Shift_Markov`).
 - [ ] MD.9 (later) Continuous flow in the initial value for d ≥ 2 (L^p estimates,
