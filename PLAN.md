@@ -1647,9 +1647,13 @@ Total: about 15–22k lines; the scalar library is 43k.
     by applying the scalar transfer at every driver and basis coordinate.
     Isabelle2025-2 IC2 `ok` (2.758 s, no errors or admissions); not yet included
     in an Isabelle2026 build. The one-driver API is unchanged.
-  - [ ] Transfer the multi-driver local solution contract to a larger
-    Brownian filtration, preserving the path and lifetime. Natural-filtration
-    instantiation needs joint past and increment independence, not just the
+  - [x] Multi-driver local-solution transfer (`Ito_Integral` `2416063`).
+    `transfer_lsde_props_multi_md` uses the strong-solution transfer under
+    both augmented filtrations and preserves the path, lifetime and cut-off
+    witnesses. Isabelle2025-2 IC2 `ok` (2.889 s, no errors or admissions);
+    not yet included in an Isabelle2026 build.
+  - [ ] Instantiate at the joint natural filtration for the multi-driver
+    kernel. Joint past and increment independence is needed, not just the
     separate scalar natural filtrations.
 - [ ] MD.8 (B) d-dim strong Markov; d-dim Wiener space and shift (Brownian_Motion);
   d-dim fresh model (`Wiener_Shift_Markov`).
