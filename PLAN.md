@@ -1038,10 +1038,9 @@ segment, right-continuity on `[0, tr_dur j)` (value ⊥ where undefined). The di
     MS.3, MS.4, 7.6, then Milestone B (Ito MD.7, MD.8, then MS.5), then MD.9.
     Follow `../MECHANISATION_WORKFLOW.md`.
     Status 2026-12-08: T12, MS.3, MS.4 and 7.6 are done; Milestone B is in MD.7.
-    The sibling `Ito_Integral` has release-verified source through `fdc6ce0`
-    (Isabelle2026 session build, `0:04:19`, recorded in its note-only commit
-    `7f5bba6`), which closes the MD.7a release gate but not the MD.7 or MD.5
-    milestones; MD.8, MD.9 and MS.5 are untouched. The dated checkpoints sit
+    The Isabelle2026 release gate now covers `Ito_Integral` through `719eb8e`
+    and `SdL` through `d2ec5b0`. Multi-driver parametric flows and their
+    consumers remain open, as do MD.8, MD.9 and MS.5. The dated checkpoints sit
     under MD.7 in the appendix.
 
 ## Appendix: Multidimensional Itô calculus (Ito_Integral work)
@@ -1595,9 +1594,10 @@ Total: about 15–22k lines; the scalar library is 43k.
     Isabelle2026 evidence for SdL itself is still the 7.6 build at `ad0a6d4`
     (`/tmp/sdl-76-release/SdL.log`); this run is `Ito_Integral` only, and no SdL
     theory has changed since.
-  - **Checkpoint 2026-12-08 (afternoon, development only).** Milestone B
+  - **Checkpoint 2026-12-08 (afternoon, development).** Milestone B
     landings in `Ito_Integral` on `master`, each passing a single Isabelle2025-2 IC2
-    check on `ito_md7` with 0 errors and 0 `sorry`. None has had an Isabelle2026 build.
+    check on `ito_md7` with 0 errors and 0 `sorry`. The evening release
+    below supersedes the earlier release-pending status for these commits.
     - `1dc34fd`: `md_noise_sum_cross_qvar_AE_refine` and
       `md_state_weighted_cross_qvar_AE_refine` (`Ito_Multi_Formula`).
     - `83cb908` (MD.5-B), in `Ito_Picard_Vector`:
@@ -1634,6 +1634,13 @@ Total: about 15–22k lines; the scalar library is 43k.
       (`Ito_Param_Flow_Vector`), the random-start Ville bound
       (`Ito_Param_Ville_Random`) and filtration transfer
       (`Ito_Vector_Filtration_Transfer`); then the SdL side.
+  - **Release 2026-12-08 (evening).** Isabelle2026 with AFP `795031ba`,
+    `-b -j 1 -o threads=2`, no resident prover: `Ito_Integral` at `719eb8e`
+    built in `0:04:24`, followed by `SdL_Base` (`0:00:53`) and `SdL`
+    (`0:02:20`) at `d2ec5b0`. `build_log -H Error,SORRY,Legacy` was empty
+    across all three sessions. Lowest sampled Windows available memory was
+    4.49 GiB (Ito) and 5.09 GiB (SdL). Logs: `/tmp/sdl-md7-release.eU1dZN/`.
+    This closes the release gate for the afternoon checkpoint, not MD.7 itself.
 - [ ] MD.8 (B) d-dim strong Markov; d-dim Wiener space and shift (Brownian_Motion);
   d-dim fresh model (`Wiener_Shift_Markov`).
 - [ ] MD.9 (later) Continuous flow in the initial value for d ≥ 2 (L^p estimates,
