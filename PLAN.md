@@ -1687,6 +1687,11 @@ Total: about 15–22k lines; the scalar library is 43k.
   - [ ] Prove the jointly progressive Lipschitz solution by iterating the
     joint Picard step and taking a parametric limit. Use the multi-driver
     Volterra estimate with the sum of squared column Lipschitz constants.
+    The iterate-sequence proof has a 6.2-sol draft (`a60508a5`) but is not
+    elaborated or integrated. A cold Isabelle2025-2 check to seed its REPL
+    was cancelled at the 3.5 GiB Windows memory guard and `ito_md7` stopped
+    (`/tmp/md7-param-iter-ic2.wwesoU`). Resume the proof lane when there is
+    adequate host headroom; do not treat this as an Isabelle proof failure.
   - [ ] Construct the locally Lipschitz kernels, their stopping lifetimes and
     regularisation, then use natural-to-ambient transfer.
 - [ ] MD.8 (B) d-dim strong Markov; d-dim Wiener space and shift (Brownian_Motion);
