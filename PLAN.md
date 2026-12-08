@@ -1641,6 +1641,16 @@ Total: about 15–22k lines; the scalar library is 43k.
     across all three sessions. Lowest sampled Windows available memory was
     4.49 GiB (Ito) and 5.09 GiB (SdL). Logs: `/tmp/sdl-md7-release.eU1dZN/`.
     This closes the release gate for the afternoon checkpoint, not MD.7 itself.
+  - [x] Multi-driver strong-solution transfer (`Ito_Integral` `d481193`).
+    `transfer_strong_solution_multi_md_on` and `_multi_md` in
+    `Ito_Vector_Filtration_Transfer` preserve the state and integral witnesses
+    by applying the scalar transfer at every driver and basis coordinate.
+    Isabelle2025-2 IC2 `ok` (2.758 s, no errors or admissions); not yet included
+    in an Isabelle2026 build. The one-driver API is unchanged.
+  - [ ] Transfer the multi-driver local solution contract to a larger
+    Brownian filtration, preserving the path and lifetime. Natural-filtration
+    instantiation needs joint past and increment independence, not just the
+    separate scalar natural filtrations.
 - [ ] MD.8 (B) d-dim strong Markov; d-dim Wiener space and shift (Brownian_Motion);
   d-dim fresh model (`Wiener_Shift_Markov`).
 - [ ] MD.9 (later) Continuous flow in the initial value for d ≥ 2 (L^p estimates,
