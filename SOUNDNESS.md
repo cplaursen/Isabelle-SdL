@@ -253,13 +253,12 @@ exists, and the fix.
 - Witness: `(?x<3 ; x:=x+1)* ; ?x≥3` from `x = 0`. Every power stops at time 0; the loop
   ended in the least power, `x = 0`, so `?x≥3` failed and the diamond was 0, although the loop
   runs `x := 1, 2, 3`.
-- Fix: `SHP_star` (SHP.thy) now ends where the body blocks: at the final time it follows
-  the power `n` with `loop_last` (it reaches `t` with a state, and power `n+1` reaches `t`
-  without one); if there is none it is undefined. Before the final time the definition is
-  unchanged. `SHP_star_eq_orig` (`SHP_Fresh_Star.thy`) shows that the new and the old
-  definition (`SHP_star_orig`) coincide when every zero-time run of the body blocks, so
-  positive-duration loops and while loops with blocking exit tests are unchanged
-  (the thermostat). Ported: `SHP_star_rep`, `SHP_process_star`, `SHP_process_star_cases`
+- Fix: the time star (now `SHP_star_time` in `SHP_Time`) ends where the body blocks:
+  at the final time it follows the power `n` with `loop_last_time` (it reaches `t` with a
+  state, and power `n+1` reaches `t` without one); if there is none it is undefined.
+  Before the final time the definition is unchanged. The former comparison theorem
+  `SHP_star_eq_star` showed agreement with `SHP_star_orig` when every zero-time run
+  of the body blocks. The unused comparison definition and theorem were removed in 7.6. Ported: `SHP_star_rep`, `SHP_process_star`, `SHP_process_star_cases`
   (same statement, so `ind`, `fdia_pow`, `consumes_star` are untouched),
   `shp_measurable_star` (one more countable branch), `P_star` (new `P_last`) and
   `φ_star` (bijection still exact), `freeze_star`. `shp_rcont_star` is unchanged.
@@ -294,26 +293,32 @@ exists, and the fix.
 
 ## Superdense time (Phase 7, Decisions 13 and 14)
 
-The superdense core (`SHP_Dense`, `SdL_Dense_measurable`, `SdL_Dense_SDE`,
-`SHP_Dense_Fresh`, `SdL_Dense_box`, `SdL_Dense_example`, `SdL_Dense_thermostat`,
-`SdL_Dense_Platzer`) gives programs dTL-style trace semantics. The old time-indexed
-semantics stays as the layer that `dflow` lifts (and as the projection `dproj`).
+The superdense core (`SHP`, `SdL`, `SdL_measurable`, `SdL_SDE_Trace`, `SHP_Fresh`,
+`SdL_box`) gives programs dTL-style trace semantics. The time-only semantics
+(`SHP_Time`, `SdL_Time`) stays as the layer that `dflow` lifts and as the target of
+`dproj` (`SdL_Projection`). Milestone 7.6 promoted the former `*_Dense*` theories
+and moved the time APIs to explicit time-only names, without changing denotations.
+The historical names in earlier entries describe the code at the time of the fix.
 
 ### 24. Semantic change: runs are traces, and the initial state is visible
 - Original: a run was indexed by real time; a zero-time step left only its result, and
   `⟨α⟩f` counted undefined times as 0.
 - Change: a run is a sequence of segments (point segments for discrete steps), and every
-  trace starts with the initial state (Decision 14). `⟨α⟩f` (`dfdia`) is the supremum over
+  trace starts with the initial state (Decision 14). `⟨α⟩f` (`SdL_fdia`) is the supremum over
   all visited positions, including zero-time states; the old reading is
-  `⟨dproj α⟩f` (`SdL_Dense_Platzer`), with `⟨dproj α⟩f ≤ ⟨α⟩f` for `f ≥ 0`, strict for
+  `⟨dproj α⟩ₜ f` (`SdL_Platzer`), with `⟨dproj α⟩ₜ f ≤ ⟨α⟩f` for `f ≥ 0`, strict for
   `x := 30 ; x := 20`, `f = max 0 x` (`platzer_strict`: 20 vs. at least 30). The value at
   the end state is the new modality `dfend` (⊥ if the run does not end).
+- `dproj_seq` preserves agreement up to the stop time, not equality of the raw programs.
+  A failed test followed by skip stops at time 0 without an end. At time 1 the projection
+  of the composite still reads the test's initial state, while the composite of the
+  projections returns `None`. The difference is outside the run.
 
 ### 25. Rules that are false for the superdense diamond, and their restatements
 - `test` (`⟨?H⟩f = (H ? f : 0)`): with `H = False`, `f = 1` the diamond is 1. Restated
-  `dtest`: `⟨?H⟩f = f`; the guard reading is `dtest_seq` (`⟨?H;α⟩f = (H ? ⟨α⟩f : f)`) and
+  as the trace `test`: `⟨?H⟩f = f`; the guard reading is `dtest_seq` (`⟨?H;α⟩f = (H ? ⟨α⟩f : f)`) and
   `dfend_test`.
-- `assign` (`⟨x := e⟩f = f(σ k)`): `x := 0` from `x = 1`, `f = x` gives 1. Restated `dassign`:
+- `assign` (`⟨x := e⟩f = f(σ k)`): `x := 0` from `x = 1`, `f = x` gives 1. Restated as the trace `assign`:
   `f k ⊔ f (σ k)`; the old content is `dfend_assign`.
 - `fdia_discrete`, `fdia_seq_discrete`: with `P = None`, `f = 1` the diamond is 1, not 0.
   Restated `dfdia_discrete`.
@@ -334,15 +339,15 @@ semantics stays as the layer that `dflow` lifts (and as the projection `dproj`).
 - `dfresh_end` forces `k ∈ space S` (`dfresh_end_space`), since the start state is a position.
 
 ### 26. Rules strengthened or restored
-- `seq_cont` (#9) holds unconditionally (`dseq_cont`); `dseq_eq` is exact:
+- Trace `seq_cont` (#9) holds unconditionally; `seq_eq` is exact:
   `⟨α;β⟩f = ⟨α⟩f ⊔ dfend α (⟨β⟩f)`.
-- `ind` without `0 ≤ g` (#11, `dind`); `mon'` without `0 ≤ l` (#10, `dSDE_mon`,
-  `dSDE_fresh_mon`); `f ≤ ⟨α⟩f` for every program (`dfdia_ge`), so the `SHP_starts`
-  premises of `starts_fdia_ge`, `seq'`, `seq_starts` are vacuous.
-- `;` is exactly associative (`dseq_assoc`); the star diamond is the supremum over the powers
+- Trace `ind` without `0 ≤ g` (#11); `mon'` without `0 ≤ l` (#10, `dSDE_mon`,
+  `dSDE_fresh_mon`); `f ≤ ⟨α⟩f` for every trace program (`dfdia_ge`). The start
+  condition is only needed on the time side (`SHP_starts_time`).
+- `;` is exactly associative (`SHP_seq_assoc`); the star diamond is the supremum over the powers
   (`dfdia_star_SUP`), with no `0 ≤ f`.
 - #20 and #21 hold by construction: loops end at the last micro-step after which the body
-  blocks (`dstar`, `dlast`). `dfresh_end_star` keeps `dblocks_by_state` (still necessary:
+  blocks (`SHP_star`, `dlast`). `dfresh_end_star` keeps `dblocks_by_state` (still necessary:
   a body testing "current draw ≤ 1/2" then drawing ends in an outcome with U > 1/2).
 - `dfresh_end_seq`, `dfresh_end_pow`, `dfresh_end_foplus`: `fresh_meas β` weakened to
   measurability at each fixed position (`dfresh_meas_pos`): the composite shifts indices,
@@ -351,14 +356,13 @@ semantics stays as the layer that `dflow` lifts (and as the projection `dproj`).
 - #22 updated: `skip*` still diverges, but now `⟨skip*⟩f = f` (the initial state is visible).
 
 ### 27 (closed). SDE measurability in the start state
-- `dshp_measurable_dSDE` assumes `shp_measurable (SDE …)`, joint measurability of the SDE
-  program in the start state. For the program of #28 this holds whenever the data are
-  measurable in the state: `SDE_measurable` (`SdL_SDE_sem`): `sde_meas S x b σ H ⟹
-  shp_measurable (SDE x b σ H)`, with no other premise (when the data are not admissible
-  the program stops at once). `dshp_measurable_dSDE` keeps its premise, and
-  `dshp_measurable_dSDE_meas` discharges it from `sde_meas`. Likewise
-  `fresh_meas_SDE_fresh`: `sde_meas S x b σ H ⟹ fresh_meas (SDE_fresh x b σ H)` (via
-  `fresh_meas_clocked`).
+- `dshp_measurable_dSDE` assumes `shp_time_measurable (SDE1_time …)`, joint
+  measurability of the time-only SDE in its start state. The scalar reference in
+  #28 (`SDE_sc`) has this property for measurable data (`SDE_measurable` in
+  `SdL_SDE_sem`). For the current program, `SDE_md_measurable` supplies it;
+  `dshp_measurable_dSDE_meas` discharges it from `sde_meas` via the scalar bridge.
+  The corresponding time-fresh result is `fresh_meas_SDE_fresh` for `SDE_fresh1_time`
+  (via `fresh_meas_clocked`). Non-admissible data yield an immediate stop.
 - It could not hold for the earlier program (now `SDE_ref`): the flow of each slice was
   chosen separately (`sde_slice_flow`, by `SOME`), so nothing relates the runs of
   different slices.
@@ -622,7 +626,9 @@ outcome. A positive finite endpoint is still observed only at a left limit.
   (formerly `SDE_md`), with `x :: 'v ⟹ 's`, `'v::euclidean_space` and one `unit` column.
   The abbreviations `SDE1`, `dSDE1`, `SDE_fresh1`, `dSDE_fresh1` are the scalar instance
   `SDE x b (λk _. σ k) H`. The wrappers `SDE_md`, `dSDE_md`, `SDE_fresh_md` and
-  `dSDE_fresh_md` are deleted.
+  `dSDE_fresh_md` are deleted. These are the T12 names; after 7.6, the trace
+  forms are `SDE`, `SDE1`, `SDE_fresh`, `SDE_fresh1`, and the underlying
+  time programs have the `_time` suffix.
 - Semantics: on per-start null sets the pointwise behaviour differs from #28. For example,
   the vector program stops at time 0 on a null set even when its data are valid (#37).
   The uniform null set over the starts of a slice (`sde_run_flow`) has no counterpart.
@@ -653,12 +659,12 @@ outcome. A positive finite endpoint is still observed only at a left limit.
 - Since Phase 3, `SdL_example` has used a scalar stand-in, `dx = -x/2 dt + x dW`, chosen so
   that the generator of `x² + y²` is still 0. No entry recorded this until now. The scalar
   examples stay as regressions.
-- Now `SdL_example_2D.example_2d` is proved for `SDE (x +⇩L y)` with `b = (-x/2, -y/2)`,
+- The time-only `example_2d` (`SdL_Time_example_2D`) is proved for `SDE_time (x +⇩L y)` with `b = (-x/2, -y/2)`,
   `σ = (-y, x)` and one driver. It has the original statement; `prob_space M` is no longer
   a hypothesis, because the locale supplies it. The generator of `x² + y²` is exactly 0 on
   `H` (`example_2d_generator_eq`), and `sde_c2_md` comes from `ito_c2_on_md_dist_sq`.
-- The dense and fresh versions, `dexample_2d` (`SdL_Dense_example_2D`) and `dfexample_2d`
-  (`SdL_Dense_Fresh_example_2D`), have the preconditions of #24/#25 (the precondition holds
+- The trace and fresh versions, `dexample_2d` (`SdL_example_2D`) and `dfexample_2d`
+  (`SdL_Fresh_example_2D`), have the preconditions of #24/#25 (the precondition holds
   at `Z`) and of #32 (`Z ∈ space S`). `dexample_2d_fails` and `dfexample_2d_fails` show that
   the precondition cannot be dropped, as in the scalar versions.
 - The fresh version adds one locale assumption, `put_y_meas` (`SdL_example_fresh_2d`), as
@@ -676,7 +682,7 @@ outcome. A positive finite endpoint is still observed only at a left limit.
   can be expressed, and Decision 11 is met with a time horizon. The iteration-horizon results
   of #33 (`dfsystem_upto_bound`, `dfsystem_upto_safe`, `dfsystem_SUP`) are kept unchanged as
   regressions.
-- Model (`SdL_Dense_Fresh_thermostat_clock`): locale `thermostat_clock` is `thermostat_loop`
+- Model (`SdL_Fresh_thermostat_clock`): locale `thermostat_clock` is `thermostat_loop`
   plus a dataspace variable `clock :: real` and the assumptions `clock_put_meas` and
   `clock_get_meas`, the analogues of the #32 assumptions for `temp`. Each mode is a 2-D SDE on
   the lens `temp +⇩L clock` with one driver, drift `(temp + increase_rate, 1)` or

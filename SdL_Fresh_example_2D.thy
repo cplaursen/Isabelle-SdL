@@ -1,5 +1,5 @@
-theory SdL_Dense_Fresh_example_2D
-  imports SdL_Dense_Fresh_example SdL_Dense_example_2D
+theory SdL_Fresh_example_2D
+  imports SdL_Fresh_example SdL_example_2D
 begin
 
 locale SdL_example_fresh_2d = SdL_example_fresh +
@@ -38,24 +38,24 @@ proof (intro conjI allI)
 qed
 
 definition "dfSHP_example_2d \<equiv>
-  ((dftest (x\<^sup>2 + y\<^sup>2 \<le> 1/3)\<^sub>e ;\<^sub>D dfassign [x \<leadsto> x/2]) ;\<^sub>D dSDE_fresh (x +\<^sub>L y) example_b_2d example_\<sigma>_2d H)"
+  ((dftest (x\<^sup>2 + y\<^sup>2 \<le> 1/3)\<^sub>e ; dfassign [x \<leadsto> x/2]) ; SDE_fresh (x +\<^sub>L y) example_b_2d example_\<sigma>_2d H)"
 
-definition "dfSdL_system_2d \<equiv> dfdia dfSHP_example_2d (lift_sdl (SdL_fun (x\<^sup>2 + y\<^sup>2)\<^sub>e))"
+definition "dfSdL_system_2d \<equiv> SdL_fdia dfSHP_example_2d (lift_sdl (SdL_fun (x\<^sup>2 + y\<^sup>2)\<^sub>e))"
 
 theorem dfexample_2d:
   assumes pre: "get\<^bsub>x\<^esub> Z ^ 2 + get\<^bsub>y\<^esub> Z ^ 2 \<le> 1/3" and Z: "Z \<in> space S"
   shows "\<P>(\<omega> in M. app_sdl dfSdL_system_2d (Z, \<omega>) () \<ge> 1) \<le> 1/3"
 proof -
   let ?f = "SdL_fun (x\<^sup>2 + y\<^sup>2)\<^sub>e"
-  obtain P where fe: "dfresh_end P (dftest (x\<^sup>2 + y\<^sup>2 \<le> 1/3)\<^sub>e ;\<^sub>D dfassign [x \<leadsto> x/2]) Z"
+  obtain P where fe: "dfresh_end P (dftest (x\<^sup>2 + y\<^sup>2 \<le> 1/3)\<^sub>e ; dfassign [x \<leadsto> x/2]) Z"
     using dfexample_fresh_end[OF Z] by blast
-  have "\<P>(\<omega> in M. ereal 1 \<le> app_sdl (dfdia dfSHP_example_2d (lift_sdl ?f)) (Z, \<omega>) ()) \<le> 1/3"
+  have "\<P>(\<omega> in M. ereal 1 \<le> app_sdl (SdL_fdia dfSHP_example_2d (lift_sdl ?f)) (Z, \<omega>) ()) \<le> 1/3"
     unfolding dfSHP_example_2d_def
   proof (rule dfresh_diff_md[OF example_2d_c2 example_2d_sde_meas example_phi_meas _ example_2d_generator _ fe])
     show "\<And>s. 0 \<le> (x\<^sup>2 + y\<^sup>2)\<^sub>e s" by simp
     show "0 < (1::real)" by simp
     fix \<omega> assume "\<omega> \<in> space M"
-    show "app_sdl (dfdia (dftest (x\<^sup>2 + y\<^sup>2 \<le> 1/3)\<^sub>e ;\<^sub>D dfassign [x \<leadsto> x/2]) (lift_sdl ?f)) (Z, \<omega>) ()
+    show "app_sdl (SdL_fdia (dftest (x\<^sup>2 + y\<^sup>2 \<le> 1/3)\<^sub>e ; dfassign [x \<leadsto> x/2]) (lift_sdl ?f)) (Z, \<omega>) ()
         \<le> ereal (1 * (1/3))"
       by (rule dfexample_step[OF pre])
   qed

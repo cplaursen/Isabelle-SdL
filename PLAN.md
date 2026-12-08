@@ -383,9 +383,9 @@ Per the user (2026-12-03), every item here is part of the target, not optional.
       joint measurability (`SdL_SDE_Measurable_MD`), deterministic and random-start
       Ville by freezing (`SdL_SDE_Ville_MD`, SOUNDNESS #38), fresh ends
       (`SdL_SDE_Fresh_MD`), program-generic `_gen` rules with unchanged scalar
-      statements, and the md wrappers and rules (`SdL_SDE_Rules_MD`). T12 (the
-      `SDE ↦ SDE1` switch) is skipped, so the plan stays non-breaking. The Isabelle2026
-      release builds passed for Ito_Integral and then SdL (2026-12-07).
+      statements, and the md wrappers and rules (`SdL_SDE_Rules_MD`). T12 subsequently
+      landed in `7e39045` (Decision 15). The Isabelle2026 release builds passed for
+      Ito_Integral and then SdL (2026-12-07).
     - [x] MS.3 (done 2026-12-07: `SdL_example_2D`, `SdL_Dense_example_2D`, `SdL_Dense_Fresh_example_2D`; SOUNDNESS #40) `SdL_example`, `SdL_Dense_example`, `SdL_Dense_Fresh_example`:
       restore `dx = -x/2 dt - y dW, dy = -y/2 dt + x dW` on the lens `x +⇩L y`.
       The generator of `x² + y²` is 0.
@@ -919,13 +919,12 @@ segment, right-continuity on `[0, tr_dur j)` (value ⊥ where undefined). The di
   `phi_dproj_*` for every constructor (discrete, test, assign, rand_assign, seq, cond (exact), pow,
   star (hypothesis of `dproj_star`), dflow), `fdia_agree` and `fdia_dproj_*`, bridge
   `platzer_fdia_le` (and `dproj_le`), strictness witness `platzer_strict` (`x := 30 ; x := 20`: 20 < 30).
-- [ ] 7.6 (2026-12-06: the eight superdense theories are in ROOT; full SdL build passes,
-  sorry-free. Remaining: the rename below and the deletions) Switch: move the new core into `SHP.thy`/`SdL.thy` names (`shp` becomes the
-  trace type; the old type survives as `shp_time` for the SDE solution layer,
-  `SdL_SDE_sem` keeps defining the old `SDE`, and `dflow` lifts it), add the new
-  theories to ROOT, delete `SHP_star_orig` and retire the unqualified
-  `loop_last`/`SHP_starts` names; full IC2 check of ROOT and `ic2 query sorry`
-  (none); then the release build. See `notes/phase7_6_design.md` for the migration.
+- [x] 7.6 Promote the superdense core to `SHP` and `SdL` (`shp` is the trace type).
+  Keep the time type `shp_time` and `SDE_time` for the SDE solution layer;
+  `SDE = dflow ∘ SDE_time` at fixed coefficients. `SdL_SDE_sem` retains the
+  scalar reference `SDE_sc`. Remove the obsolete comparison star and retire
+  the unqualified `loop_last`/`SHP_starts` names. See
+  `notes/phase7_6_design.md` for the migration and its validation gates.
   - [x] Remove the unused comparison star and its comparison theorem. The live
     time-layer predicates are still needed by the Platzer projection and SDE
     embedding and will move to `loop_last_time` and `SHP_starts_time`.
@@ -936,7 +935,11 @@ segment, right-continuity on `[0, tr_dur j)` (value ⊥ where undefined). The di
     `SDE_fresh_time`, and explicit time notation. Isabelle2025-2 IC2 passed
     37 of 38 ROOT theories, with no admitted proofs in the checked theories;
     `SHP_Fresh_Model` was deferred to integration (baseline command timeout).
-  - [ ] Split and promote the superdense theories and verify the full session.
+  - [x] Split and promote the superdense theories. The ordinary diamond and `;`
+    now take traces; the time layer has explicit notation. The Platzer projection,
+    fresh rules, and 2-D and clock examples retain their statements modulo renames.
+    Isabelle2025-2 IC2 passed all 40 ROOT theories (zero errors and zero
+    `sorry`/`oops`); the Isabelle2026 `SdL` integration build passed on 2026-12-08.
 - [x] 7.6b (2026-12-06, `SdL_Dense_box.thy`, outside ROOT, IC2 `ok`, sorry-free) Boxes by duality (decided 2026-12-06, user): `dfbox α f = −⟨α⟩(−f)` (inf over
   visited states; exact because every trace contains the initial state) and the
   final-state box `dfend_box α f = −dfend α (−f)` (f at the end, ⊤ if no end: partial

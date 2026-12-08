@@ -1,16 +1,16 @@
-theory SdL_Dense_Fresh_example
-  imports SdL_Dense_example SdL_Dense_Fresh_SDE SdL_prob
+theory SdL_Fresh_example
+  imports SdL_example SdL_Fresh_SDE SdL_prob
 begin
 
 section \<open> The example on fresh programs \<close>
 
-text \<open> PLAN.md, step 6F.6. The example of @{text SdL_Dense_example} as a fresh program, in the
+text \<open> PLAN.md, step 6F.6. The example of @{text SdL_example} as a fresh program, in the
   skew product of Decision 9: the state is the pair of the program state and the remaining
   outcome, the test and the assignment act on the first component and leave the outcome alone
-  (@{const dftest}, @{const dfassign}), and the SDE is the fresh SDE @{text dSDE_fresh}, driven
+  (@{const dftest}, @{const dfassign}), and the SDE is the fresh SDE @{text SDE_fresh}, driven
   by the noise that remains after the prefix. In the old program the SDE reused the noise
   from time 0 (SOUNDNESS.md, entry 17); now the Ville bound is applied to the increments after
-  the end of the prefix (@{text dfresh_diff}, SdL_Dense_Fresh_SDE, SOUNDNESS.md, entry 29).
+  the end of the prefix (@{text dfresh_diff}, SdL_Fresh_SDE, SOUNDNESS.md, entry 29).
 
   Statement. It is that of @{text dexample}: the precondition @{text "x\<^sup>2 + y\<^sup>2 \<le> 1/3"} at the
   initial state @{text Z} is kept (Decision 14), and so is the bound @{text "1/3"}. Added:
@@ -37,7 +37,7 @@ lemma dfrand_distr_end:
   by (simp add: dfend_frand_assign prob_indicator_eq)
 
 lemma dfrand_distr:
-  "\<P>(\<omega> in M. app_sdl (dfdia (dfrand_assign V \<delta> l X) f) (Z, \<omega>) () \<in> B \<omega>) =
+  "\<P>(\<omega> in M. app_sdl (SdL_fdia (dfrand_assign V \<delta> l X) f) (Z, \<omega>) () \<in> B \<omega>) =
    \<integral>\<omega>. indicator (B \<omega>) (sup (app_sdl f (Z, \<omega>) ()) (app_sdl f (put\<^bsub>l\<^esub> Z (X (V \<omega>)), \<delta> \<omega>) ())) \<partial>M"
   by (simp add: dfdia_frand_assign prob_indicator_eq)
 
@@ -116,21 +116,21 @@ qed
 subsection \<open> The program and its bound \<close>
 
 definition "dfSHP_example \<equiv>
-  ((dftest (x\<^sup>2 + y\<^sup>2 \<le> 1/3)\<^sub>e ;\<^sub>D dfassign [x \<leadsto> x/2]) ;\<^sub>D dSDE_fresh1 x (- $x / 2)\<^sub>e ($x)\<^sub>e H)"
+  ((dftest (x\<^sup>2 + y\<^sup>2 \<le> 1/3)\<^sub>e ; dfassign [x \<leadsto> x/2]) ; SDE_fresh1 x (- $x / 2)\<^sub>e ($x)\<^sub>e H)"
 
-definition "dfSdL_system \<equiv> dfdia dfSHP_example (lift_sdl (SdL_fun (x\<^sup>2 + y\<^sup>2)\<^sub>e))"
+definition "dfSdL_system \<equiv> SdL_fdia dfSHP_example (lift_sdl (SdL_fun (x\<^sup>2 + y\<^sup>2)\<^sub>e))"
 
 text \<open> The discrete prefix, as @{text dexample_step}. \<close>
 
 lemma dfexample_step:
   assumes pre: "get\<^bsub>x\<^esub> Z ^ 2 + get\<^bsub>y\<^esub> Z ^ 2 \<le> 1/3"
-  shows "app_sdl (dfdia (dftest (x\<^sup>2 + y\<^sup>2 \<le> 1/3)\<^sub>e ;\<^sub>D dfassign [x \<leadsto> x/2])
+  shows "app_sdl (SdL_fdia (dftest (x\<^sup>2 + y\<^sup>2 \<le> 1/3)\<^sub>e ; dfassign [x \<leadsto> x/2])
             (lift_sdl (SdL_fun (x\<^sup>2 + y\<^sup>2)\<^sub>e))) (Z, \<omega>) () \<le> ereal (1 * (1/3))"
 proof -
   have H: "(x\<^sup>2 + y\<^sup>2 \<le> 1/3)\<^sub>e Z" using pre by simp
   show ?thesis
     using H pre zero_le_power2[of "get\<^bsub>x\<^esub> Z"]
-    by (simp add: dftest_def dfassign_def dtest_seq dassign SdL_fun.rep_eq subst_app_def usubst_eval
+    by (simp add: dftest_def dfassign_def dtest_seq assign SdL_fun.rep_eq subst_app_def usubst_eval
         power_divide)
 qed
 
@@ -138,7 +138,7 @@ text \<open> The prefix has a fresh end: it is deterministic and consumes no noi
 
 lemma dfexample_fresh_end:
   assumes Z: "Z \<in> space S"
-  shows "\<exists>P. dfresh_end P (dftest (x\<^sup>2 + y\<^sup>2 \<le> 1/3)\<^sub>e ;\<^sub>D dfassign [x \<leadsto> x/2]) Z"
+  shows "\<exists>P. dfresh_end P (dftest (x\<^sup>2 + y\<^sup>2 \<le> 1/3)\<^sub>e ; dfassign [x \<leadsto> x/2]) Z"
 proof -
   have sp: "k \<in> space S \<Longrightarrow> [x \<leadsto> x/2] k \<in> space S" for k
     using measurable_space[OF example_assign_meas] by blast
@@ -157,16 +157,16 @@ theorem dfexample:
   shows "\<P>(\<omega> in M. app_sdl dfSdL_system (Z, \<omega>) () \<ge> 1) \<le> 1/3"
 proof -
   let ?f = "SdL_fun (x\<^sup>2 + y\<^sup>2)\<^sub>e"
-  obtain P where fe: "dfresh_end P (dftest (x\<^sup>2 + y\<^sup>2 \<le> 1/3)\<^sub>e ;\<^sub>D dfassign [x \<leadsto> x/2]) Z"
+  obtain P where fe: "dfresh_end P (dftest (x\<^sup>2 + y\<^sup>2 \<le> 1/3)\<^sub>e ; dfassign [x \<leadsto> x/2]) Z"
     using dfexample_fresh_end[OF Z] by blast
-  have "\<P>(\<omega> in M. ereal 1 \<le> app_sdl (dfdia dfSHP_example (lift_sdl ?f)) (Z, \<omega>) ()) \<le> 1/3"
+  have "\<P>(\<omega> in M. ereal 1 \<le> app_sdl (SdL_fdia dfSHP_example (lift_sdl ?f)) (Z, \<omega>) ()) \<le> 1/3"
     unfolding dfSHP_example_def
   proof (rule dfresh_diff[OF _ example_c2 example_sde_meas example_phi_meas _ dexample_generator _ fe])
     show "vwb_lens x" by simp
     show "\<And>s. 0 \<le> (x\<^sup>2 + y\<^sup>2)\<^sub>e s" by simp
     show "0 < (1::real)" by simp
     fix \<omega> assume "\<omega> \<in> space M"
-    show "app_sdl (dfdia (dftest (x\<^sup>2 + y\<^sup>2 \<le> 1/3)\<^sub>e ;\<^sub>D dfassign [x \<leadsto> x/2]) (lift_sdl ?f)) (Z, \<omega>) ()
+    show "app_sdl (SdL_fdia (dftest (x\<^sup>2 + y\<^sup>2 \<le> 1/3)\<^sub>e ; dfassign [x \<leadsto> x/2]) (lift_sdl ?f)) (Z, \<omega>) ()
         \<le> ereal (1 * (1/3))"
       by (rule dfexample_step[OF pre])
   qed

@@ -19,11 +19,24 @@ The session contains no `sorry` and builds without `quick_and_dirty`.
 
 ## Design note: superdense time
 
-SdL uses superdense time (PLAN.md, Decisions 13 and 14, Phase 7). The superdense
-core is in the `SHP_Dense` and `SdL_Dense_*` theories; the time-indexed theories
-(`SHP`, `SdL`, …) remain as the layer it lifts and as Platzer's projection. A
-program's run is indexed by pairs `(t, j)` of real time and micro-step, so each
-zero-time step is a separate state of the run. The advantages for SdL:
+SdL uses superdense time (PLAN.md, Decisions 13 and 14, Phase 7). `SHP` defines
+`shp`, the type of traces of segments, and `SdL` defines their diamond `⟨α⟩f`.
+Use `α ; β` for trace sequencing. `SdL_measurable`, `SdL_box`, and `SHP_Fresh`
+provide measurability, boxes, and fresh randomness. `SdL_SDE_Trace` provides
+`SDE` (Euclidean state, one Brownian driver) and its scalar abbreviation `SDE1`;
+`SHP_Fresh` provides the corresponding fresh programs.
+
+The underlying time-only theory uses `shp_time` (`SHP_Time`), `;ₜ` and `⟨α⟩ₜ f`
+(`SdL_Time` imports the shared `SdL_Formula`). Its SDE and fresh SDE are
+`SDE_time` and `SDE_fresh_time` (scalar `SDE1_time` and `SDE_fresh1_time`).
+`dflow` lifts a time-only program to a trace, and `dproj` projects a trace to
+real time (`SdL_Projection`). `SdL_Platzer` relates the projection to Platzer's
+formulation. Time-indexed programs do not automatically start in the initial
+state and retain `SHP_starts_time` for rules that need it.
+
+A program position `(j, s)` in the trace has real time `tr_start τ j + s` and
+micro-step `j`, so each zero-time step is a separate state of the run. The
+advantages for SdL:
 
 1. **The diamond sees every state the run passes through.** `⟨α⟩f` becomes the
    supremum over all visited states, including those of zero-time steps. With
@@ -34,9 +47,8 @@ zero-time step is a separate state of the run. The advantages for SdL:
    so the star defects (SOUNDNESS.md #20, #21) disappear by construction, and
    the case analysis at stop times (`SHP_seq`, `loop_last`) goes away.
 3. **More rules hold, with fewer side conditions.** `seq_cont`
-   (`⟨α ; β⟩ f ≤ ⟨α⟩⟨β⟩ f`, removed as #9 because zero-time states were lost) is
-   expected to hold again. `seq`, `seq'` and `starts_fdia_ge` should need fewer
-   premises such as `SHP_starts`.
+   (`⟨α ; β⟩ f ≤ ⟨α⟩⟨β⟩ f`) holds without a start premise, and `dfdia_ge`
+   (`f ≤ ⟨α⟩ f`) holds for every trace program.
 4. **Alignment with an established logic.** Differential dynamic logic (dL,
    KeYmaera X) and IsaVODEs use final-state relational semantics, where
    discrete steps are atomic and invisible to the modalities. The trace-based

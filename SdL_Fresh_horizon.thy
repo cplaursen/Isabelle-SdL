@@ -1,5 +1,5 @@
-theory SdL_Dense_Fresh_horizon
-  imports SdL_Dense_Fresh_loop SdL_SDE_Rules_MD
+theory SdL_Fresh_horizon
+  imports SdL_Fresh_loop SdL_SDE_Rules_MD
 begin
 
 section \<open> Time horizons for loops of fresh programs \<close>
@@ -110,17 +110,17 @@ begin
 
 text \<open>G4: the end of the (n+1)-th power is the end of the body from the end of the n-th.\<close>
 lemma dends_pow_Suc:
-  "dends (dpow (Suc i) \<beta>) Z \<omega> \<longleftrightarrow> dends (dpow i \<beta>) Z \<omega> \<and>
-     dends \<beta> (dend_state (dpow i \<beta>) Z \<omega>) (dend_outcome (dpow i \<beta>) Z \<omega>)"
+  "dends (SHP_pow (Suc i) \<beta>) Z \<omega> \<longleftrightarrow> dends (SHP_pow i \<beta>) Z \<omega> \<and>
+     dends \<beta> (dend_state (SHP_pow i \<beta>) Z \<omega>) (dend_outcome (SHP_pow i \<beta>) Z \<omega>)"
   by (auto simp: dends_def dend_state_def dend_outcome_def fin_dseq split: option.splits)
 
 lemma dend_pow_Suc:
-  assumes "dends (dpow (Suc i) \<beta>) Z \<omega>"
-  shows "tr_fin (dtr \<beta> (dend_state (dpow i \<beta>) Z \<omega>, dend_outcome (dpow i \<beta>) Z \<omega>) ()) =
-     Some (dend_state (dpow (Suc i) \<beta>) Z \<omega>, dend_outcome (dpow (Suc i) \<beta>) Z \<omega>)"
+  assumes "dends (SHP_pow (Suc i) \<beta>) Z \<omega>"
+  shows "tr_fin (SHP_trace \<beta> (dend_state (SHP_pow i \<beta>) Z \<omega>, dend_outcome (SHP_pow i \<beta>) Z \<omega>) ()) =
+     Some (dend_state (SHP_pow (Suc i) \<beta>) Z \<omega>, dend_outcome (SHP_pow (Suc i) \<beta>) Z \<omega>)"
   using assms by (auto simp: dends_def dend_state_def dend_outcome_def fin_dseq split: option.splits)
 
-lemma dends_pow_le: "i \<le> n \<Longrightarrow> dends (dpow n \<beta>) Z \<omega> \<Longrightarrow> dends (dpow i \<beta>) Z \<omega>"
+lemma dends_pow_le: "i \<le> n \<Longrightarrow> dends (SHP_pow n \<beta>) Z \<omega> \<Longrightarrow> dends (SHP_pow i \<beta>) Z \<omega>"
 proof (induction n)
   case (Suc n) then show ?case using dends_pow_Suc[of n \<beta> Z \<omega>] by (cases "i = Suc n") auto
 qed simp
@@ -130,34 +130,34 @@ text \<open>G1/G2: the union bound over iterations, counting only the iteration 
 lemma dfresh_pow_incl_first:
   assumes fb: "\<And>k. k \<in> space S \<Longrightarrow> \<exists>P. dfresh_end P \<beta> k" and mb: "dfresh_meas_pos \<beta>"
     and Z: "Z \<in> space S"
-    and DT: "\<And>z. z \<in> space (S \<Otimes>\<^sub>M M) \<Longrightarrow> ereal c < app_sdl (dfdia \<beta> f) z () \<Longrightarrow>
+    and DT: "\<And>z. z \<in> space (S \<Otimes>\<^sub>M M) \<Longrightarrow> ereal c < app_sdl (SdL_fdia \<beta> f) z () \<Longrightarrow>
        app_sdl f z () \<le> ereal c \<Longrightarrow> z \<in> D"
-  shows "{\<omega>\<in>space M. ereal c < app_sdl (dfdia (dpow n \<beta>) f) (Z, \<omega>) ()} \<subseteq>
-      {\<omega>\<in>space M. ereal c < app_sdl f (Z, \<omega>) ()} \<union> (\<Union>i<n. dend_in (dpow i \<beta>) Z D)"
+  shows "{\<omega>\<in>space M. ereal c < app_sdl (SdL_fdia (SHP_pow n \<beta>) f) (Z, \<omega>) ()} \<subseteq>
+      {\<omega>\<in>space M. ereal c < app_sdl f (Z, \<omega>) ()} \<union> (\<Union>i<n. dend_in (SHP_pow i \<beta>) Z D)"
 proof (induction n)
   case 0
-  then show ?case by (simp add: dtest)
+  then show ?case by (simp add: test)
 next
   case (Suc n)
-  obtain P where P: "dfresh_end P (dpow n \<beta>) Z" using dfresh_end_pow[OF fb mb Z] by blast
-  have "{\<omega>\<in>space M. ereal c < app_sdl (dfdia (dpow (Suc n) \<beta>) f) (Z, \<omega>) ()} \<subseteq>
-      {\<omega>\<in>space M. ereal c < app_sdl (dfdia (dpow n \<beta>) f) (Z, \<omega>) ()} \<union> dend_in (dpow n \<beta>) Z D"
+  obtain P where P: "dfresh_end P (SHP_pow n \<beta>) Z" using dfresh_end_pow[OF fb mb Z] by blast
+  have "{\<omega>\<in>space M. ereal c < app_sdl (SdL_fdia (SHP_pow (Suc n) \<beta>) f) (Z, \<omega>) ()} \<subseteq>
+      {\<omega>\<in>space M. ereal c < app_sdl (SdL_fdia (SHP_pow n \<beta>) f) (Z, \<omega>) ()} \<union> dend_in (SHP_pow n \<beta>) Z D"
   proof
-    fix \<omega> assume \<omega>: "\<omega> \<in> {\<omega>\<in>space M. ereal c < app_sdl (dfdia (dpow (Suc n) \<beta>) f) (Z, \<omega>) ()}"
-    then have \<omega>M: "\<omega> \<in> space M" and lt: "ereal c < app_sdl (dfdia (dpow n \<beta> ;\<^sub>D \<beta>) f) (Z, \<omega>) ()" by auto
-    show "\<omega> \<in> {\<omega>\<in>space M. ereal c < app_sdl (dfdia (dpow n \<beta>) f) (Z, \<omega>) ()} \<union> dend_in (dpow n \<beta>) Z D"
-    proof (cases "ereal c < app_sdl (dfdia (dpow n \<beta>) f) (Z, \<omega>) ()")
+    fix \<omega> assume \<omega>: "\<omega> \<in> {\<omega>\<in>space M. ereal c < app_sdl (SdL_fdia (SHP_pow (Suc n) \<beta>) f) (Z, \<omega>) ()}"
+    then have \<omega>M: "\<omega> \<in> space M" and lt: "ereal c < app_sdl (SdL_fdia (SHP_pow n \<beta> ; \<beta>) f) (Z, \<omega>) ()" by auto
+    show "\<omega> \<in> {\<omega>\<in>space M. ereal c < app_sdl (SdL_fdia (SHP_pow n \<beta>) f) (Z, \<omega>) ()} \<union> dend_in (SHP_pow n \<beta>) Z D"
+    proof (cases "ereal c < app_sdl (SdL_fdia (SHP_pow n \<beta>) f) (Z, \<omega>) ()")
       case True then show ?thesis using \<omega>M by blast
     next
       case False
       from dseq_event_pred[where T="\<lambda>x. ereal c < x", OF lt False] obtain Z'' where
-        Z'': "tr_fin (dtr (dpow n \<beta>) (Z, \<omega>) ()) = Some Z''" "ereal c < app_sdl (dfdia \<beta> f) Z'' ()" by blast
-      have en: "dends (dpow n \<beta>) Z \<omega>" and Zeq: "Z'' = (dend_state (dpow n \<beta>) Z \<omega>, dend_outcome (dpow n \<beta>) Z \<omega>)"
+        Z'': "tr_fin (SHP_trace (SHP_pow n \<beta>) (Z, \<omega>) ()) = Some Z''" "ereal c < app_sdl (SdL_fdia \<beta> f) Z'' ()" by blast
+      have en: "dends (SHP_pow n \<beta>) Z \<omega>" and Zeq: "Z'' = (dend_state (SHP_pow n \<beta>) Z \<omega>, dend_outcome (SHP_pow n \<beta>) Z \<omega>)"
         using Z''(1) by (simp_all add: dfin_eq split: if_splits)
       have sp: "Z'' \<in> space (S \<Otimes>\<^sub>M M)"
         using dfresh_end_state_space[OF P \<omega>M en] dfe_sp[OF P \<omega>M en] Zeq by (simp add: space_pair_measure)
-      have "app_sdl f Z'' () \<le> app_sdl (dfdia (dpow n \<beta>) f) (Z, \<omega>) ()"
-        using sdl_le_app[OF dfend_le, of "dpow n \<beta>" f "(Z, \<omega>)" "()"] Z''(1) by (simp add: dfend_app)
+      have "app_sdl f Z'' () \<le> app_sdl (SdL_fdia (SHP_pow n \<beta>) f) (Z, \<omega>) ()"
+        using sdl_le_app[OF dfend_le, of "SHP_pow n \<beta>" f "(Z, \<omega>)" "()"] Z''(1) by (simp add: dfend_app)
       then have "app_sdl f Z'' () \<le> ereal c" using False by simp
       then have "Z'' \<in> D" by (rule DT[OF sp Z''(2)])
       then show ?thesis using \<omega>M en Zeq by (simp add: dend_in_def)
@@ -171,19 +171,19 @@ theorem dfresh_pow_bound_first:
     and Z: "Z \<in> space S" and I: "\<And>n. I n \<in> sets S" and Z0: "Z \<in> I 0"
     and inv: "\<And>n k. k \<in> I n \<Longrightarrow> AE \<omega> in M. dends \<beta> k \<omega> \<longrightarrow> dend_state \<beta> k \<omega> \<in> I (Suc n)"
     and D: "D \<in> sets (S \<Otimes>\<^sub>M M)"
-    and DT: "\<And>z. z \<in> space (S \<Otimes>\<^sub>M M) \<Longrightarrow> ereal c < app_sdl (dfdia \<beta> f) z () \<Longrightarrow>
+    and DT: "\<And>z. z \<in> space (S \<Otimes>\<^sub>M M) \<Longrightarrow> ereal c < app_sdl (SdL_fdia \<beta> f) z () \<Longrightarrow>
        app_sdl f z () \<le> ereal c \<Longrightarrow> z \<in> D"
     and q: "\<And>n k. k \<in> I n \<Longrightarrow> emeasure M (Pair k -` D \<inter> space M) \<le> q n"
     and f0: "\<And>\<omega>. \<omega> \<in> space M \<Longrightarrow> app_sdl f (Z, \<omega>) () \<le> ereal c"
-  shows "emeasure M {\<omega>\<in>space M. ereal c < app_sdl (dfdia (dpow n \<beta>) f) (Z, \<omega>) ()} \<le> (\<Sum>i<n. q i)"
+  shows "emeasure M {\<omega>\<in>space M. ereal c < app_sdl (SdL_fdia (SHP_pow n \<beta>) f) (Z, \<omega>) ()} \<le> (\<Sum>i<n. q i)"
 proof -
   note hit = dfresh_pow_hit[OF fb mb Z I Z0 inv D q]
-  have "{\<omega>\<in>space M. ereal c < app_sdl (dfdia (dpow n \<beta>) f) (Z, \<omega>) ()} \<subseteq> (\<Union>i<n. dend_in (dpow i \<beta>) Z D)"
+  have "{\<omega>\<in>space M. ereal c < app_sdl (SdL_fdia (SHP_pow n \<beta>) f) (Z, \<omega>) ()} \<subseteq> (\<Union>i<n. dend_in (SHP_pow i \<beta>) Z D)"
     using dfresh_pow_incl_first[OF fb mb Z DT, where n=n] f0 by (force simp: not_less)
-  then have "emeasure M {\<omega>\<in>space M. ereal c < app_sdl (dfdia (dpow n \<beta>) f) (Z, \<omega>) ()} \<le>
-      emeasure M (\<Union>i<n. dend_in (dpow i \<beta>) Z D)"
+  then have "emeasure M {\<omega>\<in>space M. ereal c < app_sdl (SdL_fdia (SHP_pow n \<beta>) f) (Z, \<omega>) ()} \<le>
+      emeasure M (\<Union>i<n. dend_in (SHP_pow i \<beta>) Z D)"
     by (rule emeasure_mono) (use hit(1) in auto)
-  also have "\<dots> \<le> (\<Sum>i<n. emeasure M (dend_in (dpow i \<beta>) Z D))"
+  also have "\<dots> \<le> (\<Sum>i<n. emeasure M (dend_in (SHP_pow i \<beta>) Z D))"
     by (rule emeasure_subadditive_finite) (use hit(1) in auto)
   also have "\<dots> \<le> (\<Sum>i<n. q i)" by (rule sum_mono) (rule hit(2))
   finally show ?thesis .
@@ -192,16 +192,16 @@ qed
 text \<open>G3: a loop whose body blocks outside a guard: above a level, either the first n
   iterations are, or the n-th iteration ends inside the guard.\<close>
 lemma dfdia_star_horizon:
-  assumes blk: "\<And>k \<omega>'. \<not> G k \<Longrightarrow> tr_fin (dtr \<beta> (k, \<omega>') ()) = None \<and>
-       app_sdl (dfdia \<beta> f) (k, \<omega>') () = app_sdl f (k, \<omega>') ()"
-    and lt: "ereal c < app_sdl (dfdia (dstar \<beta>) f) (Z, \<omega>) ()"
-  shows "ereal c < app_sdl (dfdia (dpow n \<beta>) f) (Z, \<omega>) () \<or>
-    (dends (dpow n \<beta>) Z \<omega> \<and> G (dend_state (dpow n \<beta>) Z \<omega>))"
+  assumes blk: "\<And>k \<omega>'. \<not> G k \<Longrightarrow> tr_fin (SHP_trace \<beta> (k, \<omega>') ()) = None \<and>
+       app_sdl (SdL_fdia \<beta> f) (k, \<omega>') () = app_sdl f (k, \<omega>') ()"
+    and lt: "ereal c < app_sdl (SdL_fdia (SHP_star \<beta>) f) (Z, \<omega>) ()"
+  shows "ereal c < app_sdl (SdL_fdia (SHP_pow n \<beta>) f) (Z, \<omega>) () \<or>
+    (dends (SHP_pow n \<beta>) Z \<omega> \<and> G (dend_state (SHP_pow n \<beta>) Z \<omega>))"
 proof -
-  let ?d = "\<lambda>m. app_sdl (dfdia (dpow m \<beta>) f) (Z, \<omega>) ()"
-  have step: "?d (Suc m) = sup (?d m) (case tr_fin (dtr (dpow m \<beta>) (Z, \<omega>) ()) of None \<Rightarrow> \<bottom>
-      | Some z \<Rightarrow> app_sdl (dfdia \<beta> f) z ())" for m
-    by (simp add: dseq_eq sup_sdl_app dfend_app)
+  let ?d = "\<lambda>m. app_sdl (SdL_fdia (SHP_pow m \<beta>) f) (Z, \<omega>) ()"
+  have step: "?d (Suc m) = sup (?d m) (case tr_fin (SHP_trace (SHP_pow m \<beta>) (Z, \<omega>) ()) of None \<Rightarrow> \<bottom>
+      | Some z \<Rightarrow> app_sdl (SdL_fdia \<beta> f) z ())" for m
+    by (simp add: seq_eq sup_sdl_app dfend_app)
   have mono1: "?d m \<le> ?d (Suc m)" for m
     unfolding step by (rule sup_ge1)
   have mono: "?d m \<le> ?d (m + j)" for m j
@@ -212,28 +212,28 @@ proof -
   qed simp
   show ?thesis
   proof (rule disjCI)
-    assume nG: "\<not> (dends (dpow n \<beta>) Z \<omega> \<and> G (dend_state (dpow n \<beta>) Z \<omega>))"
-    have claim: "?d (n + j) = ?d n \<and> (0 < j \<longrightarrow> tr_fin (dtr (dpow (n + j) \<beta>) (Z, \<omega>) ()) = None)" for j
+    assume nG: "\<not> (dends (SHP_pow n \<beta>) Z \<omega> \<and> G (dend_state (SHP_pow n \<beta>) Z \<omega>))"
+    have claim: "?d (n + j) = ?d n \<and> (0 < j \<longrightarrow> tr_fin (SHP_trace (SHP_pow (n + j) \<beta>) (Z, \<omega>) ()) = None)" for j
     proof (induction j)
       case 0 then show ?case by simp
     next
       case (Suc j)
       show ?case
-      proof (cases "tr_fin (dtr (dpow (n + j) \<beta>) (Z, \<omega>) ()) = None")
+      proof (cases "tr_fin (SHP_trace (SHP_pow (n + j) \<beta>) (Z, \<omega>) ()) = None")
         case True
-        then show ?thesis using Suc.IH by (simp add: dseq_eq sup_sdl_app dfend_app fin_dseq)
+        then show ?thesis using Suc.IH by (simp add: seq_eq sup_sdl_app dfend_app fin_dseq)
       next
         case False
         then have j0: "j = 0" using Suc.IH by auto
-        then obtain z where z: "tr_fin (dtr (dpow n \<beta>) (Z, \<omega>) ()) = Some z" using False by auto
-        have en: "dends (dpow n \<beta>) Z \<omega>" and zeq: "z = (dend_state (dpow n \<beta>) Z \<omega>, dend_outcome (dpow n \<beta>) Z \<omega>)"
+        then obtain z where z: "tr_fin (SHP_trace (SHP_pow n \<beta>) (Z, \<omega>) ()) = Some z" using False by auto
+        have en: "dends (SHP_pow n \<beta>) Z \<omega>" and zeq: "z = (dend_state (SHP_pow n \<beta>) Z \<omega>, dend_outcome (SHP_pow n \<beta>) Z \<omega>)"
           using z by (simp_all add: dfin_eq split: if_splits)
         have nGz: "\<not> G (fst z)" using nG en zeq by simp
-        have b: "tr_fin (dtr \<beta> z ()) = None" "app_sdl (dfdia \<beta> f) z () = app_sdl f z ()"
+        have b: "tr_fin (SHP_trace \<beta> z ()) = None" "app_sdl (SdL_fdia \<beta> f) z () = app_sdl f z ()"
           using blk[OF nGz, of "snd z"] by simp_all
         have "app_sdl f z () \<le> ?d n"
-          using sdl_le_app[OF dfend_le, of "dpow n \<beta>" f "(Z, \<omega>)" "()"] z by (simp add: dfend_app)
-        then show ?thesis using j0 z b by (simp add: dseq_eq sup_sdl_app dfend_app fin_dseq sup_absorb1)
+          using sdl_le_app[OF dfend_le, of "SHP_pow n \<beta>" f "(Z, \<omega>)" "()"] z by (simp add: dfend_app)
+        then show ?thesis using j0 z b by (simp add: seq_eq sup_sdl_app dfend_app fin_dseq sup_absorb1)
       qed
     qed
     obtain m where m: "ereal c < ?d m" using lt by (auto simp: dfdia_star_SUP less_SUP_iff)
@@ -255,7 +255,7 @@ begin
 
 lemma dSDE_fresh_md_fin:
   assumes x: "vwb_lens x"
-  shows "tr_fin (dtr (dSDE_fresh x b \<sigma> H) (k, \<omega>) ()) = (if SHP_time (SDE_time x b \<sigma> H) k \<omega> = \<infinity> then None else
+  shows "tr_fin (SHP_trace (SDE_fresh x b \<sigma> H) (k, \<omega>) ()) = (if SHP_time (SDE_time x b \<sigma> H) k \<omega> = \<infinity> then None else
      map_option (\<lambda>k'. (k', \<theta> (real_of_ereal (SHP_time (SDE_time x b \<sigma> H) k \<omega>)) \<omega>))
        (SHP_process (SDE_time x b \<sigma> H) k (real_of_ereal (SHP_time (SDE_time x b \<sigma> H) k \<omega>)) \<omega>))"
   unfolding dSDE_fresh_eq dflow_fields_starts[OF SDE_fresh_md_starts]
@@ -263,7 +263,7 @@ lemma dSDE_fresh_md_fin:
 
 lemma dSDE_fresh_md_not_ok:
   assumes x: "vwb_lens x" and n: "\<not> sde_ok_md x b \<sigma> H k"
-  shows "dtr (dSDE_fresh x b \<sigma> H) (k, \<omega>) () =
+  shows "SHP_trace (SDE_fresh x b \<sigma> H) (k, \<omega>) () =
     Trace (\<lambda>j s. if j = 0 then (if s = 0 then Some (k, \<omega>) else None) else None) (\<lambda>_. 0) 0 (Some (k, \<omega>))"
 proof -
   have ng: "\<not> sde_good_md x b \<sigma> H k \<omega>'" for \<omega>' using n by (simp add: sde_good_md_def)
@@ -275,10 +275,10 @@ qed
 
 lemma dfresh_end_dSDE_md_not_ok:
   assumes x: "vwb_lens x" and n: "\<not> sde_ok_md x b \<sigma> H k" and k: "k \<in> space S"
-  shows "dfresh_end (sigma (space M) {}) (dSDE_fresh x b \<sigma> H) k"
+  shows "dfresh_end (sigma (space M) {}) (SDE_fresh x b \<sigma> H) k"
 proof -
   define P0 where "P0 = sigma (space M) ({} :: 'a set set)"
-  define t where "t = dSDE_fresh x b \<sigma> H"
+  define t where "t = SDE_fresh x b \<sigma> H"
   have Mp: "prob_space M" by unfold_locales
   have setsP0: "sets P0 = {{}, space M}" unfolding P0_def by (simp add: sigma_sets_empty_eq)
   have spP0: "space P0 = space M" unfolding P0_def by simp
@@ -289,16 +289,16 @@ proof -
     by (simp_all add: dends_def dend_outcome_def tr)
   have pos: "dpstate t k \<omega> j s = (if j = 0 \<and> s = 0 then Some k else None)" for \<omega> j s
     by (auto simp: dpstate_def tr_pos_def tr zero_enat_def zero_ereal_def)
-  have fin: "map_option fst (tr_fin (dtr t (k, \<omega>) ())) = Some k" for \<omega>
+  have fin: "map_option fst (tr_fin (SHP_trace t (k, \<omega>) ())) = Some k" for \<omega>
     by (simp add: tr)
   have "dfresh_end P0 t k"
   proof (rule dfresh_endI)
     show "{\<omega> \<in> space M. dends t k \<omega>} \<in> sets P0" by (simp add: ends setsP0)
-    show "(\<lambda>\<omega>. tr_len (dtr t (k, \<omega>) ())) \<in> P0 \<rightarrow>\<^sub>M count_space UNIV" by (simp add: tr)
-    show "(\<lambda>\<omega>. tr_dur (dtr t (k, \<omega>) ()) j) \<in> borel_measurable P0" for j by (simp add: tr)
+    show "(\<lambda>\<omega>. tr_len (SHP_trace t (k, \<omega>) ())) \<in> P0 \<rightarrow>\<^sub>M count_space UNIV" by (simp add: tr)
+    show "(\<lambda>\<omega>. tr_dur (SHP_trace t (k, \<omega>) ()) j) \<in> borel_measurable P0" for j by (simp add: tr)
     show "(\<lambda>\<omega>. dpstate t k \<omega> j s) \<in> P0 \<rightarrow>\<^sub>M option_measure S" for j s
       unfolding pos using k by (intro measurable_const) (simp add: space_option_measure)
-    show "(\<lambda>\<omega>. map_option fst (tr_fin (dtr t (k, \<omega>) ()))) \<in> P0 \<rightarrow>\<^sub>M option_measure S"
+    show "(\<lambda>\<omega>. map_option fst (tr_fin (SHP_trace t (k, \<omega>) ()))) \<in> P0 \<rightarrow>\<^sub>M option_measure S"
       unfolding fin using k by (intro measurable_const) (simp add: space_option_measure)
     show "dend_outcome t k \<omega> \<in> space M" if "\<omega> \<in> space M" "dends t k \<omega>" for \<omega> using that by (simp add: ends)
     show "{\<omega> \<in> space M. dends t k \<omega> \<and> dend_outcome t k \<omega> \<in> B} \<in> sets M" if "B \<in> sets M" for B
@@ -316,7 +316,7 @@ qed
 
 lemma dfresh_end_dSDE_md_all:
   assumes x: "vwb_lens x" and k: "k \<in> space S" and put: "put\<^bsub>x\<^esub> k \<in> borel \<rightarrow>\<^sub>M S"
-  shows "\<exists>P. dfresh_end P (dSDE_fresh x b \<sigma> H) k"
+  shows "\<exists>P. dfresh_end P (SDE_fresh x b \<sigma> H) k"
 proof (cases "sde_ok_md x b \<sigma> H k")
   case True then show ?thesis by (rule dfresh_end_dSDE_md[OF _ put])
 next
@@ -325,8 +325,8 @@ qed
 
 lemma dSDE_fresh_md_end_frontier:
   assumes ok: "sde_ok_md x b \<sigma> H k"
-  shows "AE \<omega> in M. dends (dSDE_fresh x b \<sigma> H) k \<omega> \<longrightarrow>
-    get\<^bsub>x\<^esub> (dend_state (dSDE_fresh x b \<sigma> H) k \<omega>) \<in> frontier {u. H (put\<^bsub>x\<^esub> k u)}"
+  shows "AE \<omega> in M. dends (SDE_fresh x b \<sigma> H) k \<omega> \<longrightarrow>
+    get\<^bsub>x\<^esub> (dend_state (SDE_fresh x b \<sigma> H) k \<omega>) \<in> frontier {u. H (put\<^bsub>x\<^esub> k u)}"
 proof -
   have x: "vwb_lens x" using ok by (simp add: sde_ok_md_def)
   show ?thesis

@@ -1,31 +1,29 @@
-theory SdL_Dense_Platzer
-  imports SdL_Platzer_Equiv SdL_Time_example SHP_Dense_Fresh
+theory SdL_Platzer
+  imports SdL_Platzer_Equiv SdL_Projection SdL_Time_example SHP_Fresh
 begin
 
 section \<open> Platzer's formulation and the superdense core: a projection \<close>
 
-text \<open> PLAN.md, step 7.5. Not in ROOT. @{text SdL_Platzer_Equiv} shows that the pointwise
-  programs of @{text SHP} correspond to Platzer's programs on partial random states, and that
-  every operator commutes with the bijection @{text \<phi>}. The superdense programs
-  (@{text dshp}) are traces of segments, not processes in time, so they are not in that
-  bijection. What survives is a projection @{text dproj} (@{text SHP_Dense}) onto the old
-  type, which keeps the state at the last micro-step at each time and the end state at the
+text \<open> @{text SdL_Platzer_Equiv} shows that the programs of @{text SHP_Time} correspond
+  to Platzer's programs on partial random states by the bijection @{text \<phi>}. A superdense
+  program is a trace of segments and is not in that bijection. The projection @{text dproj}
+  (@{text SdL_Projection}) keeps the last micro-step at each time and the end state at the
   total duration. Platzer's program for a superdense @{text \<alpha>} is then
-  @{text "\<phi> (dest_SHP (dproj \<alpha>))"}, and Platzer's diamond is the old diamond of @{text "dproj \<alpha>"}.
+  @{text "\<phi> (dest_SHP_time (dproj \<alpha>))"}, and Platzer's diamond is the time diamond of
+  @{text "dproj \<alpha>"}.
 
-  Statement changes. The old equivalence lemmas are equalities of raw functions
-  (@{text "\<phi> (dest_SHP (SHP_seq \<alpha> \<beta>)) = P_seq \<dots>"}). For @{text dproj} they can only hold up to
-  agreement (@{text P_agree}, the raw version of @{text dagree}: the same stop time and the
-  same process up to it), because the projection of a composite is the composite of the
-  projections only up to the process after the stop time. Counterexample for equality:
-  @{text "dproj (dskip ;D dskip)"} and @{text "dproj dskip ; dproj dskip"} have the same
-  stop time 0 but are only compared at times up to it; @{text SHP_agree} was introduced for
-  exactly this reason (Decision 10). For @{text dcond} the projection commutes exactly.
+  The time-only equivalence lemmas are equalities of raw functions. For @{text dproj},
+  sequencing holds up to agreement (@{text P_agree}, the raw form of @{text dagree}):
+  the stop times and the processes up to the stop time coincide. For example, take a
+  failed test followed by skip. Both projections stop at time 0 without an end. At
+  time 1, outside the run, the projection of the composite returns the initial state
+  from the test's segment, whereas the composite of the projections returns None.
+  For @{text SHP_cond} the projection commutes exactly.
   Star needs the hypothesis of @{text dproj_star}: a zero-time run of the body that does not
   end must block at once (counterexample: the body @{text "x := 1 ; ?false"}, where the new
   loop is stuck after the assignment and the old loop ends).
 
-  The diamonds are not equal either: @{text "\<langle>dproj \<alpha>\<rangle> f \<le> \<langle>\<alpha>\<rangle> f"} for @{text "0 \<le> f"}, strictly
+  The diamonds are not equal either: @{text "\<langle>dproj \<alpha>\<rangle>\<^sub>T f \<le> \<langle>\<alpha>\<rangle> f"} for @{text "0 \<le> f"}, strictly
   for @{text "x := 30 ; x := 20"} (below). \<close>
 
 subsection \<open> Agreement of raw programs \<close>
@@ -77,39 +75,39 @@ qed
 subsection \<open> The old equivalence holds for the projection of each constructor \<close>
 
 lemma \<phi>_dproj_discrete:
-  "P_agree (\<phi> (dest_SHP_time (dproj (ddiscrete P))))
+  "P_agree (\<phi> (dest_SHP_time (dproj (discrete_SHP P))))
      (P_discrete (\<lambda>Z \<omega>. Option.bind (Z \<omega>) (\<lambda>k. P k \<omega>)))"
   using \<phi>_agree[OF dproj_discrete[of P]] by (simp add: \<phi>_discrete_SHP)
 
-lemma \<phi>_dproj_test: "P_agree (\<phi> (dest_SHP_time (dproj (dtest H)))) (P_test H)"
+lemma \<phi>_dproj_test: "P_agree (\<phi> (dest_SHP_time (dproj (SHP_test H)))) (P_test H)"
   using \<phi>_agree[OF dproj_test[of H]] by (simp add: \<phi>_test)
 
-lemma \<phi>_dproj_assign: "P_agree (\<phi> (dest_SHP_time (dproj (dassign \<sigma>)))) (P_assign \<sigma>)"
+lemma \<phi>_dproj_assign: "P_agree (\<phi> (dest_SHP_time (dproj (SHP_assign \<sigma>)))) (P_assign \<sigma>)"
   using \<phi>_agree[OF dproj_discrete[of "\<lambda>k \<omega>. Some (\<sigma> k)"]]
-  by (simp add: dassign_def SHP_assign_time_def[symmetric] \<phi>_assign)
+  by (simp add: SHP_assign_def SHP_assign_time_def[symmetric] \<phi>_assign)
 
 lemma \<phi>_dproj_rand_assign:
-  "P_agree (\<phi> (dest_SHP_time (dproj (drand_assign l X)))) (P_rand_assign l X)"
+  "P_agree (\<phi> (dest_SHP_time (dproj (SHP_rand_assign l X)))) (P_rand_assign l X)"
   using \<phi>_agree[OF dproj_discrete[of "\<lambda>k \<omega>. Some (put\<^bsub>l\<^esub> k (X \<omega>))"]]
-  by (simp add: drand_assign_def SHP_rand_assign_time_def[symmetric] \<phi>_rand_assign)
+  by (simp add: SHP_rand_assign_def SHP_rand_assign_time_def[symmetric] \<phi>_rand_assign)
 
 lemma \<phi>_dproj_seq:
-  "P_agree (\<phi> (dest_SHP_time (dproj (\<alpha> ;\<^sub>D \<beta>))))
+  "P_agree (\<phi> (dest_SHP_time (dproj (\<alpha> ; \<beta>))))
      (P_seq (\<phi> (dest_SHP_time (dproj \<alpha>))) (\<phi> (dest_SHP_time (dproj \<beta>))))"
   using \<phi>_agree[OF dproj_seq[of \<alpha> \<beta>]] by (simp add: \<phi>_seq)
 
 lemma \<phi>_dproj_cond:
-  "\<phi> (dest_SHP_time (dproj (dcond b \<alpha> \<beta>))) =
+  "\<phi> (dest_SHP_time (dproj (SHP_cond b \<alpha> \<beta>))) =
      P_cond b (\<phi> (dest_SHP_time (dproj \<alpha>))) (\<phi> (dest_SHP_time (dproj \<beta>)))"
   by (simp add: dproj_cond \<phi>_cond)
 
 lemma \<phi>_dproj_pow:
-  "P_agree (\<phi> (dest_SHP_time (dproj (dpow n \<alpha>)))) (P_pow n (\<phi> (dest_SHP_time (dproj \<alpha>))))"
+  "P_agree (\<phi> (dest_SHP_time (dproj (SHP_pow n \<alpha>)))) (P_pow n (\<phi> (dest_SHP_time (dproj \<alpha>))))"
   using \<phi>_agree[OF dagree_pow[of n \<alpha>]] by (simp add: \<phi>_pow)
 
 lemma \<phi>_dproj_star:
-  assumes "\<And>k \<omega>. tr_fin (dtr \<alpha> k \<omega>) = None \<Longrightarrow> tr_total (dtr \<alpha> k \<omega>) = 0 \<Longrightarrow> dblocks \<alpha> k \<omega>"
-  shows "P_agree (\<phi> (dest_SHP_time (dproj (dstar \<alpha>))))
+  assumes "\<And>k \<omega>. tr_fin (SHP_trace \<alpha> k \<omega>) = None \<Longrightarrow> tr_total (SHP_trace \<alpha> k \<omega>) = 0 \<Longrightarrow> SHP_blocks \<alpha> k \<omega>"
+  shows "P_agree (\<phi> (dest_SHP_time (dproj (SHP_star \<alpha>))))
      (\<phi> (dest_SHP_time (SHP_star_time (dproj \<alpha>))))"
   by (rule \<phi>_agree[OF dproj_star[OF assms]])
 
@@ -138,14 +136,14 @@ proof (rule app_sdl_inject[THEN iffD1], intro ext)
     done
 qed
 
-lemma fdia_dproj_seq: "SdL_fdia_time (dproj (\<alpha> ;\<^sub>D \<beta>)) f = SdL_fdia_time (dproj \<alpha> ;\<^sub>T dproj \<beta>) f"
+lemma fdia_dproj_seq: "SdL_fdia_time (dproj (\<alpha> ; \<beta>)) f = SdL_fdia_time (dproj \<alpha> ;\<^sub>T dproj \<beta>) f"
   by (rule fdia_agree[OF dproj_seq])
 
 lemma fdia_dproj_cond:
-  "SdL_fdia_time (dproj (dcond b \<alpha> \<beta>)) f = SdL_fdia_time (SHP_cond_time b (dproj \<alpha>) (dproj \<beta>)) f"
+  "SdL_fdia_time (dproj (SHP_cond b \<alpha> \<beta>)) f = SdL_fdia_time (SHP_cond_time b (dproj \<alpha>) (dproj \<beta>)) f"
   by (simp add: dproj_cond)
 
-lemma fdia_dproj_pow: "SdL_fdia_time (dproj (dpow n \<alpha>)) f = SdL_fdia_time (SHP_pow_time n (dproj \<alpha>)) f"
+lemma fdia_dproj_pow: "SdL_fdia_time (dproj (SHP_pow n \<alpha>)) f = SdL_fdia_time (SHP_pow_time n (dproj \<alpha>)) f"
   by (rule fdia_agree[OF dagree_pow])
 
 text \<open> Platzer's diamond of the projection is the old diamond of @{text "dproj \<alpha>"}
@@ -155,13 +153,13 @@ text \<open> Platzer's diamond of the projection is the old diamond of @{text "d
 
 lemma platzer_fdia_le:
   assumes "0 \<le> f"
-  shows "P_fdia (\<phi> (dest_SHP_time (dproj \<alpha>))) (\<xi> (app_sdl f)) Z \<omega> \<le> \<xi> (app_sdl (dfdia \<alpha> f)) Z \<omega>"
+  shows "P_fdia (\<phi> (dest_SHP_time (dproj \<alpha>))) (\<xi> (app_sdl f)) Z \<omega> \<le> \<xi> (app_sdl (SdL_fdia \<alpha> f)) Z \<omega>"
 proof -
   have "P_fdia (\<phi> (dest_SHP_time (dproj \<alpha>))) (\<xi> (app_sdl f)) Z \<omega>
       = \<xi> (app_sdl (SdL_fdia_time (dproj \<alpha>) f)) Z \<omega>"
     by (simp add: \<xi>_fdia_time)
-  also have "\<dots> \<le> \<xi> (app_sdl (dfdia \<alpha> f)) Z \<omega>"
-    using \<xi>_less_eq[of "SdL_fdia_time (dproj \<alpha>) f" "dfdia \<alpha> f"] dproj_le[OF assms] by blast
+  also have "\<dots> \<le> \<xi> (app_sdl (SdL_fdia \<alpha> f)) Z \<omega>"
+    using \<xi>_less_eq[of "SdL_fdia_time (dproj \<alpha>) f" "SdL_fdia \<alpha> f"] dproj_le[OF assms] by blast
   finally show ?thesis .
 qed
 
@@ -173,7 +171,7 @@ text \<open> PLAN.md, step 6F.6. Platzer's formulation has one probabilistic cho
   programs over the extended state (the program state with the remaining outcome), so the
   projection @{const dproj} and the equivalence @{text \<phi>} apply to them at that state type
   without change. Platzer's form of the draw is a discrete step on the extended state, and
-  that of the choice is a conditional (exact, as for @{const dcond}) on the current draw, whose
+  that of the choice is a conditional (exact, as for @{const SHP_cond}) on the current draw, whose
   branches begin with the draw.
 
   What the old operators did with the global uniform now happens after @{emph \<open>freezing\<close>} the
@@ -216,7 +214,7 @@ text \<open> @{text freeze} (SHP_Fresh) runs an old program under the outcome it
   formulation: the Platzer program of a frozen program is the Platzer program of the old one
   on the extended state. \<close>
 
-definition dfreeze :: "('a, 's) shp_time \<Rightarrow> ('a, 's) fdshp" where
+definition dfreeze :: "('a, 's) shp_time \<Rightarrow> ('a, 's) fshp" where
 "dfreeze \<alpha> = dclocked (\<lambda>_ \<omega>. \<omega>) \<alpha>"
 
 lemma dfreeze_eq: "dfreeze \<alpha> = dflow (freeze \<alpha>)"
@@ -237,7 +235,7 @@ text \<open> The diamond of a frozen program is the old diamond, read at the sta
 
 lemma dfdia_dfreeze:
   assumes st: "SHP_starts_time \<alpha>" and f0: "0 \<le> f"
-  shows "dfdia (dfreeze \<alpha>) (lift_sdl f) = lift_sdl (SdL_fdia_time \<alpha> f)"
+  shows "SdL_fdia (dfreeze \<alpha>) (lift_sdl f) = lift_sdl (SdL_fdia_time \<alpha> f)"
 proof -
   have "0 \<le> lift_sdl f"
   proof -
@@ -277,13 +275,13 @@ text \<open> The old global choice read the uniform @{term "U \<omega>"} of the 
   different draws. As a trace and as a diamond of frozen branches. \<close>
 
 lemma dfoplus_frozen:
-  "dtr (dfoplus V \<delta> p \<alpha> \<beta>) z u =
-     (if V (snd z) \<le> p then dtr (ddraw \<delta> ;\<^sub>D \<alpha>) z u else dtr (ddraw \<delta> ;\<^sub>D \<beta>) z u)"
-  by (simp add: dfoplus_def dcond.rep_eq)
+  "SHP_trace (dfoplus V \<delta> p \<alpha> \<beta>) z u =
+     (if V (snd z) \<le> p then SHP_trace (ddraw \<delta> ; \<alpha>) z u else SHP_trace (ddraw \<delta> ; \<beta>) z u)"
+  by (simp add: dfoplus_def SHP_cond.rep_eq)
 
 lemma dfdia_foplus_freeze:
   assumes a: "SHP_starts_time \<alpha>" and b: "SHP_starts_time \<beta>" and f0: "0 \<le> f"
-  shows "app_sdl (dfdia (dfoplus V \<delta> p (dfreeze \<alpha>) (dfreeze \<beta>)) (lift_sdl f)) (k, \<omega>) u =
+  shows "app_sdl (SdL_fdia (dfoplus V \<delta> p (dfreeze \<alpha>) (dfreeze \<beta>)) (lift_sdl f)) (k, \<omega>) u =
     sup (app_sdl f k \<omega>)
         (if V \<omega> \<le> p then app_sdl (SdL_fdia_time \<alpha> f) k (\<delta> \<omega>) else app_sdl (SdL_fdia_time \<beta> f) k (\<delta> \<omega>))"
   by (simp add: dfdia_foplus dfdia_dfreeze[OF a f0] dfdia_dfreeze[OF b f0])
@@ -297,18 +295,18 @@ text \<open> Old semantics: the run @{text "x := 30 ; x := 20"} takes no time, s
   sees only its end state, where @{text "x = 20"}. \<close>
 
 lemma old_two_assign:
-  "app_sdl (SdL_fdia_time (dproj (dassign [x \<leadsto> 30] ;\<^sub>D dassign [x \<leadsto> 20])) f) k \<omega> =
+  "app_sdl (SdL_fdia_time (dproj (SHP_assign [x \<leadsto> 30] ; SHP_assign [x \<leadsto> 20])) f) k \<omega> =
      app_sdl f ([x \<leadsto> 20] ([x \<leadsto> 30] k)) \<omega>"
 proof -
-  have a: "SHP_agree (dproj (dassign [x \<leadsto> 30] ;\<^sub>D dassign [x \<leadsto> 20]))
+  have a: "SHP_agree (dproj (SHP_assign [x \<leadsto> 30] ; SHP_assign [x \<leadsto> 20]))
       (SHP_assign_time [x \<leadsto> 30] ;\<^sub>T SHP_assign_time [x \<leadsto> 20])"
   proof (rule SHP_agree_trans)
-    show "SHP_agree (dproj (dassign [x \<leadsto> 30] ;\<^sub>D dassign [x \<leadsto> 20])) (dproj (dassign [x \<leadsto> 30]) ;\<^sub>T dproj (dassign [x \<leadsto> 20]))"
-      using dproj_seq[of "dassign [x \<leadsto> 30]" "dassign [x \<leadsto> 20]"] by (simp add: dagree_eq)
-    show "SHP_agree (dproj (dassign [x \<leadsto> 30]) ;\<^sub>T dproj (dassign [x \<leadsto> 20])) (SHP_assign_time [x \<leadsto> 30] ;\<^sub>T SHP_assign_time [x \<leadsto> 20])"
-      by (rule SHP_agree_seq) (simp_all add: dassign_def SHP_assign_time_def dproj_discrete[unfolded dagree_eq])
+    show "SHP_agree (dproj (SHP_assign [x \<leadsto> 30] ; SHP_assign [x \<leadsto> 20])) (dproj (SHP_assign [x \<leadsto> 30]) ;\<^sub>T dproj (SHP_assign [x \<leadsto> 20]))"
+      using dproj_seq[of "SHP_assign [x \<leadsto> 30]" "SHP_assign [x \<leadsto> 20]"] by (simp add: dagree_eq)
+    show "SHP_agree (dproj (SHP_assign [x \<leadsto> 30]) ;\<^sub>T dproj (SHP_assign [x \<leadsto> 20])) (SHP_assign_time [x \<leadsto> 30] ;\<^sub>T SHP_assign_time [x \<leadsto> 20])"
+      by (rule SHP_agree_seq) (simp_all add: SHP_assign_def SHP_assign_time_def dproj_discrete[unfolded dagree_eq])
   qed
-  have "SdL_fdia_time (dproj (dassign [x \<leadsto> 30] ;\<^sub>D dassign [x \<leadsto> 20])) f =
+  have "SdL_fdia_time (dproj (SHP_assign [x \<leadsto> 30] ; SHP_assign [x \<leadsto> 20])) f =
         SdL_fdia_time (SHP_assign_time [x \<leadsto> 30] ;\<^sub>T SHP_assign_time [x \<leadsto> 20]) f"
     by (rule fdia_agree[OF a[folded dagree_eq]])
   moreover have "app_sdl (SdL_fdia_time (discrete_SHP_time (\<lambda>k \<omega>. Some ([x \<leadsto> 20] k))) f) k' \<omega> = app_sdl f ([x \<leadsto> 20] k') \<omega>" for k'
@@ -321,25 +319,25 @@ text \<open> Superdense semantics: the diamond also sees the intermediate state,
   @{text "x = 30"}. \<close>
 
 lemma new_two_assign_ge:
-  "app_sdl f ([x \<leadsto> 30] k) \<omega> \<le> app_sdl (dfdia (dassign [x \<leadsto> 30] ;\<^sub>D dassign [x \<leadsto> 20]) f) k \<omega>"
-  by (simp add: dseq_eq sup_sdl_app dassign le_max_iff_disj)
+  "app_sdl f ([x \<leadsto> 30] k) \<omega> \<le> app_sdl (SdL_fdia (SHP_assign [x \<leadsto> 30] ; SHP_assign [x \<leadsto> 20]) f) k \<omega>"
+  by (simp add: seq_eq sup_sdl_app assign le_max_iff_disj)
 
 lemma platzer_strict:
   defines "f \<equiv> SdL_fun (\<lambda>k. max 0 (get\<^bsub>x\<^esub> k))"
   shows "0 \<le> f"
-    and "app_sdl (SdL_fdia_time (dproj (dassign [x \<leadsto> 30] ;\<^sub>D dassign [x \<leadsto> 20])) f) k \<omega> = 20"
-    and "30 \<le> app_sdl (dfdia (dassign [x \<leadsto> 30] ;\<^sub>D dassign [x \<leadsto> 20]) f) k \<omega>"
-    and "app_sdl (SdL_fdia_time (dproj (dassign [x \<leadsto> 30] ;\<^sub>D dassign [x \<leadsto> 20])) f) k \<omega>
-       < app_sdl (dfdia (dassign [x \<leadsto> 30] ;\<^sub>D dassign [x \<leadsto> 20]) f) k \<omega>"
+    and "app_sdl (SdL_fdia_time (dproj (SHP_assign [x \<leadsto> 30] ; SHP_assign [x \<leadsto> 20])) f) k \<omega> = 20"
+    and "30 \<le> app_sdl (SdL_fdia (SHP_assign [x \<leadsto> 30] ; SHP_assign [x \<leadsto> 20]) f) k \<omega>"
+    and "app_sdl (SdL_fdia_time (dproj (SHP_assign [x \<leadsto> 30] ; SHP_assign [x \<leadsto> 20])) f) k \<omega>
+       < app_sdl (SdL_fdia (SHP_assign [x \<leadsto> 30] ; SHP_assign [x \<leadsto> 20]) f) k \<omega>"
 proof -
   show "0 \<le> f" unfolding f_def
     by (rule SdL_leqI) (simp add: SdL_fun.rep_eq zero_sdl.rep_eq le_max_iff_disj)
-  show old: "app_sdl (SdL_fdia_time (dproj (dassign [x \<leadsto> 30] ;\<^sub>D dassign [x \<leadsto> 20])) f) k \<omega> = 20"
+  show old: "app_sdl (SdL_fdia_time (dproj (SHP_assign [x \<leadsto> 30] ; SHP_assign [x \<leadsto> 20])) f) k \<omega> = 20"
     unfolding f_def by (simp add: old_two_assign SdL_fun.rep_eq usubst_eval)
-  show new: "30 \<le> app_sdl (dfdia (dassign [x \<leadsto> 30] ;\<^sub>D dassign [x \<leadsto> 20]) f) k \<omega>"
+  show new: "30 \<le> app_sdl (SdL_fdia (SHP_assign [x \<leadsto> 30] ; SHP_assign [x \<leadsto> 20]) f) k \<omega>"
     using new_two_assign_ge[of f k \<omega>] unfolding f_def by (simp add: SdL_fun.rep_eq usubst_eval)
-  show "app_sdl (SdL_fdia_time (dproj (dassign [x \<leadsto> 30] ;\<^sub>D dassign [x \<leadsto> 20])) f) k \<omega>
-       < app_sdl (dfdia (dassign [x \<leadsto> 30] ;\<^sub>D dassign [x \<leadsto> 20]) f) k \<omega>"
+  show "app_sdl (SdL_fdia_time (dproj (SHP_assign [x \<leadsto> 30] ; SHP_assign [x \<leadsto> 20])) f) k \<omega>
+       < app_sdl (SdL_fdia (SHP_assign [x \<leadsto> 30] ; SHP_assign [x \<leadsto> 20]) f) k \<omega>"
     unfolding old by (rule order_less_le_trans[OF _ new]) simp
 qed
 

@@ -4,8 +4,8 @@ begin
 
 section \<open> Iteration and fresh randomness \<close>
 
-text \<open> Fresh ends of the loop (PLAN.md, Phase 6, "Star and fresh randomness: options";
-  SOUNDNESS.md entries 20 to 22). Not in ROOT.
+text \<open> Fresh ends of the time-only loop (PLAN.md, Phase 6, "Star and fresh randomness:
+  options"; SOUNDNESS.md entries 20 to 22).
 
   @{const SHP_star_time} ends where its body blocks: at the final time it is in the state after the
   last iteration actually taken. Taking the least power that attains the final time instead would
@@ -126,7 +126,7 @@ proof -
   qed
 qed
 
-lemma SHP_seq_assoc: "(\<alpha> ;\<^sub>T \<beta>) ;\<^sub>T \<gamma> = \<alpha> ;\<^sub>T (\<beta> ;\<^sub>T \<gamma>)"
+lemma SHP_seq_assoc_time: "(\<alpha> ;\<^sub>T \<beta>) ;\<^sub>T \<gamma> = \<alpha> ;\<^sub>T (\<beta> ;\<^sub>T \<gamma>)"
   by (rule SHP_eqI[OF SHP_time_seq_assoc SHP_process_seq_assoc])
 
 text \<open> Two programs agree if they have the same stop times and the same states up to them.
@@ -217,7 +217,7 @@ next
   case (Suc n)
   have "SHP_agree (\<alpha> ;\<^sub>T SHP_pow_time (Suc n) \<alpha>) (\<alpha> ;\<^sub>T (SHP_pow_time n \<alpha> ;\<^sub>T \<alpha>))"
     by (rule SHP_agree_seq[OF SHP_agree_refl Suc.IH])
-  then show ?case by (simp add: SHP_seq_assoc)
+  then show ?case by (simp add: SHP_seq_assoc_time)
 qed
 
 lemma SHP_time_pow_Suc:

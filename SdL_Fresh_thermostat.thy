@@ -1,13 +1,13 @@
-theory SdL_Dense_Fresh_thermostat
-  imports SdL_Dense_thermostat SdL_Dense_Fresh_SDE
+theory SdL_Fresh_thermostat
+  imports SdL_thermostat SdL_Fresh_SDE
 begin
 
 section \<open> The thermostat on fresh programs \<close>
 
-text \<open> PLAN.md, step 6F.6. The thermostat of @{text SdL_Dense_thermostat} built from the fresh
+text \<open> PLAN.md, step 6F.6. The thermostat of @{text SdL_thermostat} built from the fresh
   constructors of the skew product (Decision 9): assignments and guards act on the state
   component (@{const dfassign}, a conditional whose guard reads the state), the loop is
-  @{const dstar}, and each SDE is the fresh SDE @{text dSDE_fresh}, driven by the noise that remains
+  @{const SHP_star}, and each SDE is the fresh SDE @{text SDE_fresh}, driven by the noise that remains
   after everything before it. In the old program every iteration of the loop restarted the
   noise at time 0 (SOUNDNESS.md, entry 17), so the iterations were perfectly correlated; here
   the second iteration is driven by the increments after the end of the first. The thermostat
@@ -24,17 +24,17 @@ declare [[literal_variables]]
 locale thermostat_fresh = thermostat_sde + sdl_fresh
 begin
 
-definition "dfOn_SDE \<equiv> dSDE_fresh1 temp (temp + increase_rate)\<^sub>e (0.1)\<^sub>e (temp < 25)\<^sub>e"
+definition "dfOn_SDE \<equiv> SDE_fresh1 temp (temp + increase_rate)\<^sub>e (0.1)\<^sub>e (temp < 25)\<^sub>e"
 
-definition "dfOff_SDE \<equiv> dSDE_fresh1 temp (temp - decrease_rate)\<^sub>e (0.1)\<^sub>e (temp > 20)\<^sub>e"
+definition "dfOff_SDE \<equiv> SDE_fresh1 temp (temp - decrease_rate)\<^sub>e (0.1)\<^sub>e (temp > 20)\<^sub>e"
 
 definition "dfupdate_state \<equiv>
-  dcond (\<lambda>z. (temp \<le> 20)\<^sub>e (fst z)) (dfassign [state \<leadsto> On]) (dfassign [state \<leadsto> Off])"
+  SHP_cond (\<lambda>z. (temp \<le> 20)\<^sub>e (fst z)) (dfassign [state \<leadsto> On]) (dfassign [state \<leadsto> Off])"
 
-definition "dfsystem \<equiv> dfassign [temp \<leadsto> 20] ;\<^sub>D
-   dstar (
-      dfupdate_state ;\<^sub>D
-      dcond (\<lambda>z. (state = On)\<^sub>e (fst z))
+definition "dfsystem \<equiv> dfassign [temp \<leadsto> 20] ;
+   SHP_star (
+      dfupdate_state ;
+      SHP_cond (\<lambda>z. (state = On)\<^sub>e (fst z))
            dfOn_SDE
            dfOff_SDE
    )"
@@ -44,7 +44,7 @@ text \<open> Heating never overshoots: every state of the run (the initial one i
 
 lemma dfOn_SDE_temp_bound:
   assumes "get\<^bsub>temp\<^esub> k \<le> 25"
-  shows "app_sdl (dfdia dfOn_SDE (lift_sdl (SdL_fun (temp)\<^sup>e))) (k, \<omega>) () \<le> 25"
+  shows "app_sdl (SdL_fdia dfOn_SDE (lift_sdl (SdL_fun (temp)\<^sup>e))) (k, \<omega>) () \<le> 25"
 proof (cases "get\<^bsub>temp\<^esub> k < 25")
   case True
   show ?thesis unfolding dfOn_SDE_def

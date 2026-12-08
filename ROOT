@@ -12,8 +12,11 @@ session SdL = SdL_Base +
     SHP_Time
     SdL_Formula
     SdL_Time
+    SHP
+    SdL
     SdL_prob
     SdL_Time_measurable
+    SdL_measurable
     SdL_SDE
     SdL_SDE_MD
     SdL_SDE_sem
@@ -22,28 +25,27 @@ session SdL = SdL_Base +
     SdL_SDE_Measurable_MD
     SdL_SDE_Ville_MD
     SdL_SDE_Scalar
-    SdL_Platzer_Equiv
-    SdL_Time_example
-    SdL_Time_thermostat
     SHP_Fresh_Time
-    SHP_Time_Iteration
-    SHP_Fresh_Model
-    SHP_Dense
-    SdL_Dense_measurable
-    SdL_Dense_SDE
-    SHP_Dense_Fresh
-    SdL_Dense_box
-    SdL_Dense_example
-    SdL_Dense_thermostat
-    SdL_Dense_Platzer
-    SdL_Dense_Fresh_SDE
     SdL_SDE_Fresh_MD
+    SHP_Time_Iteration
+    SdL_Projection
+    SdL_SDE_Trace
+    SdL_box
+    SHP_Fresh
+    SHP_Fresh_Model
+    SdL_Fresh_SDE
     SdL_SDE_Rules_MD
+    SdL_Time_example
     SdL_Time_example_2D
-    SdL_Dense_example_2D
-    SdL_Dense_Fresh_example_2D
-    SdL_Dense_Fresh_example
-    SdL_Dense_Fresh_thermostat
-    SdL_Dense_Fresh_loop
-    SdL_Dense_Fresh_horizon
-    SdL_Dense_Fresh_thermostat_clock
+    SdL_example
+    SdL_example_2D
+    SdL_Time_thermostat
+    SdL_thermostat
+    SdL_Platzer_Equiv
+    SdL_Platzer
+    SdL_Fresh_example
+    SdL_Fresh_example_2D
+    SdL_Fresh_thermostat
+    SdL_Fresh_loop
+    SdL_Fresh_horizon
+    SdL_Fresh_thermostat_clock

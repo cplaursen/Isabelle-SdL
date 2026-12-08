@@ -1,13 +1,12 @@
-theory SdL_Dense_example
-  imports SdL_Time_example SdL_Dense_SDE
+theory SdL_example
+  imports SdL_Time_example SdL_SDE_Trace
 begin
 
 section \<open> The example in superdense time \<close>
 
-text \<open> PLAN.md, step 7.5. Not in ROOT. This is @{text SdL_example} on the superdense core. The
-  program, the SDE, the coefficient lemmas (@{text example_coeffs},
-  @{text example_open}, @{text example_c2}) and the generator computation are
-  reused from @{text SdL_example} unchanged; the differential rule is @{text ddiff}.
+text \<open> The scalar example of @{text SdL_Time_example} on the superdense core. The
+  coefficient lemmas (@{text example_coeffs}, @{text example_open}, @{text example_c2}) and
+  the generator computation are reused; the differential rule is @{text ddiff}.
 
   One statement changes, @{text example} (and @{text example_step}): it needs the
   precondition @{text "x^2 + y^2 \<le> 1/3"} at the initial state @{text Z}. In the old semantics the
@@ -27,13 +26,13 @@ text \<open> The discrete prefix. The bound needs the precondition at @{text Z}:
 
 lemma dexample_step:
   assumes pre: "get\<^bsub>x\<^esub> Z ^ 2 + get\<^bsub>y\<^esub> Z ^ 2 \<le> 1/3"
-  shows "app_sdl (dfdia (dtest (x\<^sup>2 + y\<^sup>2 \<le> 1/3)\<^sub>e ;\<^sub>D dassign [x \<leadsto> x/2])
+  shows "app_sdl (SdL_fdia (SHP_test (x\<^sup>2 + y\<^sup>2 \<le> 1/3)\<^sub>e ; SHP_assign [x \<leadsto> x/2])
             (SdL_fun (x\<^sup>2 + y\<^sup>2)\<^sub>e)) Z \<omega> \<le> ereal (1 * (1/3))"
 proof -
   have H: "(x\<^sup>2 + y\<^sup>2 \<le> 1/3)\<^sub>e Z" using pre by simp
   show ?thesis
     using H pre zero_le_power2[of "get\<^bsub>x\<^esub> Z"]
-    by (simp add: dtest_seq dassign SdL_fun.rep_eq subst_app_def usubst_eval power_divide)
+    by (simp add: dtest_seq assign SdL_fun.rep_eq subst_app_def usubst_eval power_divide)
 qed
 
 text \<open> Without the precondition the prefix bound fails: the diamond is at least the value at
@@ -41,11 +40,11 @@ text \<open> Without the precondition the prefix bound fails: the diamond is at 
 
 lemma dexample_step_fails:
   assumes "1/3 < get\<^bsub>x\<^esub> Z ^ 2 + get\<^bsub>y\<^esub> Z ^ 2"
-  shows "\<not> app_sdl (dfdia (dtest (x\<^sup>2 + y\<^sup>2 \<le> 1/3)\<^sub>e ;\<^sub>D dassign [x \<leadsto> x/2])
+  shows "\<not> app_sdl (SdL_fdia (SHP_test (x\<^sup>2 + y\<^sup>2 \<le> 1/3)\<^sub>e ; SHP_assign [x \<leadsto> x/2])
             (SdL_fun (x\<^sup>2 + y\<^sup>2)\<^sub>e)) Z \<omega> \<le> ereal (1 * (1/3))"
 proof -
   have "app_sdl (SdL_fun (x\<^sup>2 + y\<^sup>2)\<^sub>e) Z \<omega>
-      \<le> app_sdl (dfdia (dtest (x\<^sup>2 + y\<^sup>2 \<le> 1/3)\<^sub>e ;\<^sub>D dassign [x \<leadsto> x/2]) (SdL_fun (x\<^sup>2 + y\<^sup>2)\<^sub>e)) Z \<omega>"
+      \<le> app_sdl (SdL_fdia (SHP_test (x\<^sup>2 + y\<^sup>2 \<le> 1/3)\<^sub>e ; SHP_assign [x \<leadsto> x/2]) (SdL_fun (x\<^sup>2 + y\<^sup>2)\<^sub>e)) Z \<omega>"
     by (rule sdl_le_app[OF dfdia_ge])
   moreover have "ereal (1 * (1/3)) < app_sdl (SdL_fun (x\<^sup>2 + y\<^sup>2)\<^sub>e) Z \<omega>"
     using assms by (simp add: SdL_fun.rep_eq)
@@ -59,13 +58,13 @@ text \<open> The example in a probabilistic setting with SDE semantics. \<close>
 context SdL_example_sde
 begin
 
-definition "dSHP_example \<equiv> ((dtest (x\<^sup>2 + y\<^sup>2 \<le> 1/3)\<^sub>e ;\<^sub>D dassign [x \<leadsto> x/2]) ;\<^sub>D dSDE1 x (- $x / 2)\<^sub>e ($x)\<^sub>e H)"
+definition "dSHP_example \<equiv> ((SHP_test (x\<^sup>2 + y\<^sup>2 \<le> 1/3)\<^sub>e ; SHP_assign [x \<leadsto> x/2]) ; SDE1 x (- $x / 2)\<^sub>e ($x)\<^sub>e H)"
 
-definition "dSdL_system \<equiv> dfdia dSHP_example (SdL_fun (x\<^sup>2 + y\<^sup>2)\<^sub>e)"
+definition "dSdL_system \<equiv> SdL_fdia dSHP_example (SdL_fun (x\<^sup>2 + y\<^sup>2)\<^sub>e)"
 
 lemma dexample_end:
-  "tr_fin (dtr (dtest (x\<^sup>2 + y\<^sup>2 \<le> 1/3)\<^sub>e ;\<^sub>D dassign [x \<leadsto> x/2]) Z \<omega>) = Some Z' \<Longrightarrow> Z' = [x \<leadsto> x/2] Z"
-  by (auto simp: fin_dseq fin_dtest dassign_def fin_ddiscrete split: if_splits)
+  "tr_fin (SHP_trace (SHP_test (x\<^sup>2 + y\<^sup>2 \<le> 1/3)\<^sub>e ; SHP_assign [x \<leadsto> x/2]) Z \<omega>) = Some Z' \<Longrightarrow> Z' = [x \<leadsto> x/2] Z"
+  by (auto simp: fin_dseq fin_dtest SHP_assign_def fin_ddiscrete split: if_splits)
 
 lemma dexample_generator:
   "H \<longrightarrow>\<^sub>S L x (- $x / 2)\<^sub>e ($x)\<^sub>e (SdL_fun (x\<^sup>2 + y\<^sup>2)\<^sub>e) \<le> 0"
@@ -97,7 +96,7 @@ lemma dexample:
   shows "\<P>(\<omega> in M. dSdL_system Z \<omega> \<ge> 1) \<le> 1/3"
 proof -
   let ?f = "SdL_fun (x\<^sup>2 + y\<^sup>2)\<^sub>e"
-  have "\<P>(\<omega> in M. ereal 1 \<le> app_sdl (dfdia (dSHP_example) ?f) Z \<omega>) \<le> 1/3"
+  have "\<P>(\<omega> in M. ereal 1 \<le> app_sdl (SdL_fdia (dSHP_example) ?f) Z \<omega>) \<le> 1/3"
     unfolding dSHP_example_def
   proof (rule ddiff[where Z' = "[x \<leadsto> x/2] Z"])
     show "vwb_lens x" by simp
@@ -109,9 +108,9 @@ proof -
       by (rule SdL_leqI) (simp add: SdL_fun.rep_eq zero_sdl.rep_eq)
     show "H \<longrightarrow>\<^sub>S L x (- $x / 2)\<^sub>e ($x)\<^sub>e ?f \<le> 0" by (rule dexample_generator)
     fix \<omega> Z''
-    show "app_sdl (dfdia (dtest (x\<^sup>2 + y\<^sup>2 \<le> 1/3)\<^sub>e ;\<^sub>D dassign [x \<leadsto> x/2]) ?f) Z \<omega> \<le> ereal (1 * (1/3))"
+    show "app_sdl (SdL_fdia (SHP_test (x\<^sup>2 + y\<^sup>2 \<le> 1/3)\<^sub>e ; SHP_assign [x \<leadsto> x/2]) ?f) Z \<omega> \<le> ereal (1 * (1/3))"
       by (rule dexample_step[OF pre])
-    show "tr_fin (dtr (dtest (x\<^sup>2 + y\<^sup>2 \<le> 1/3)\<^sub>e ;\<^sub>D dassign [x \<leadsto> x/2]) Z \<omega>) = Some Z'' \<Longrightarrow> Z'' = [x \<leadsto> x/2] Z"
+    show "tr_fin (SHP_trace (SHP_test (x\<^sup>2 + y\<^sup>2 \<le> 1/3)\<^sub>e ; SHP_assign [x \<leadsto> x/2]) Z \<omega>) = Some Z'' \<Longrightarrow> Z'' = [x \<leadsto> x/2] Z"
       by (rule dexample_end)
   qed
   then show ?thesis

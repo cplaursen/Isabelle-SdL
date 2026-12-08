@@ -1,10 +1,10 @@
-theory SdL_Dense_Fresh_thermostat_clock
-  imports SdL_Dense_Fresh_horizon "Ito_Integral.Ito_Dynkin_Vector_Extras"
+theory SdL_Fresh_thermostat_clock
+  imports SdL_Fresh_horizon "Ito_Integral.Ito_Dynkin_Vector_Extras"
 begin
 
 section \<open> The thermostat with a clock: a bound over a time horizon \<close>
 
-text \<open> MS.4. The thermostat of @{text SdL_Dense_Fresh_loop}, with a clock variable that evolves
+text \<open> MS.4. The thermostat of @{text SdL_Fresh_loop}, with a clock variable that evolves
   by @{text dt} beside the temperature in a two-dimensional fresh SDE on the lens
   @{text "temp +\<^sub>L clock"}. The loop runs while @{text "clock < T"}, so the run observes the
   temperature exactly on the time interval @{text "[0, T]"}, and the bound is explicit in @{text T}
@@ -32,14 +32,14 @@ abbreviation Off_b where
 abbreviation tc_\<sigma> where
   "tc_\<sigma> \<equiv> \<lambda>(s::'s) (_::unit). (0.1::real, 0::real)"
 
-definition "dfOnT T \<equiv> dSDE_fresh tc On_b tc_\<sigma> (temp < 25 \<and> clock < T)\<^sub>e"
-definition "dfOffT T \<equiv> dSDE_fresh tc Off_b tc_\<sigma> (temp > 20 \<and> clock < T)\<^sub>e"
+definition "dfOnT T \<equiv> SDE_fresh tc On_b tc_\<sigma> (temp < 25 \<and> clock < T)\<^sub>e"
+definition "dfOffT T \<equiv> SDE_fresh tc Off_b tc_\<sigma> (temp > 20 \<and> clock < T)\<^sub>e"
 
-definition "dfmodeT T \<equiv> dcond (\<lambda>z. (state = On)\<^sub>e (fst z)) (dfOnT T) (dfOffT T)"
+definition "dfmodeT T \<equiv> SHP_cond (\<lambda>z. (state = On)\<^sub>e (fst z)) (dfOnT T) (dfOffT T)"
 
-definition "dfbodyT T \<equiv> dftest (clock < T)\<^sub>e ;\<^sub>D (dfupdate_state ;\<^sub>D dfmodeT T)"
+definition "dfbodyT T \<equiv> dftest (clock < T)\<^sub>e ; (dfupdate_state ; dfmodeT T)"
 
-definition "dfsystemT T \<equiv> dfassign [temp \<leadsto> 20, clock \<leadsto> 0] ;\<^sub>D dstar (dfbodyT T)"
+definition "dfsystemT T \<equiv> dfassign [temp \<leadsto> 20, clock \<leadsto> 0] ; SHP_star (dfbodyT T)"
 
 definition heat_rate :: "real \<Rightarrow> real" where
   "heat_rate \<beta> = \<beta> * (25 + increase_rate) + \<beta>\<^sup>2 / 200"
@@ -47,15 +47,15 @@ definition heat_rate :: "real \<Rightarrow> real" where
 definition "IcT T n = {k \<in> space S. T \<le> get\<^bsub>clock\<^esub> k \<or>
    (if even n then get\<^bsub>temp\<^esub> k \<le> 20 else get\<^bsub>temp\<^esub> k = 25)}"
 
-definition "Dover T c = {z \<in> space (S \<Otimes>\<^sub>M M). ereal c < app_sdl (dfdia (dfbodyT T) ftemp) z () \<and>
+definition "Dover T c = {z \<in> space (S \<Otimes>\<^sub>M M). ereal c < app_sdl (SdL_fdia (dfbodyT T) ftemp) z () \<and>
    app_sdl ftemp z () \<le> ereal c}"
 
 definition "Dfast T u = {z \<in> space (S \<Otimes>\<^sub>M M). get\<^bsub>temp\<^esub> (fst z) \<le> 20 \<and>
-   (\<exists>z'. tr_fin (dtr (dfbodyT T) z ()) = Some z' \<and> 25 \<le> get\<^bsub>temp\<^esub> (fst z') \<and>
+   (\<exists>z'. tr_fin (SHP_trace (dfbodyT T) z ()) = Some z' \<and> 25 \<le> get\<^bsub>temp\<^esub> (fst z') \<and>
      get\<^bsub>clock\<^esub> (fst z') < get\<^bsub>clock\<^esub> (fst z) + u)}"
 
 definition "Dback T = {z \<in> space (S \<Otimes>\<^sub>M M).
-   (\<exists>z'. tr_fin (dtr (dfbodyT T) z ()) = Some z' \<and> get\<^bsub>clock\<^esub> (fst z') < get\<^bsub>clock\<^esub> (fst z))}"
+   (\<exists>z'. tr_fin (SHP_trace (dfbodyT T) z ()) = Some z' \<and> get\<^bsub>clock\<^esub> (fst z') < get\<^bsub>clock\<^esub> (fst z))}"
 
 abbreviation "Z0 Z \<equiv> put\<^bsub>clock\<^esub> (put\<^bsub>temp\<^esub> Z 20) 0"
 
@@ -236,7 +236,7 @@ qed
 
 lemma heat_ville:
   assumes k: "k \<in> space S" and \<beta>: "0 \<le> \<beta>" and lv: "0 < lv"
-  shows "\<P>(\<omega> in M. ereal lv \<le> app_sdl (dfdia (dfassign id ;\<^sub>D dfOnT T) (lift_sdl (SdL_fun (\<psi> \<beta>)))) (k, \<omega>) ())
+  shows "\<P>(\<omega> in M. ereal lv \<le> app_sdl (SdL_fdia (dfassign id ; dfOnT T) (lift_sdl (SdL_fun (\<psi> \<beta>)))) (k, \<omega>) ())
     \<le> \<psi> \<beta> k / lv"
 proof -
   have \<psi>m: "\<psi> \<beta> \<in> borel_measurable S" by measurable
@@ -244,8 +244,8 @@ proof -
   show ?thesis unfolding dfOnT_def
   proof (rule dfresh_diff_md[OF tc_exp_c2 On_meas_md \<psi>m _ heat_gen[OF \<beta>] lv fe])
     show "\<And>s. 0 \<le> \<psi> \<beta> s" by simp
-    show "app_sdl (dfdia (dfassign id) (lift_sdl (SdL_fun (\<psi> \<beta>)))) (k, \<omega>) () \<le> ereal (lv * (\<psi> \<beta> k / lv))" for \<omega>
-      using lv by (simp add: dfassign_def dassign SdL_fun.rep_eq)
+    show "app_sdl (SdL_fdia (dfassign id) (lift_sdl (SdL_fun (\<psi> \<beta>)))) (k, \<omega>) () \<le> ereal (lv * (\<psi> \<beta> k / lv))" for \<omega>
+      using lv by (simp add: dfassign_def assign SdL_fun.rep_eq)
   qed
 qed
 
@@ -334,38 +334,38 @@ lemma dfupd_clock [simp]: "get\<^bsub>clock\<^esub> (dfupd k) = get\<^bsub>clock
   by (simp add: dfupd_def)
 
 lemma dfbodyT_fin_pass: "get\<^bsub>clock\<^esub> k < T \<Longrightarrow>
-   tr_fin (dtr (dfbodyT T) (k, \<omega>) ()) = tr_fin (dtr (dfmodeT T) (dfupd k, \<omega>) ())"
+   tr_fin (SHP_trace (dfbodyT T) (k, \<omega>) ()) = tr_fin (SHP_trace (dfmodeT T) (dfupd k, \<omega>) ())"
   by (simp add: dfbodyT_def dftest_def fin_dseq fin_dtest dfupdate_fin)
 
 lemma dfbodyT_ends: "get\<^bsub>clock\<^esub> k < T \<Longrightarrow> dends (dfbodyT T) k \<omega> =
    (if get\<^bsub>temp\<^esub> k \<le> 20 then dends (dfOnT T) (dfupd k) \<omega> else dends (dfOffT T) (dfupd k) \<omega>)"
-  by (simp add: dends_def dfbodyT_fin_pass dfmodeT_def dcond.rep_eq dfupd_state)
+  by (simp add: dends_def dfbodyT_fin_pass dfmodeT_def SHP_cond.rep_eq dfupd_state)
 
 lemma dfbodyT_end_state: "get\<^bsub>clock\<^esub> k < T \<Longrightarrow> dend_state (dfbodyT T) k \<omega> =
    (if get\<^bsub>temp\<^esub> k \<le> 20 then dend_state (dfOnT T) (dfupd k) \<omega> else dend_state (dfOffT T) (dfupd k) \<omega>)"
-  by (simp add: dend_state_def dfbodyT_fin_pass dfmodeT_def dcond.rep_eq dfupd_state)
+  by (simp add: dend_state_def dfbodyT_fin_pass dfmodeT_def SHP_cond.rep_eq dfupd_state)
 
 lemma dfbodyT_not_ends: "\<not> get\<^bsub>clock\<^esub> k < T \<Longrightarrow> \<not> dends (dfbodyT T) k \<omega>"
   by (simp add: dends_def dfbodyT_def dftest_def fin_dseq fin_dtest)
 
-lemma dfbodyT_dia: "get\<^bsub>clock\<^esub> k < T \<Longrightarrow> app_sdl (dfdia (dfbodyT T) ftemp) (k, \<omega>) () =
-   sup (ereal (get\<^bsub>temp\<^esub> k)) (if get\<^bsub>temp\<^esub> k \<le> 20 then app_sdl (dfdia (dfOnT T) ftemp) (dfupd k, \<omega>) ()
-                                 else app_sdl (dfdia (dfOffT T) ftemp) (dfupd k, \<omega>) ())"
+lemma dfbodyT_dia: "get\<^bsub>clock\<^esub> k < T \<Longrightarrow> app_sdl (SdL_fdia (dfbodyT T) ftemp) (k, \<omega>) () =
+   sup (ereal (get\<^bsub>temp\<^esub> k)) (if get\<^bsub>temp\<^esub> k \<le> 20 then app_sdl (SdL_fdia (dfOnT T) ftemp) (dfupd k, \<omega>) ()
+                                 else app_sdl (SdL_fdia (dfOffT T) ftemp) (dfupd k, \<omega>) ())"
 proof -
   assume c: "get\<^bsub>clock\<^esub> k < T"
-  have le: "app_sdl ftemp (dfupd k, \<omega>) () \<le> app_sdl (dfdia \<gamma> ftemp) (dfupd k, \<omega>) ()" for \<gamma>
+  have le: "app_sdl ftemp (dfupd k, \<omega>) () \<le> app_sdl (SdL_fdia \<gamma> ftemp) (dfupd k, \<omega>) ()" for \<gamma>
     by (rule sdl_le_app[OF dfdia_ge])
-  have e: "app_sdl (dfdia (dfbodyT T) ftemp) (k, \<omega>) () = app_sdl (dfdia (dfupdate_state ;\<^sub>D dfmodeT T) ftemp) (k, \<omega>) ()"
+  have e: "app_sdl (SdL_fdia (dfbodyT T) ftemp) (k, \<omega>) () = app_sdl (SdL_fdia (dfupdate_state ; dfmodeT T) ftemp) (k, \<omega>) ()"
     using c by (simp add: dfbodyT_def dftest_def dtest_seq)
   show ?thesis
     using c le[of "dfOnT T"] le[of "dfOffT T"] unfolding e
-    by (simp add: dfmodeT_def dseq_eq sup_sdl_app dfupdate_dia dfend_app
+    by (simp add: dfmodeT_def seq_eq sup_sdl_app dfupdate_dia dfend_app
         dfupdate_fin dcond dfupd_state max.assoc max.absorb2 ftemp_app SdL_fun.rep_eq)
 qed
 
 lemma dfbodyT_blocks:
-  "\<not> get\<^bsub>clock\<^esub> k < T \<Longrightarrow> tr_fin (dtr (dfbodyT T) (k, \<omega>) ()) = None \<and>
-     app_sdl (dfdia (dfbodyT T) f) (k, \<omega>) () = app_sdl f (k, \<omega>) ()"
+  "\<not> get\<^bsub>clock\<^esub> k < T \<Longrightarrow> tr_fin (SHP_trace (dfbodyT T) (k, \<omega>) ()) = None \<and>
+     app_sdl (SdL_fdia (dfbodyT T) f) (k, \<omega>) () = app_sdl f (k, \<omega>) ()"
   by (simp add: dfbodyT_def dftest_def dtest_seq fin_dseq fin_dtest)
 
 lemma dfresh_meas_modeT: "dfresh_meas (dfmodeT T)"
@@ -404,9 +404,9 @@ qed
 lemma dfresh_end_bodyT: "k \<in> space S \<Longrightarrow> \<exists>P. dfresh_end P (dfbodyT T) k"
 proof -
   assume k: "k \<in> space S"
-  have mpos: "dfresh_meas_pos (dfupdate_state ;\<^sub>D dfmodeT T)"
+  have mpos: "dfresh_meas_pos (dfupdate_state ; dfmodeT T)"
     by (rule dfresh_meas_pos[OF dfresh_meas_seq[OF dfresh_meas_update dfresh_meas_modeT]])
-  have upd: "\<exists>P. dfresh_end P (dfupdate_state ;\<^sub>D dfmodeT T) k'" if k': "k' \<in> space S" for k'
+  have upd: "\<exists>P. dfresh_end P (dfupdate_state ; dfmodeT T) k'" if k': "k' \<in> space S" for k'
   proof -
     obtain P where P: "dfresh_end P dfupdate_state k'" using dfresh_end_update[OF k'] by blast
     define Q where "Q k'' = (SOME P. dfresh_end P (dfmodeT T) k'')" for k''
@@ -417,26 +417,26 @@ proof -
   qed
   obtain P where P: "dfresh_end P (dftest (clock < T)\<^sub>e) k"
     unfolding dftest_def using dfresh_end_test[OF k] by blast
-  define Q where "Q k'' = (SOME P. dfresh_end P (dfupdate_state ;\<^sub>D dfmodeT T) k'')" for k''
-  have Q: "dfresh_end (Q k'') (dfupdate_state ;\<^sub>D dfmodeT T) k''" if "k'' \<in> space S" for k''
+  define Q where "Q k'' = (SOME P. dfresh_end P (dfupdate_state ; dfmodeT T) k'')" for k''
+  have Q: "dfresh_end (Q k'') (dfupdate_state ; dfmodeT T) k''" if "k'' \<in> space S" for k''
     using upd[OF that] unfolding Q_def by (rule someI_ex)
   show ?thesis unfolding dfbodyT_def
     using dfresh_end_seq[OF P Q mpos] by blast
 qed
 
-lemma dshp_rcont_bodyT: "dshp_rcont (dfbodyT T) ftemp"
+lemma dshp_rcont_bodyT: "shp_rcont (dfbodyT T) ftemp"
   unfolding dfbodyT_def dftest_def dfupdate_state_def dfmodeT_def dfOnT_def dfOffT_def dfassign_def
   by (intro dshp_rcont_seq dshp_rcont_test dshp_rcont_cond dshp_rcont_assign dshp_rcont_dSDE_fresh_md temp_c2T)
 
 lemma dfsystemT_dia:
-  "app_sdl (dfdia (dfsystemT T) ftemp) (Z, \<omega>) () =
-    max (max (ereal (get\<^bsub>temp\<^esub> Z)) 20) (app_sdl (dfdia (dstar (dfbodyT T)) ftemp) (Z0 Z, \<omega>) ())"
-  by (simp add: dfsystemT_def dseq_eq sup_sdl_app dfassign_def dassign dfend_assign subst_clock_temp
+  "app_sdl (SdL_fdia (dfsystemT T) ftemp) (Z, \<omega>) () =
+    max (max (ereal (get\<^bsub>temp\<^esub> Z)) 20) (app_sdl (SdL_fdia (SHP_star (dfbodyT T)) ftemp) (Z0 Z, \<omega>) ())"
+  by (simp add: dfsystemT_def seq_eq sup_sdl_app dfassign_def assign dfend_assign subst_clock_temp
       SdL_fun.rep_eq)
 
 lemma OnT_temp_bound:
   assumes "get\<^bsub>temp\<^esub> k < 25" "get\<^bsub>clock\<^esub> k < T"
-  shows "app_sdl (dfdia (dfOnT T) ftemp) (k, \<omega>) () \<le> 25"
+  shows "app_sdl (SdL_fdia (dfOnT T) ftemp) (k, \<omega>) () \<le> 25"
   unfolding dfOnT_def
 proof (rule dSDE_fresh_md_mon[OF tc_vwb])
   show "(temp < 25 \<and> clock < T)\<^sub>e k" using assms by simp
@@ -448,7 +448,7 @@ qed
 
 lemma Off_stepT:
   assumes k: "k \<in> space S" and t: "get\<^bsub>temp\<^esub> k \<le> 25" and c: "25 < c"
-  shows "emeasure M {\<omega>\<in>space M. ereal c < app_sdl (dfdia (dfOffT T) ftemp) (k, \<omega>) ()}
+  shows "emeasure M {\<omega>\<in>space M. ereal c < app_sdl (SdL_fdia (dfOffT T) ftemp) (k, \<omega>) ()}
     \<le> ennreal (sOff 25 / sOff c)"
 proof -
   let ?\<phi> = "\<lambda>k. sOff (get\<^bsub>temp\<^esub> k)"
@@ -459,28 +459,28 @@ proof -
     by (simp add: comp_def)
   have nn: "\<And>s. 0 \<le> ?\<phi> s" by (rule scale_fn_nonneg)
   have fe: "dfresh_end (sigma (space M) {}) (dfassign id) k" by (rule dfresh_end_assign) (simp_all add: k)
-  have pre: "app_sdl (dfdia (dfassign id) ?g) (k, \<omega>) () \<le> ereal (sOff c * (sOff 25 / sOff c))" for \<omega>
-    using sc scale_fn_mono[OF t] by (simp add: dfassign_def dassign SdL_fun.rep_eq)
-  have P: "\<P>(\<omega> in M. ereal (sOff c) \<le> app_sdl (dfdia (dfassign id ;\<^sub>D dfOffT T) ?g) (k, \<omega>) ())
+  have pre: "app_sdl (SdL_fdia (dfassign id) ?g) (k, \<omega>) () \<le> ereal (sOff c * (sOff 25 / sOff c))" for \<omega>
+    using sc scale_fn_mono[OF t] by (simp add: dfassign_def assign SdL_fun.rep_eq)
+  have P: "\<P>(\<omega> in M. ereal (sOff c) \<le> app_sdl (SdL_fdia (dfassign id ; dfOffT T) ?g) (k, \<omega>) ())
       \<le> sOff 25 / sOff c"
     unfolding dfOffT_def
     by (rule dfresh_diff_md[OF Off_scale_c2T Off_meas_md \<phi>m nn Off_scale_genT sc fe pre])
-  have E': "{\<omega>\<in>space M. ereal (sOff c) \<le> app_sdl (dfdia (dfassign id ;\<^sub>D dfOffT T) ?g) (k, \<omega>) ()} \<in> sets M"
+  have E': "{\<omega>\<in>space M. ereal (sOff c) \<le> app_sdl (SdL_fdia (dfassign id ; dfOffT T) ?g) (k, \<omega>) ()} \<in> sets M"
     by (rule dfresh_dfdia_sets[OF dfresh_meas_seq[OF dfresh_meas_assign dfresh_meas_OffT] lift_fun_meas[OF \<phi>m] _ k])
       (simp_all add: dfassign_def dfOffT_def dshp_rcont_seq dshp_rcont_assign dshp_rcont_dSDE_fresh_md[OF Off_scale_c2T])
-  have incl: "{\<omega>\<in>space M. ereal c < app_sdl (dfdia (dfOffT T) ftemp) (k, \<omega>) ()}
-      \<subseteq> {\<omega>\<in>space M. ereal (sOff c) \<le> app_sdl (dfdia (dfassign id ;\<^sub>D dfOffT T) ?g) (k, \<omega>) ()}"
+  have incl: "{\<omega>\<in>space M. ereal c < app_sdl (SdL_fdia (dfOffT T) ftemp) (k, \<omega>) ()}
+      \<subseteq> {\<omega>\<in>space M. ereal (sOff c) \<le> app_sdl (SdL_fdia (dfassign id ; dfOffT T) ?g) (k, \<omega>) ()}"
   proof safe
-    fix \<omega> assume \<omega>: "\<omega> \<in> space M" and lt: "ereal c < app_sdl (dfdia (dfOffT T) ftemp) (k, \<omega>) ()"
-    have "ereal (sOff c) \<le> app_sdl (dfdia (dfOffT T) ?g) (k, \<omega>) ()"
+    fix \<omega> assume \<omega>: "\<omega> \<in> space M" and lt: "ereal c < app_sdl (SdL_fdia (dfOffT T) ftemp) (k, \<omega>) ()"
+    have "ereal (sOff c) \<le> app_sdl (SdL_fdia (dfOffT T) ?g) (k, \<omega>) ()"
     proof (rule dfdia_level_mono[OF _ lt])
       fix v assume "ereal c < app_sdl ftemp v ()"
       then show "ereal (sOff c) \<le> app_sdl ?g v ()"
         by (cases v) (simp add: SdL_fun.rep_eq scale_fn_mono)
     qed
-    also have "\<dots> \<le> app_sdl (dfdia (dfassign id ;\<^sub>D dfOffT T) ?g) (k, \<omega>) ()"
-      by (simp add: dseq_eq sup_sdl_app dfassign_def dfend_assign)
-    finally show "ereal (sOff c) \<le> app_sdl (dfdia (dfassign id ;\<^sub>D dfOffT T) ?g) (k, \<omega>) ()" .
+    also have "\<dots> \<le> app_sdl (SdL_fdia (dfassign id ; dfOffT T) ?g) (k, \<omega>) ()"
+      by (simp add: seq_eq sup_sdl_app dfassign_def dfend_assign)
+    finally show "ereal (sOff c) \<le> app_sdl (SdL_fdia (dfassign id ; dfOffT T) ?g) (k, \<omega>) ()" .
   qed
   have fm: "finite_measure M" by (rule prob_space.finite_measure[OF sdl_prob_space])
   show ?thesis
@@ -496,10 +496,10 @@ text \<open> The clock never decreases along a fresh SDE whose clock drift is 1 
 lemma clock_drop_null:
   assumes mm: "sde_meas_md S tc bb tc_\<sigma> H" and op: "sde_open tc H" and b1: "\<And>s. snd (bb s) = 1"
     and k: "k \<in> space S" and \<epsilon>: "0 < \<epsilon>"
-  shows "emeasure M (dend_in (dSDE_fresh tc bb tc_\<sigma> H) k
+  shows "emeasure M (dend_in (SDE_fresh tc bb tc_\<sigma> H) k
       {z \<in> space (S \<Otimes>\<^sub>M M). get\<^bsub>clock\<^esub> (fst z) \<le> get\<^bsub>clock\<^esub> k - \<epsilon>}) = 0"
 proof -
-  define \<alpha> where "\<alpha> = dSDE_fresh tc bb tc_\<sigma> H"
+  define \<alpha> where "\<alpha> = SDE_fresh tc bb tc_\<sigma> H"
   define D where "D = {z \<in> space (S \<Otimes>\<^sub>M M). get\<^bsub>clock\<^esub> (fst z) \<le> get\<^bsub>clock\<^esub> k - \<epsilon>}"
   obtain P where P: "dfresh_end P \<alpha> k"
     unfolding \<alpha>_def using dfresh_end_dSDE_md_all[OF tc_vwb k put_tc_meas1[OF k]] by blast
@@ -533,22 +533,22 @@ proof -
       qed
     qed
     have pk: "?\<phi> k = 1" by simp
-    have V: "\<P>(\<omega> in M. ereal lv \<le> app_sdl (dfdia (dfassign id ;\<^sub>D \<alpha>) (lift_sdl (SdL_fun ?\<phi>))) (k, \<omega>) ())
+    have V: "\<P>(\<omega> in M. ereal lv \<le> app_sdl (SdL_fdia (dfassign id ; \<alpha>) (lift_sdl (SdL_fun ?\<phi>))) (k, \<omega>) ())
         \<le> ?\<phi> k / lv"
       unfolding \<alpha>_def
     proof (rule dfresh_diff_md[OF tc_exp_c2 mm \<phi>m nn gen lv fe])
-      show "app_sdl (dfdia (dfassign id) (lift_sdl (SdL_fun ?\<phi>))) (k, \<omega>) () \<le> ereal (lv * (?\<phi> k / lv))" for \<omega>
-        using lv by (simp add: dfassign_def dassign SdL_fun.rep_eq)
+      show "app_sdl (SdL_fdia (dfassign id) (lift_sdl (SdL_fun ?\<phi>))) (k, \<omega>) () \<le> ereal (lv * (?\<phi> k / lv))" for \<omega>
+        using lv by (simp add: dfassign_def assign SdL_fun.rep_eq)
     qed
-    have rc: "dshp_rcont (dfassign id ;\<^sub>D \<alpha>) (lift_sdl (SdL_fun ?\<phi>))"
+    have rc: "shp_rcont (dfassign id ; \<alpha>) (lift_sdl (SdL_fun ?\<phi>))"
       unfolding \<alpha>_def dfassign_def
       by (rule dshp_rcont_seq[OF dshp_rcont_assign dshp_rcont_dSDE_fresh_md[OF tc_exp_c2]])
-    have Vs: "{\<omega>\<in>space M. ereal lv \<le> app_sdl (dfdia (dfassign id ;\<^sub>D \<alpha>) (lift_sdl (SdL_fun ?\<phi>))) (k, \<omega>) ()} \<in> sets M"
+    have Vs: "{\<omega>\<in>space M. ereal lv \<le> app_sdl (SdL_fdia (dfassign id ; \<alpha>) (lift_sdl (SdL_fun ?\<phi>))) (k, \<omega>) ()} \<in> sets M"
       unfolding \<alpha>_def
       by (rule dfresh_dfdia_sets[OF dfresh_meas_seq[OF dfresh_meas_assign dfresh_meas_dSDE_fresh_md[OF mm]] lift_fun_meas[OF \<phi>m] rc[unfolded \<alpha>_def] k])
         (rule measurable_ident)
     have incl: "dend_in \<alpha> k D \<subseteq>
-        {\<omega>\<in>space M. ereal lv \<le> app_sdl (dfdia (dfassign id ;\<^sub>D \<alpha>) (lift_sdl (SdL_fun ?\<phi>))) (k, \<omega>) ()}"
+        {\<omega>\<in>space M. ereal lv \<le> app_sdl (SdL_fdia (dfassign id ; \<alpha>) (lift_sdl (SdL_fun ?\<phi>))) (k, \<omega>) ()}"
     proof
       fix \<omega> assume \<omega>: "\<omega> \<in> dend_in \<alpha> k D"
       then have \<omega>M: "\<omega> \<in> space M" and en: "dends \<alpha> k \<omega>"
@@ -560,15 +560,15 @@ proof -
         unfolding lv_def using mm1 by (simp add: exp_le_cancel_iff algebra_simps)
       also have "\<dots> = app_sdl (lift_sdl (SdL_fun ?\<phi>)) (dend_state \<alpha> k \<omega>, dend_outcome \<alpha> k \<omega>) ()"
         by (simp add: SdL_fun.rep_eq)
-      also have "\<dots> \<le> app_sdl (dfdia \<alpha> (lift_sdl (SdL_fun ?\<phi>))) (k, \<omega>) ()"
+      also have "\<dots> \<le> app_sdl (SdL_fdia \<alpha> (lift_sdl (SdL_fun ?\<phi>))) (k, \<omega>) ()"
         using sdl_le_app[OF dfend_le, of \<alpha> "lift_sdl (SdL_fun ?\<phi>)" "(k, \<omega>)" "()"] en
         by (simp add: dfend_app dfin_eq)
-      also have "\<dots> \<le> app_sdl (dfdia (dfassign id ;\<^sub>D \<alpha>) (lift_sdl (SdL_fun ?\<phi>))) (k, \<omega>) ()"
-        by (simp add: dseq_eq sup_sdl_app dfassign_def dfend_assign)
-      finally show "\<omega> \<in> {\<omega>\<in>space M. ereal lv \<le> app_sdl (dfdia (dfassign id ;\<^sub>D \<alpha>) (lift_sdl (SdL_fun ?\<phi>))) (k, \<omega>) ()}"
+      also have "\<dots> \<le> app_sdl (SdL_fdia (dfassign id ; \<alpha>) (lift_sdl (SdL_fun ?\<phi>))) (k, \<omega>) ()"
+        by (simp add: seq_eq sup_sdl_app dfassign_def dfend_assign)
+      finally show "\<omega> \<in> {\<omega>\<in>space M. ereal lv \<le> app_sdl (SdL_fdia (dfassign id ; \<alpha>) (lift_sdl (SdL_fun ?\<phi>))) (k, \<omega>) ()}"
         using \<omega>M by simp
     qed
-    have "measure M (dend_in \<alpha> k D) \<le> measure M {\<omega>\<in>space M. ereal lv \<le> app_sdl (dfdia (dfassign id ;\<^sub>D \<alpha>) (lift_sdl (SdL_fun ?\<phi>))) (k, \<omega>) ()}"
+    have "measure M (dend_in \<alpha> k D) \<le> measure M {\<omega>\<in>space M. ereal lv \<le> app_sdl (SdL_fdia (dfassign id ; \<alpha>) (lift_sdl (SdL_fun ?\<phi>))) (k, \<omega>) ()}"
       by (rule finite_measure.finite_measure_mono[OF fm incl Vs])
     also have "\<dots> \<le> ?\<phi> k / lv" using V by simp
     also have "\<dots> = exp (- (\<mu> * \<epsilon>))" using pk by (simp add: lv_def exp_minus inverse_eq_divide)
@@ -597,10 +597,10 @@ qed
 lemma clock_mono_gen:
   assumes mm: "sde_meas_md S tc bb tc_\<sigma> H" and op: "sde_open tc H" and b1: "\<And>s. snd (bb s) = 1"
     and k: "k \<in> space S"
-  shows "AE \<omega> in M. dends (dSDE_fresh tc bb tc_\<sigma> H) k \<omega> \<longrightarrow>
-    get\<^bsub>clock\<^esub> k \<le> get\<^bsub>clock\<^esub> (dend_state (dSDE_fresh tc bb tc_\<sigma> H) k \<omega>)"
+  shows "AE \<omega> in M. dends (SDE_fresh tc bb tc_\<sigma> H) k \<omega> \<longrightarrow>
+    get\<^bsub>clock\<^esub> k \<le> get\<^bsub>clock\<^esub> (dend_state (SDE_fresh tc bb tc_\<sigma> H) k \<omega>)"
 proof -
-  define \<alpha> where "\<alpha> = dSDE_fresh tc bb tc_\<sigma> H"
+  define \<alpha> where "\<alpha> = SDE_fresh tc bb tc_\<sigma> H"
   obtain P where P: "dfresh_end P \<alpha> k"
     unfolding \<alpha>_def using dfresh_end_dSDE_md_all[OF tc_vwb k put_tc_meas1[OF k]] by blast
   define D where "D m = {z \<in> space (S \<Otimes>\<^sub>M M). get\<^bsub>clock\<^esub> (fst z) \<le> get\<^bsub>clock\<^esub> k - 1 / (real m + 1)}" for m
@@ -742,18 +742,18 @@ next
 qed
 
 lemma dia_meas:
-  assumes m: "dfresh_meas \<alpha>" and r: "dshp_rcont \<alpha> ftemp"
-  shows "(\<lambda>z. app_sdl (dfdia \<alpha> ftemp) z ()) \<in> borel_measurable (S \<Otimes>\<^sub>M M)"
+  assumes m: "dfresh_meas \<alpha>" and r: "shp_rcont \<alpha> ftemp"
+  shows "(\<lambda>z. app_sdl (SdL_fdia \<alpha> ftemp) z ()) \<in> borel_measurable (S \<Otimes>\<^sub>M M)"
 proof -
-  have m': "sdl_space.sdl_measurable (count_space UNIV) (S \<Otimes>\<^sub>M M) (dfdia \<alpha> ftemp)"
+  have m': "sdl_space.sdl_measurable (count_space UNIV) (S \<Otimes>\<^sub>M M) (SdL_fdia \<alpha> ftemp)"
     by (rule sdl_space.dfdia_sdl_measurable[OF sdl_space_unit m[unfolded dfresh_meas_def] ftemp_meas r])
   show ?thesis
     using sdl_space.sdl_measurable_comp[OF sdl_space_unit m', of "\<lambda>z. z" "S \<Otimes>\<^sub>M M" "\<lambda>_. ()"] by simp
 qed
 
 lemma dia_meas_sec:
-  assumes m: "dfresh_meas \<alpha>" and r: "dshp_rcont \<alpha> ftemp" and k: "k \<in> space S"
-  shows "(\<lambda>\<omega>. app_sdl (dfdia \<alpha> ftemp) (k, \<omega>) ()) \<in> borel_measurable M"
+  assumes m: "dfresh_meas \<alpha>" and r: "shp_rcont \<alpha> ftemp" and k: "k \<in> space S"
+  shows "(\<lambda>\<omega>. app_sdl (SdL_fdia \<alpha> ftemp) (k, \<omega>) ()) \<in> borel_measurable M"
 proof -
   have "(\<lambda>\<omega>. (k, \<omega>)) \<in> M \<rightarrow>\<^sub>M S \<Otimes>\<^sub>M M" using k by (rule measurable_Pair1')
   from measurable_compose[OF this dia_meas[OF m r]] show ?thesis by (simp add: comp_def)
@@ -774,7 +774,7 @@ qed
 
 lemma overshoot_bound:
   assumes Z: "Z \<in> space S" and c: "25 < c"
-  shows "emeasure M {\<omega>\<in>space M. ereal c < app_sdl (dfdia (dpow (2 * n) (dfbodyT T)) ftemp) (Z0 Z, \<omega>) ()}
+  shows "emeasure M {\<omega>\<in>space M. ereal c < app_sdl (SdL_fdia (SHP_pow (2 * n) (dfbodyT T)) ftemp) (Z0 Z, \<omega>) ()}
     \<le> of_nat n * ennreal (sOff 25 / sOff c)"
 proof -
   let ?q = "\<lambda>i. if even i then (0 :: ennreal) else ennreal (sOff 25 / sOff c)"
@@ -783,15 +783,15 @@ proof -
   proof -
     have kS: "k \<in> space S" using k by (rule IcT_space)
     have eq: "Pair k -` Dover T c \<inter> space M =
-        {\<omega> \<in> space M. ereal c < app_sdl (dfdia (dfbodyT T) ftemp) (k, \<omega>) () \<and> get\<^bsub>temp\<^esub> k \<le> c}"
+        {\<omega> \<in> space M. ereal c < app_sdl (SdL_fdia (dfbodyT T) ftemp) (k, \<omega>) () \<and> get\<^bsub>temp\<^esub> k \<le> c}"
       using kS by (auto simp: Dover_def space_pair_measure SdL_fun.rep_eq)
     show ?thesis
     proof (cases "get\<^bsub>clock\<^esub> k < T")
       case False
-      have E: "{\<omega> \<in> space M. ereal c < app_sdl (dfdia (dfbodyT T) ftemp) (k, \<omega>) () \<and> get\<^bsub>temp\<^esub> k \<le> c} = {}"
+      have E: "{\<omega> \<in> space M. ereal c < app_sdl (SdL_fdia (dfbodyT T) ftemp) (k, \<omega>) () \<and> get\<^bsub>temp\<^esub> k \<le> c} = {}"
       proof (rule equals0I)
-        fix \<omega> assume "\<omega> \<in> {\<omega> \<in> space M. ereal c < app_sdl (dfdia (dfbodyT T) ftemp) (k, \<omega>) () \<and> get\<^bsub>temp\<^esub> k \<le> c}"
-        then have "ereal c < app_sdl (dfdia (dfbodyT T) ftemp) (k, \<omega>) ()" "get\<^bsub>temp\<^esub> k \<le> c" by simp_all
+        fix \<omega> assume "\<omega> \<in> {\<omega> \<in> space M. ereal c < app_sdl (SdL_fdia (dfbodyT T) ftemp) (k, \<omega>) () \<and> get\<^bsub>temp\<^esub> k \<le> c}"
+        then have "ereal c < app_sdl (SdL_fdia (dfbodyT T) ftemp) (k, \<omega>) ()" "get\<^bsub>temp\<^esub> k \<le> c" by simp_all
         then show False using dfbodyT_blocks[OF False, where f=ftemp and \<omega>=\<omega>] by (simp add: SdL_fun.rep_eq)
       qed
       show ?thesis unfolding eq E by simp
@@ -802,28 +802,28 @@ proof -
       proof (cases "even i")
         case ev: True
         then have t: "get\<^bsub>temp\<^esub> k \<le> 20" using k True by (simp add: IcT_def)
-        have "app_sdl (dfdia (dfbodyT T) ftemp) (k, \<omega>) () \<le> ereal c" for \<omega>
+        have "app_sdl (SdL_fdia (dfbodyT T) ftemp) (k, \<omega>) () \<le> ereal c" for \<omega>
         proof -
-          have "app_sdl (dfdia (dfOnT T) ftemp) (dfupd k, \<omega>) () \<le> 25"
+          have "app_sdl (SdL_fdia (dfOnT T) ftemp) (dfupd k, \<omega>) () \<le> 25"
             by (rule OnT_temp_bound) (use t True in simp_all)
           also have "(25 :: ereal) \<le> ereal c" using c by simp
-          finally have "app_sdl (dfdia (dfOnT T) ftemp) (dfupd k, \<omega>) () \<le> ereal c" .
+          finally have "app_sdl (SdL_fdia (dfOnT T) ftemp) (dfupd k, \<omega>) () \<le> ereal c" .
           moreover have "ereal (get\<^bsub>temp\<^esub> k) \<le> ereal c" using t c by simp
           ultimately show ?thesis using t by (simp add: dfbodyT_dia[OF True])
         qed
-        then have E: "{\<omega> \<in> space M. ereal c < app_sdl (dfdia (dfbodyT T) ftemp) (k, \<omega>) () \<and> get\<^bsub>temp\<^esub> k \<le> c} = {}"
+        then have E: "{\<omega> \<in> space M. ereal c < app_sdl (SdL_fdia (dfbodyT T) ftemp) (k, \<omega>) () \<and> get\<^bsub>temp\<^esub> k \<le> c} = {}"
           by (intro equals0I) (force dest: leD)
         show ?thesis unfolding eq E using ev by simp
       next
         case od: False
         then have t: "get\<^bsub>temp\<^esub> k = 25" using k True by (simp add: IcT_def)
-        let ?B = "{\<omega> \<in> space M. ereal c < app_sdl (dfdia (dfOffT T) ftemp) (dfupd k, \<omega>) ()}"
+        let ?B = "{\<omega> \<in> space M. ereal c < app_sdl (SdL_fdia (dfOffT T) ftemp) (dfupd k, \<omega>) ()}"
         have Bs: "?B \<in> sets M"
-          by (rule measurable_sets_Collect[where f="\<lambda>\<omega>. app_sdl (dfdia (dfOffT T) ftemp) (dfupd k, \<omega>) ()" and N=borel])
+          by (rule measurable_sets_Collect[where f="\<lambda>\<omega>. app_sdl (SdL_fdia (dfOffT T) ftemp) (dfupd k, \<omega>) ()" and N=borel])
              (rule dia_meas_sec[OF dfresh_meas_OffT _ uS], unfold dfOffT_def, rule dshp_rcont_dSDE_fresh_md[OF temp_c2T], simp)
-        have incl: "{\<omega> \<in> space M. ereal c < app_sdl (dfdia (dfbodyT T) ftemp) (k, \<omega>) () \<and> get\<^bsub>temp\<^esub> k \<le> c} \<subseteq> ?B"
+        have incl: "{\<omega> \<in> space M. ereal c < app_sdl (SdL_fdia (dfbodyT T) ftemp) (k, \<omega>) () \<and> get\<^bsub>temp\<^esub> k \<le> c} \<subseteq> ?B"
           using t c by (auto simp: dfbodyT_dia[OF True] less_max_iff_disj SdL_fun.rep_eq)
-        have "emeasure M {\<omega> \<in> space M. ereal c < app_sdl (dfdia (dfbodyT T) ftemp) (k, \<omega>) () \<and> get\<^bsub>temp\<^esub> k \<le> c} \<le> emeasure M ?B"
+        have "emeasure M {\<omega> \<in> space M. ereal c < app_sdl (SdL_fdia (dfbodyT T) ftemp) (k, \<omega>) () \<and> get\<^bsub>temp\<^esub> k \<le> c} \<le> emeasure M ?B"
           by (rule emeasure_mono[OF incl Bs])
         also have "emeasure M ?B \<le> ennreal (sOff 25 / sOff c)"
           by (rule Off_stepT[OF uS _ c]) (use t in simp)
@@ -831,7 +831,7 @@ proof -
       qed
     qed
   qed
-  have "emeasure M {\<omega>\<in>space M. ereal c < app_sdl (dfdia (dpow (2 * n) (dfbodyT T)) ftemp) (Z0 Z, \<omega>) ()} \<le> (\<Sum>i<2 * n. ?q i)"
+  have "emeasure M {\<omega>\<in>space M. ereal c < app_sdl (SdL_fdia (SHP_pow (2 * n) (dfbodyT T)) ftemp) (Z0 Z, \<omega>) ()} \<le> (\<Sum>i<2 * n. ?q i)"
   proof (rule dfresh_pow_bound_first[where I="IcT T" and D="Dover T c" and q="?q"])
     show "\<And>k. k \<in> space S \<Longrightarrow> \<exists>P. dfresh_end P (dfbodyT T) k" by (rule dfresh_end_bodyT)
     show "dfresh_meas_pos (dfbodyT T)" by (rule dfresh_meas_pos[OF dfresh_meas_bodyT])
@@ -841,7 +841,7 @@ proof -
     show "\<And>n k. k \<in> IcT T n \<Longrightarrow> AE \<omega> in M. dends (dfbodyT T) k \<omega> \<longrightarrow> dend_state (dfbodyT T) k \<omega> \<in> IcT T (Suc n)"
       by (rule IcT_step)
     show "Dover T c \<in> sets (S \<Otimes>\<^sub>M M)" by (rule Dover_sets)
-    show "\<And>z. z \<in> space (S \<Otimes>\<^sub>M M) \<Longrightarrow> ereal c < app_sdl (dfdia (dfbodyT T) ftemp) z () \<Longrightarrow>
+    show "\<And>z. z \<in> space (S \<Otimes>\<^sub>M M) \<Longrightarrow> ereal c < app_sdl (SdL_fdia (dfbodyT T) ftemp) z () \<Longrightarrow>
         app_sdl ftemp z () \<le> ereal c \<Longrightarrow> z \<in> Dover T c" by (simp add: Dover_def)
     show "\<And>n k. k \<in> IcT T n \<Longrightarrow> emeasure M (Pair k -` Dover T c \<inter> space M) \<le> ?q n" by (rule sec)
     show "\<And>\<omega>. \<omega> \<in> space M \<Longrightarrow> app_sdl ftemp (Z0 Z, \<omega>) () \<le> ereal c" using c by (simp add: SdL_fun.rep_eq)
@@ -859,7 +859,7 @@ text \<open> The events @{term "Dfast T u"} and @{term "Dback T"} are measurable
 lemma Dfast_sets: "Dfast T u \<in> sets (S \<Otimes>\<^sub>M M)"
 proof -
   have mb: "dfresh_meas_pos (dfbodyT T)" by (rule dfresh_meas_pos[OF dfresh_meas_bodyT])
-  define g where "g z = (case tr_fin (dtr (dfbodyT T) z ()) of None \<Rightarrow> False
+  define g where "g z = (case tr_fin (SHP_trace (dfbodyT T) z ()) of None \<Rightarrow> False
       | Some z' \<Rightarrow> 25 \<le> get\<^bsub>temp\<^esub> (fst z') \<and> get\<^bsub>clock\<^esub> (fst z') < get\<^bsub>clock\<^esub> (fst z) + u)" for z
   have gm: "g \<in> S \<Otimes>\<^sub>M M \<rightarrow>\<^sub>M count_space UNIV"
     unfolding g_def
@@ -877,7 +877,7 @@ qed
 lemma Dback_sets: "Dback T \<in> sets (S \<Otimes>\<^sub>M M)"
 proof -
   have mb: "dfresh_meas_pos (dfbodyT T)" by (rule dfresh_meas_pos[OF dfresh_meas_bodyT])
-  define g where "g z = (case tr_fin (dtr (dfbodyT T) z ()) of None \<Rightarrow> False
+  define g where "g z = (case tr_fin (SHP_trace (dfbodyT T) z ()) of None \<Rightarrow> False
       | Some z' \<Rightarrow> get\<^bsub>clock\<^esub> (fst z') < get\<^bsub>clock\<^esub> (fst z))" for z
   have gm: "g \<in> S \<Otimes>\<^sub>M M \<rightarrow>\<^sub>M count_space UNIV"
     unfolding g_def
@@ -899,7 +899,7 @@ proof -
   define l where "l = heat_rate \<beta>"
   have l0: "0 \<le> l" using \<beta> inc_pos by (simp add: l_def heat_rate_def add_nonneg_nonneg)
   have eq: "Pair k -` Dfast T u \<inter> space M = {\<omega> \<in> space M. get\<^bsub>temp\<^esub> k \<le> 20 \<and>
-      (\<exists>z'. tr_fin (dtr (dfbodyT T) (k, \<omega>) ()) = Some z' \<and> 25 \<le> get\<^bsub>temp\<^esub> (fst z') \<and>
+      (\<exists>z'. tr_fin (SHP_trace (dfbodyT T) (k, \<omega>) ()) = Some z' \<and> 25 \<le> get\<^bsub>temp\<^esub> (fst z') \<and>
         get\<^bsub>clock\<^esub> (fst z') < get\<^bsub>clock\<^esub> k + u)}"
     unfolding Dfast_def
     apply (rule set_eqI)
@@ -909,7 +909,7 @@ proof -
   proof (cases "get\<^bsub>clock\<^esub> k < T \<and> get\<^bsub>temp\<^esub> k \<le> 20")
     case False
     have E: "{\<omega> \<in> space M. get\<^bsub>temp\<^esub> k \<le> 20 \<and>
-      (\<exists>z'. tr_fin (dtr (dfbodyT T) (k, \<omega>) ()) = Some z' \<and> 25 \<le> get\<^bsub>temp\<^esub> (fst z') \<and>
+      (\<exists>z'. tr_fin (SHP_trace (dfbodyT T) (k, \<omega>) ()) = Some z' \<and> 25 \<le> get\<^bsub>temp\<^esub> (fst z') \<and>
         get\<^bsub>clock\<^esub> (fst z') < get\<^bsub>clock\<^esub> k + u)} = {}"
       using False dfbodyT_blocks by fastforce
     show ?thesis unfolding eq E by simp
@@ -919,25 +919,25 @@ proof -
     have uS: "dfupd k \<in> space S" using k by (rule dfupd_space)
     define lv where "lv = exp (\<beta> * 25 - l * (get\<^bsub>clock\<^esub> k + u))"
     have lv: "0 < lv" by (simp add: lv_def)
-    have V: "\<P>(\<omega> in M. ereal lv \<le> app_sdl (dfdia (dfassign id ;\<^sub>D dfOnT T) (lift_sdl (SdL_fun (\<psi> \<beta>)))) (dfupd k, \<omega>) ())
+    have V: "\<P>(\<omega> in M. ereal lv \<le> app_sdl (SdL_fdia (dfassign id ; dfOnT T) (lift_sdl (SdL_fun (\<psi> \<beta>)))) (dfupd k, \<omega>) ())
         \<le> \<psi> \<beta> (dfupd k) / lv"
       by (rule heat_ville[OF uS \<beta> lv, where T=T])
     have \<psi>m: "\<psi> \<beta> \<in> borel_measurable S" by measurable
-    have rc: "dshp_rcont (dfassign id ;\<^sub>D dfOnT T) (lift_sdl (SdL_fun (\<psi> \<beta>)))"
+    have rc: "shp_rcont (dfassign id ; dfOnT T) (lift_sdl (SdL_fun (\<psi> \<beta>)))"
       unfolding dfOnT_def dfassign_def
       by (rule dshp_rcont_seq[OF dshp_rcont_assign dshp_rcont_dSDE_fresh_md[OF tc_exp_c2]])
-    have Vs: "{\<omega>\<in>space M. ereal lv \<le> app_sdl (dfdia (dfassign id ;\<^sub>D dfOnT T) (lift_sdl (SdL_fun (\<psi> \<beta>)))) (dfupd k, \<omega>) ()} \<in> sets M"
+    have Vs: "{\<omega>\<in>space M. ereal lv \<le> app_sdl (SdL_fdia (dfassign id ; dfOnT T) (lift_sdl (SdL_fun (\<psi> \<beta>)))) (dfupd k, \<omega>) ()} \<in> sets M"
       by (rule dfresh_dfdia_sets[OF dfresh_meas_seq[OF dfresh_meas_assign dfresh_meas_OnT] lift_fun_meas[OF \<psi>m] rc uS])
         (rule measurable_ident)
     have incl: "{\<omega> \<in> space M. get\<^bsub>temp\<^esub> k \<le> 20 \<and>
-      (\<exists>z'. tr_fin (dtr (dfbodyT T) (k, \<omega>) ()) = Some z' \<and> 25 \<le> get\<^bsub>temp\<^esub> (fst z') \<and>
+      (\<exists>z'. tr_fin (SHP_trace (dfbodyT T) (k, \<omega>) ()) = Some z' \<and> 25 \<le> get\<^bsub>temp\<^esub> (fst z') \<and>
         get\<^bsub>clock\<^esub> (fst z') < get\<^bsub>clock\<^esub> k + u)} \<subseteq>
-        {\<omega>\<in>space M. ereal lv \<le> app_sdl (dfdia (dfassign id ;\<^sub>D dfOnT T) (lift_sdl (SdL_fun (\<psi> \<beta>)))) (dfupd k, \<omega>) ()}"
+        {\<omega>\<in>space M. ereal lv \<le> app_sdl (SdL_fdia (dfassign id ; dfOnT T) (lift_sdl (SdL_fun (\<psi> \<beta>)))) (dfupd k, \<omega>) ()}"
     proof
       fix \<omega> assume "\<omega> \<in> {\<omega> \<in> space M. get\<^bsub>temp\<^esub> k \<le> 20 \<and>
-        (\<exists>z'. tr_fin (dtr (dfbodyT T) (k, \<omega>) ()) = Some z' \<and> 25 \<le> get\<^bsub>temp\<^esub> (fst z') \<and>
+        (\<exists>z'. tr_fin (SHP_trace (dfbodyT T) (k, \<omega>) ()) = Some z' \<and> 25 \<le> get\<^bsub>temp\<^esub> (fst z') \<and>
           get\<^bsub>clock\<^esub> (fst z') < get\<^bsub>clock\<^esub> k + u)}"
-      then obtain z' where \<omega>M: "\<omega> \<in> space M" and z': "tr_fin (dtr (dfbodyT T) (k, \<omega>) ()) = Some z'"
+      then obtain z' where \<omega>M: "\<omega> \<in> space M" and z': "tr_fin (SHP_trace (dfbodyT T) (k, \<omega>) ()) = Some z'"
         and t': "25 \<le> get\<^bsub>temp\<^esub> (fst z')" and c': "get\<^bsub>clock\<^esub> (fst z') < get\<^bsub>clock\<^esub> k + u" by blast
       have en: "dends (dfbodyT T) k \<omega>" and zeq: "z' = (dend_state (dfbodyT T) k \<omega>, dend_outcome (dfbodyT T) k \<omega>)"
         using z' by (simp_all add: dfin_eq split: if_splits)
@@ -952,12 +952,12 @@ proof -
         unfolding lv_def using h1 h2 by (simp add: l_def[symmetric] exp_le_cancel_iff)
       also have "\<dots> = app_sdl (lift_sdl (SdL_fun (\<psi> \<beta>))) (e, dend_outcome (dfOnT T) (dfupd k) \<omega>) ()"
         by (simp add: SdL_fun.rep_eq)
-      also have "\<dots> \<le> app_sdl (dfdia (dfOnT T) (lift_sdl (SdL_fun (\<psi> \<beta>)))) (dfupd k, \<omega>) ()"
+      also have "\<dots> \<le> app_sdl (SdL_fdia (dfOnT T) (lift_sdl (SdL_fun (\<psi> \<beta>)))) (dfupd k, \<omega>) ()"
         using sdl_le_app[OF dfend_le, of "dfOnT T" "lift_sdl (SdL_fun (\<psi> \<beta>))" "(dfupd k, \<omega>)" "()"] en'
         by (simp add: dfend_app dfin_eq e_def)
-      also have "\<dots> \<le> app_sdl (dfdia (dfassign id ;\<^sub>D dfOnT T) (lift_sdl (SdL_fun (\<psi> \<beta>)))) (dfupd k, \<omega>) ()"
-        by (simp add: dseq_eq sup_sdl_app dfassign_def dfend_assign)
-      finally show "\<omega> \<in> {\<omega>\<in>space M. ereal lv \<le> app_sdl (dfdia (dfassign id ;\<^sub>D dfOnT T) (lift_sdl (SdL_fun (\<psi> \<beta>)))) (dfupd k, \<omega>) ()}"
+      also have "\<dots> \<le> app_sdl (SdL_fdia (dfassign id ; dfOnT T) (lift_sdl (SdL_fun (\<psi> \<beta>)))) (dfupd k, \<omega>) ()"
+        by (simp add: seq_eq sup_sdl_app dfassign_def dfend_assign)
+      finally show "\<omega> \<in> {\<omega>\<in>space M. ereal lv \<le> app_sdl (SdL_fdia (dfassign id ; dfOnT T) (lift_sdl (SdL_fun (\<psi> \<beta>)))) (dfupd k, \<omega>) ()}"
         using \<omega>M by simp
     qed
     have fm: "finite_measure M" by (rule prob_space.finite_measure[OF sdl_prob_space])
@@ -972,12 +972,12 @@ proof -
       qed
       finally show ?thesis .
     qed
-    then have mV: "measure M {\<omega>\<in>space M. ereal lv \<le> app_sdl (dfdia (dfassign id ;\<^sub>D dfOnT T) (lift_sdl (SdL_fun (\<psi> \<beta>)))) (dfupd k, \<omega>) ()}
+    then have mV: "measure M {\<omega>\<in>space M. ereal lv \<le> app_sdl (SdL_fdia (dfassign id ; dfOnT T) (lift_sdl (SdL_fun (\<psi> \<beta>)))) (dfupd k, \<omega>) ()}
         \<le> exp (l * u - 5 * \<beta>)" using V by simp
     have "emeasure M {\<omega> \<in> space M. get\<^bsub>temp\<^esub> k \<le> 20 \<and>
-      (\<exists>z'. tr_fin (dtr (dfbodyT T) (k, \<omega>) ()) = Some z' \<and> 25 \<le> get\<^bsub>temp\<^esub> (fst z') \<and>
+      (\<exists>z'. tr_fin (SHP_trace (dfbodyT T) (k, \<omega>) ()) = Some z' \<and> 25 \<le> get\<^bsub>temp\<^esub> (fst z') \<and>
         get\<^bsub>clock\<^esub> (fst z') < get\<^bsub>clock\<^esub> k + u)} \<le>
-        emeasure M {\<omega>\<in>space M. ereal lv \<le> app_sdl (dfdia (dfassign id ;\<^sub>D dfOnT T) (lift_sdl (SdL_fun (\<psi> \<beta>)))) (dfupd k, \<omega>) ()}"
+        emeasure M {\<omega>\<in>space M. ereal lv \<le> app_sdl (SdL_fdia (dfassign id ; dfOnT T) (lift_sdl (SdL_fun (\<psi> \<beta>)))) (dfupd k, \<omega>) ()}"
       by (rule emeasure_mono[OF incl Vs])
     also have "\<dots> \<le> ennreal (exp (l * u - 5 * \<beta>))"
       using mV by (simp add: finite_measure.emeasure_eq_measure[OF fm] ennreal_leI)
@@ -989,9 +989,9 @@ lemma Dback_section: "k \<in> space S \<Longrightarrow> emeasure M (Pair k -` Db
 proof -
   assume k: "k \<in> space S"
   have eq: "Pair k -` Dback T \<inter> space M =
-      {\<omega> \<in> space M. \<exists>z'. tr_fin (dtr (dfbodyT T) (k, \<omega>) ()) = Some z' \<and> get\<^bsub>clock\<^esub> (fst z') < get\<^bsub>clock\<^esub> k}"
+      {\<omega> \<in> space M. \<exists>z'. tr_fin (SHP_trace (dfbodyT T) (k, \<omega>) ()) = Some z' \<and> get\<^bsub>clock\<^esub> (fst z') < get\<^bsub>clock\<^esub> k}"
     using k by (auto simp: Dback_def space_pair_measure)
-  have "emeasure M {\<omega> \<in> space M. \<exists>z'. tr_fin (dtr (dfbodyT T) (k, \<omega>) ()) = Some z' \<and> get\<^bsub>clock\<^esub> (fst z') < get\<^bsub>clock\<^esub> k} = 0"
+  have "emeasure M {\<omega> \<in> space M. \<exists>z'. tr_fin (SHP_trace (dfbodyT T) (k, \<omega>) ()) = Some z' \<and> get\<^bsub>clock\<^esub> (fst z') < get\<^bsub>clock\<^esub> k} = 0"
     by (rule emeasure_eq_0_AE)
        (use body_clock_mono[OF k, of T] in \<open>eventually_elim, auto simp: dfin_eq split: if_splits\<close>)
   then show ?thesis unfolding eq by simp
@@ -999,14 +999,14 @@ qed
 
 lemma good_inv:
   assumes Z: "Z \<in> space S"
-  shows "AE \<omega> in M. \<forall>i. dends (dpow i (dfbodyT T)) (Z0 Z) \<omega> \<longrightarrow>
-    dend_state (dpow i (dfbodyT T)) (Z0 Z) \<omega> \<in> IcT T i"
+  shows "AE \<omega> in M. \<forall>i. dends (SHP_pow i (dfbodyT T)) (Z0 Z) \<omega> \<longrightarrow>
+    dend_state (SHP_pow i (dfbodyT T)) (Z0 Z) \<omega> \<in> IcT T i"
   by (rule AE_all_countable[THEN iffD2, OF allI,
         OF dfresh_pow_inv[OF dfresh_end_bodyT dfresh_meas_pos[OF dfresh_meas_bodyT] Z0_space[OF Z] IcT_sets Z0_IcT[OF Z] IcT_step]])
 
 lemma good_mono:
   assumes Z: "Z \<in> space S"
-  shows "AE \<omega> in M. \<forall>i. \<omega> \<notin> dend_in (dpow i (dfbodyT T)) (Z0 Z) (Dback T)"
+  shows "AE \<omega> in M. \<forall>i. \<omega> \<notin> dend_in (SHP_pow i (dfbodyT T)) (Z0 Z) (Dback T)"
 proof -
   have Z': "Z0 Z \<in> space S" using Z by (rule Z0_space)
   have fb: "\<And>k. k \<in> space S \<Longrightarrow> \<exists>P. dfresh_end P (dfbodyT T) k" by (rule dfresh_end_bodyT)
@@ -1016,11 +1016,11 @@ proof -
     obtain P where P: "dfresh_end P (dfbodyT T) k" using fb[OF kS] by blast
     show ?thesis using AE_space by eventually_elim (use dfresh_end_state_space[OF P] in blast)
   qed
-  have "AE \<omega> in M. \<omega> \<notin> dend_in (dpow i (dfbodyT T)) (Z0 Z) (Dback T)" for i
+  have "AE \<omega> in M. \<omega> \<notin> dend_in (SHP_pow i (dfbodyT T)) (Z0 Z) (Dback T)" for i
   proof -
     note hit = dfresh_pow_hit[where I="\<lambda>_. space S" and q="\<lambda>_. 0" and n=i, OF fb mb Z' _ Z' invS Dback_sets
         Dback_section]
-    have "dend_in (dpow i (dfbodyT T)) (Z0 Z) (Dback T) \<in> null_sets M" using hit(1) hit(2) by (simp add: null_sets_def)
+    have "dend_in (SHP_pow i (dfbodyT T)) (Z0 Z) (Dback T) \<in> null_sets M" using hit(1) hit(2) by (simp add: null_sets_def)
     then show ?thesis by (rule AE_not_in)
   qed
   then show ?thesis by (simp add: AE_all_countable)
@@ -1028,39 +1028,39 @@ qed
 
 lemma count_incl:
   assumes Z: "Z \<in> space S" and u: "0 < u" and \<omega>: "\<omega> \<in> space M"
-    and g1: "\<forall>i. dends (dpow i (dfbodyT T)) (Z0 Z) \<omega> \<longrightarrow> dend_state (dpow i (dfbodyT T)) (Z0 Z) \<omega> \<in> IcT T i"
-    and g2: "\<forall>i. \<omega> \<notin> dend_in (dpow i (dfbodyT T)) (Z0 Z) (Dback T)"
-    and A: "\<omega> \<in> dend_in (dpow (2 * n) (dfbodyT T)) (Z0 Z) {z \<in> space (S \<Otimes>\<^sub>M M). get\<^bsub>clock\<^esub> (fst z) < T}"
-  shows "real n - T / u < (\<Sum>j<n. indicator (dend_in (dpow (2 * j) (dfbodyT T)) (Z0 Z) (Dfast T u)) \<omega>)"
+    and g1: "\<forall>i. dends (SHP_pow i (dfbodyT T)) (Z0 Z) \<omega> \<longrightarrow> dend_state (SHP_pow i (dfbodyT T)) (Z0 Z) \<omega> \<in> IcT T i"
+    and g2: "\<forall>i. \<omega> \<notin> dend_in (SHP_pow i (dfbodyT T)) (Z0 Z) (Dback T)"
+    and A: "\<omega> \<in> dend_in (SHP_pow (2 * n) (dfbodyT T)) (Z0 Z) {z \<in> space (S \<Otimes>\<^sub>M M). get\<^bsub>clock\<^esub> (fst z) < T}"
+  shows "real n - T / u < (\<Sum>j<n. indicator (dend_in (SHP_pow (2 * j) (dfbodyT T)) (Z0 Z) (Dfast T u)) \<omega>)"
 proof -
   let ?\<beta> = "dfbodyT T" and ?Z = "Z0 Z"
-  let ?F = "\<lambda>j. dend_in (dpow (2 * j) ?\<beta>) ?Z (Dfast T u)"
-  define C where "C i = get\<^bsub>clock\<^esub> (dend_state (dpow i ?\<beta>) ?Z \<omega>)" for i
+  let ?F = "\<lambda>j. dend_in (SHP_pow (2 * j) ?\<beta>) ?Z (Dfast T u)"
+  define C where "C i = get\<^bsub>clock\<^esub> (dend_state (SHP_pow i ?\<beta>) ?Z \<omega>)" for i
   have Z': "?Z \<in> space S" using Z by (rule Z0_space)
   have fb: "\<And>k. k \<in> space S \<Longrightarrow> \<exists>P. dfresh_end P ?\<beta> k" by (rule dfresh_end_bodyT)
   have mb: "dfresh_meas_pos ?\<beta>" by (rule dfresh_meas_pos[OF dfresh_meas_bodyT])
-  have enN: "dends (dpow (2 * n) ?\<beta>) ?Z \<omega>" and CT: "C (2 * n) < T"
+  have enN: "dends (SHP_pow (2 * n) ?\<beta>) ?Z \<omega>" and CT: "C (2 * n) < T"
     using A by (simp_all add: dend_in_def C_def)
-  have en: "dends (dpow i ?\<beta>) ?Z \<omega>" if "i \<le> 2 * n" for i by (rule dends_pow_le[OF that enN])
-  have sp: "(dend_state (dpow i ?\<beta>) ?Z \<omega>, dend_outcome (dpow i ?\<beta>) ?Z \<omega>) \<in> space (S \<Otimes>\<^sub>M M)"
+  have en: "dends (SHP_pow i ?\<beta>) ?Z \<omega>" if "i \<le> 2 * n" for i by (rule dends_pow_le[OF that enN])
+  have sp: "(dend_state (SHP_pow i ?\<beta>) ?Z \<omega>, dend_outcome (SHP_pow i ?\<beta>) ?Z \<omega>) \<in> space (S \<Otimes>\<^sub>M M)"
     if "i \<le> 2 * n" for i
   proof -
-    obtain P where P: "dfresh_end P (dpow i ?\<beta>) ?Z" using dfresh_end_pow[OF fb mb Z'] by blast
+    obtain P where P: "dfresh_end P (SHP_pow i ?\<beta>) ?Z" using dfresh_end_pow[OF fb mb Z'] by blast
     show ?thesis using dfresh_end_state_space[OF P \<omega> en[OF that]] dfe_sp[OF P \<omega> en[OF that]]
       by (simp add: space_pair_measure)
   qed
-  have step: "tr_fin (dtr ?\<beta> (dend_state (dpow i ?\<beta>) ?Z \<omega>, dend_outcome (dpow i ?\<beta>) ?Z \<omega>) ()) =
-      Some (dend_state (dpow (Suc i) ?\<beta>) ?Z \<omega>, dend_outcome (dpow (Suc i) ?\<beta>) ?Z \<omega>)" if "i < 2 * n" for i
+  have step: "tr_fin (SHP_trace ?\<beta> (dend_state (SHP_pow i ?\<beta>) ?Z \<omega>, dend_outcome (SHP_pow i ?\<beta>) ?Z \<omega>) ()) =
+      Some (dend_state (SHP_pow (Suc i) ?\<beta>) ?Z \<omega>, dend_outcome (SHP_pow (Suc i) ?\<beta>) ?Z \<omega>)" if "i < 2 * n" for i
     using dend_pow_Suc en[of "Suc i"] that by simp
   have mono: "C i \<le> C (Suc i)" if i: "i < 2 * n" for i
   proof (rule ccontr)
     assume "\<not> C i \<le> C (Suc i)"
-    then have "(dend_state (dpow i ?\<beta>) ?Z \<omega>, dend_outcome (dpow i ?\<beta>) ?Z \<omega>) \<in> Dback T"
+    then have "(dend_state (SHP_pow i ?\<beta>) ?Z \<omega>, dend_outcome (SHP_pow i ?\<beta>) ?Z \<omega>) \<in> Dback T"
       using sp[of i] step[OF i] i by (auto simp: Dback_def C_def)
-    then have "\<omega> \<in> dend_in (dpow i ?\<beta>) ?Z (Dback T)" using \<omega> en[of i] i by (simp add: dend_in_def)
+    then have "\<omega> \<in> dend_in (SHP_pow i ?\<beta>) ?Z (Dback T)" using \<omega> en[of i] i by (simp add: dend_in_def)
     then show False using g2 by blast
   qed
-  have C0: "C 0 = 0" by (simp add: C_def dend_state_def dtest.rep_eq)
+  have C0: "C 0 = 0" by (simp add: C_def dend_state_def SHP_test.rep_eq)
   have Cle: "C i \<le> C (2 * n)" if "i \<le> 2 * n" for i
     using that
   proof (induction "2 * n - i" arbitrary: i)
@@ -1078,12 +1078,12 @@ proof -
   proof -
     have jn: "j < n" and short: "C (Suc (2 * j)) - C (2 * j) < u" using j by (simp_all add: Sh_def)
     have i1: "2 * j \<le> 2 * n" "Suc (2 * j) \<le> 2 * n" using jn by simp_all
-    have I0: "dend_state (dpow (2 * j) ?\<beta>) ?Z \<omega> \<in> IcT T (2 * j)" using g1 en[OF i1(1)] by blast
-    have I1: "dend_state (dpow (Suc (2 * j)) ?\<beta>) ?Z \<omega> \<in> IcT T (Suc (2 * j))" using g1 en[OF i1(2)] by blast
+    have I0: "dend_state (SHP_pow (2 * j) ?\<beta>) ?Z \<omega> \<in> IcT T (2 * j)" using g1 en[OF i1(1)] by blast
+    have I1: "dend_state (SHP_pow (Suc (2 * j)) ?\<beta>) ?Z \<omega> \<in> IcT T (Suc (2 * j))" using g1 en[OF i1(2)] by blast
     have c0: "C (2 * j) < T" and c1: "C (Suc (2 * j)) < T" using Cle[OF i1(1)] Cle[OF i1(2)] CT by simp_all
-    have t0: "get\<^bsub>temp\<^esub> (dend_state (dpow (2 * j) ?\<beta>) ?Z \<omega>) \<le> 20" using I0 c0 by (simp add: IcT_def C_def)
-    have t1: "get\<^bsub>temp\<^esub> (dend_state (dpow (Suc (2 * j)) ?\<beta>) ?Z \<omega>) = 25" using I1 c1 by (simp add: IcT_def C_def)
-    have "(dend_state (dpow (2 * j) ?\<beta>) ?Z \<omega>, dend_outcome (dpow (2 * j) ?\<beta>) ?Z \<omega>) \<in> Dfast T u"
+    have t0: "get\<^bsub>temp\<^esub> (dend_state (SHP_pow (2 * j) ?\<beta>) ?Z \<omega>) \<le> 20" using I0 c0 by (simp add: IcT_def C_def)
+    have t1: "get\<^bsub>temp\<^esub> (dend_state (SHP_pow (Suc (2 * j)) ?\<beta>) ?Z \<omega>) = 25" using I1 c1 by (simp add: IcT_def C_def)
+    have "(dend_state (SHP_pow (2 * j) ?\<beta>) ?Z \<omega>, dend_outcome (SHP_pow (2 * j) ?\<beta>) ?Z \<omega>) \<in> Dfast T u"
       unfolding Dfast_def using sp[OF i1(1)] t0 step[of "2 * j"] jn t1 short by (auto simp: C_def)
     then show ?thesis using \<omega> en[OF i1(1)] by (simp add: dend_in_def)
   qed
@@ -1094,13 +1094,13 @@ qed
 
 lemma many_phases_bound:
   assumes Z: "Z \<in> space S" and \<beta>: "0 \<le> \<beta>" and u: "0 < u" and n: "T < real n * u"
-  shows "emeasure M (dend_in (dpow (2 * n) (dfbodyT T)) (Z0 Z) {z \<in> space (S \<Otimes>\<^sub>M M). get\<^bsub>clock\<^esub> (fst z) < T})
+  shows "emeasure M (dend_in (SHP_pow (2 * n) (dfbodyT T)) (Z0 Z) {z \<in> space (S \<Otimes>\<^sub>M M). get\<^bsub>clock\<^esub> (fst z) < T})
     \<le> ennreal (real n * exp (heat_rate \<beta> * u - 5 * \<beta>) / (real n - T / u))"
 proof -
   let ?\<beta> = "dfbodyT T" and ?Z = "Z0 Z" and ?p = "exp (heat_rate \<beta> * u - 5 * \<beta>)"
   let ?G = "{z \<in> space (S \<Otimes>\<^sub>M M). get\<^bsub>clock\<^esub> (fst z) < T}"
-  let ?A = "dend_in (dpow (2 * n) ?\<beta>) ?Z ?G"
-  let ?F = "\<lambda>j. dend_in (dpow (2 * j) ?\<beta>) ?Z (Dfast T u)"
+  let ?A = "dend_in (SHP_pow (2 * n) ?\<beta>) ?Z ?G"
+  let ?F = "\<lambda>j. dend_in (SHP_pow (2 * j) ?\<beta>) ?Z (Dfast T u)"
   define K where "K = real n - T / u"
   have K: "0 < K" using n u by (simp add: K_def field_simps)
   have Z': "?Z \<in> space S" using Z by (rule Z0_space)
@@ -1131,7 +1131,7 @@ proof -
   qed
   have As: "?A \<in> sets M"
   proof -
-    obtain P where P: "dfresh_end P (dpow (2 * n) ?\<beta>) ?Z" using dfresh_end_pow[OF fb mb Z'] by blast
+    obtain P where P: "dfresh_end P (SHP_pow (2 * n) ?\<beta>) ?Z" using dfresh_end_pow[OF fb mb Z'] by blast
     show ?thesis unfolding dend_in_def by (rule dfresh_end_pair_sets[OF P]) measurable
   qed
   have "emeasure M ?A \<le> emeasure M C" by (rule emeasure_mono_AE[OF AE_incl Cs])
@@ -1147,27 +1147,27 @@ qed
 theorem dfsystemT_bound:
   assumes Z: "Z \<in> space S" and Zc: "get\<^bsub>temp\<^esub> Z \<le> c" and c: "25 < c"
     and \<beta>: "0 \<le> \<beta>" and u: "0 < u" and n: "T < real n * u"
-  shows "emeasure M {\<omega>\<in>space M. ereal c < app_sdl (dfdia (dfsystemT T) ftemp) (Z, \<omega>) ()}
+  shows "emeasure M {\<omega>\<in>space M. ereal c < app_sdl (SdL_fdia (dfsystemT T) ftemp) (Z, \<omega>) ()}
     \<le> of_nat n * ennreal (sOff 25 / sOff c) + ennreal (real n * exp (heat_rate \<beta> * u - 5 * \<beta>) / (real n - T / u))"
 proof -
   let ?\<beta> = "dfbodyT T" and ?Z = "Z0 Z"
-  let ?E = "{\<omega>\<in>space M. ereal c < app_sdl (dfdia (dfsystemT T) ftemp) (Z, \<omega>) ()}"
-  let ?X = "{\<omega>\<in>space M. ereal c < app_sdl (dfdia (dpow (2 * n) ?\<beta>) ftemp) (?Z, \<omega>) ()}"
+  let ?E = "{\<omega>\<in>space M. ereal c < app_sdl (SdL_fdia (dfsystemT T) ftemp) (Z, \<omega>) ()}"
+  let ?X = "{\<omega>\<in>space M. ereal c < app_sdl (SdL_fdia (SHP_pow (2 * n) ?\<beta>) ftemp) (?Z, \<omega>) ()}"
   let ?G = "{z \<in> space (S \<Otimes>\<^sub>M M). get\<^bsub>clock\<^esub> (fst z) < T}"
-  let ?A = "dend_in (dpow (2 * n) ?\<beta>) ?Z ?G"
+  let ?A = "dend_in (SHP_pow (2 * n) ?\<beta>) ?Z ?G"
   have Z': "?Z \<in> space S" using Z by (rule Z0_space)
   have fb: "\<And>k. k \<in> space S \<Longrightarrow> \<exists>P. dfresh_end P ?\<beta> k" by (rule dfresh_end_bodyT)
   have mb: "dfresh_meas_pos ?\<beta>" by (rule dfresh_meas_pos[OF dfresh_meas_bodyT])
-  obtain P where P: "dfresh_end P (dpow (2 * n) ?\<beta>) ?Z" using dfresh_end_pow[OF fb mb Z'] by blast
+  obtain P where P: "dfresh_end P (SHP_pow (2 * n) ?\<beta>) ?Z" using dfresh_end_pow[OF fb mb Z'] by blast
   have Gs: "?G \<in> sets (S \<Otimes>\<^sub>M M)" by measurable
   have As: "?A \<in> sets M" unfolding dend_in_def by (rule dfresh_end_pair_sets[OF P Gs])
   have Xs: "?X \<in> sets M"
   proof -
-    have "{\<omega>\<in>space M. ereal c < app_sdl (dfdia (dpow (2 * n) ?\<beta>) ftemp) (?Z, \<omega>) ()} =
-        space M - {\<omega>\<in>space M. app_sdl (dfdia (dpow (2 * n) ?\<beta>) ftemp) (?Z, \<omega>) () \<le> ereal c}" by auto
-    moreover have "(\<lambda>\<omega>. app_sdl (dfdia (dpow (2 * n) ?\<beta>) ftemp) (?Z, \<omega>) ()) \<in> borel_measurable M"
+    have "{\<omega>\<in>space M. ereal c < app_sdl (SdL_fdia (SHP_pow (2 * n) ?\<beta>) ftemp) (?Z, \<omega>) ()} =
+        space M - {\<omega>\<in>space M. app_sdl (SdL_fdia (SHP_pow (2 * n) ?\<beta>) ftemp) (?Z, \<omega>) () \<le> ereal c}" by auto
+    moreover have "(\<lambda>\<omega>. app_sdl (SdL_fdia (SHP_pow (2 * n) ?\<beta>) ftemp) (?Z, \<omega>) ()) \<in> borel_measurable M"
     proof -
-      have m: "sdl_space.sdl_measurable (count_space UNIV) (S \<Otimes>\<^sub>M M) (dfdia (dpow (2 * n) ?\<beta>) ftemp)"
+      have m: "sdl_space.sdl_measurable (count_space UNIV) (S \<Otimes>\<^sub>M M) (SdL_fdia (SHP_pow (2 * n) ?\<beta>) ftemp)"
         by (rule sdl_space.dfdia_sdl_measurable[OF sdl_space_unit
               dfresh_meas_pow[OF dfresh_meas_bodyT, unfolded dfresh_meas_def] ftemp_meas dshp_rcont_pow[OF dshp_rcont_bodyT]])
       show ?thesis using sdl_space.sdl_measurable_comp[OF sdl_space_unit m, of "\<lambda>\<omega>. (?Z, \<omega>)" M "\<lambda>_. ()"] Z' by simp
@@ -1178,15 +1178,15 @@ proof -
   proof
     fix \<omega> assume \<omega>: "\<omega> \<in> ?E"
     then have \<omega>M: "\<omega> \<in> space M" by simp
-    have lt: "ereal c < app_sdl (dfdia (dstar ?\<beta>) ftemp) (?Z, \<omega>) ()"
+    have lt: "ereal c < app_sdl (SdL_fdia (SHP_star ?\<beta>) ftemp) (?Z, \<omega>) ()"
       using \<omega> Zc c by (auto simp: dfsystemT_dia less_max_iff_disj)
     from dfdia_star_horizon[where G="\<lambda>k. get\<^bsub>clock\<^esub> k < T", OF dfbodyT_blocks lt, of "2 * n"]
     show "\<omega> \<in> ?X \<union> ?A"
     proof
-      assume "ereal c < app_sdl (dfdia (dpow (2 * n) ?\<beta>) ftemp) (?Z, \<omega>) ()" then show ?thesis using \<omega>M by blast
+      assume "ereal c < app_sdl (SdL_fdia (SHP_pow (2 * n) ?\<beta>) ftemp) (?Z, \<omega>) ()" then show ?thesis using \<omega>M by blast
     next
-      assume h: "dends (dpow (2 * n) ?\<beta>) ?Z \<omega> \<and> get\<^bsub>clock\<^esub> (dend_state (dpow (2 * n) ?\<beta>) ?Z \<omega>) < T"
-      have "(dend_state (dpow (2 * n) ?\<beta>) ?Z \<omega>, dend_outcome (dpow (2 * n) ?\<beta>) ?Z \<omega>) \<in> space (S \<Otimes>\<^sub>M M)"
+      assume h: "dends (SHP_pow (2 * n) ?\<beta>) ?Z \<omega> \<and> get\<^bsub>clock\<^esub> (dend_state (SHP_pow (2 * n) ?\<beta>) ?Z \<omega>) < T"
+      have "(dend_state (SHP_pow (2 * n) ?\<beta>) ?Z \<omega>, dend_outcome (SHP_pow (2 * n) ?\<beta>) ?Z \<omega>) \<in> space (S \<Otimes>\<^sub>M M)"
         using dfresh_end_state_space[OF P \<omega>M] dfe_sp[OF P \<omega>M] h by (simp add: space_pair_measure)
       then show ?thesis using h \<omega>M by (simp add: dend_in_def)
     qed
@@ -1200,12 +1200,12 @@ qed
 
 corollary dfsystemT_bound_explicit:
   assumes Z: "Z \<in> space S" and Zc: "get\<^bsub>temp\<^esub> Z \<le> c" and c: "25 < c" and \<beta>: "0 < \<beta>"
-  shows "\<P>(\<omega> in M. ereal c < app_sdl (dfdia (dfsystemT T) ftemp) (Z, \<omega>) ())
+  shows "\<P>(\<omega> in M. ereal c < app_sdl (SdL_fdia (dfsystemT T) ftemp) (Z, \<omega>) ())
     \<le> real (nat \<lceil>2 * heat_rate \<beta> * T\<rceil> + 1) * (sOff 25 / sOff c) + 2 * exp (1 - 5 * \<beta>)"
 proof -
   let ?l = "heat_rate \<beta>" and ?q = "sOff 25 / sOff c"
   let ?n = "nat \<lceil>2 * heat_rate \<beta> * T\<rceil> + 1"
-  let ?E = "{\<omega>\<in>space M. ereal c < app_sdl (dfdia (dfsystemT T) ftemp) (Z, \<omega>) ()}"
+  let ?E = "{\<omega>\<in>space M. ereal c < app_sdl (SdL_fdia (dfsystemT T) ftemp) (Z, \<omega>) ()}"
   have l: "0 < ?l" using \<beta> inc_pos by (simp add: heat_rate_def add_pos_nonneg)
   have q: "0 \<le> ?q" by (simp add: scale_fn_nonneg)
   have n2: "2 * ?l * T < real ?n" by linarith

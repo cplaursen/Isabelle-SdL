@@ -27,14 +27,23 @@ axiomatic development (commit `d38c2e7`) and in later designs.
 
 ## Resources
 
-- The machine has 31.5 GB (Windows host). IC2 servers on Ito heaps grow to
-  10–15 GB each. Subagents may run in parallel, each with its own server name,
-  but check free memory on the Windows host, not in WSL, before starting each
-  server, and watch it while they run:
+- The machine has 31.5 GB (Windows host). IC2 servers on Ito heaps can grow to
+  10–15 GB each. Prefer **one resident server per active project** and two
+  concurrent proof agents at most to start. Check free memory on the Windows
+  host, not in WSL, before starting a server and while agents run:
   `powershell.exe -NoProfile -Command '(Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory/1MB'`
-  (GB free). Two concurrent agents are fine; be careful from the third on, and
-  stop the newest server if free memory drops below about 3 GB. Use `threads=2`; run builds with `-j 1 -o threads=2` and
-  stop idle servers before a full build.
+  (GB free). Pause proof trials if free memory approaches 3 GB. Use `threads=2`;
+  run builds with `-j 1 -o threads=2` and stop idle servers before a full build.
+- **Shared proof lanes:** the parent is the only source writer and owns server
+  lifecycle and `ic2 check` (one in flight). It checks the common source snapshot
+  and creates one uniquely named I/R state per independent proof, e.g.
+  `md7_cross_01` and `md7_energy_01`. Give each agent its own state name and a
+  proof boundary. With the same `IC2_SERVER` and the I/R venv on `PATH`, use
+  `../scripts/repl.sh` from the project root; it discovers credentials automatically.
+  Agents edit only their own cached state and return replayed Isar snippets, not
+  source edits. Do not run Sledgehammer concurrently. The parent integrates the
+  snippets, checks the result, and removes the states. If a lane needs a source
+  change or another check, ask the parent rather than starting a second server.
 - Commit only named files; never `git commit -a` while agents are editing.
   SdL work is on branch `ai-rewrite`, which is not pushed. Ito_Integral and
   Brownian_Motion work is committed on `master`.

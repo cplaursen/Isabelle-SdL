@@ -2,10 +2,9 @@ theory SHP_Fresh_Time
   imports SdL_SDE_Scalar "Ito_Integral.Shift_Strong_Markov"
 begin
 
-section \<open> Fresh randomness: programs over state and remaining outcome (prototype) \<close>
+section \<open> Fresh randomness in the time-only semantics \<close>
 
-text \<open> Design prototype for PLAN.md, Phase 6 (Fresh randomness: design); SOUNDNESS.md
-  entries 14 and 17. Not in ROOT.
+text \<open> The skew product of PLAN.md, Decision 9 (SOUNDNESS.md entries 14 and 17).
 
   A fresh program runs on the extended state of a program state and the remaining
   outcome: a skew product, as for random dynamical systems. Each primitive that uses
@@ -14,9 +13,9 @@ text \<open> Design prototype for PLAN.md, Phase 6 (Fresh randomness: design); S
   Sequencing then needs no shift of its own: the second program starts from the
   state and the remaining outcome in which the first ended.
 
-  A fresh program is an ordinary program, of type \<^verbatim>\<open>shp\<close>, over the state type
-  \<^verbatim>\<open>'s \<times> 'a\<close>, with the trivial outer outcome type \<^verbatim>\<open>unit\<close>. All operators of
-  \<^verbatim>\<open>SHP\<close> and all pathwise rules of \<^verbatim>\<open>SdL\<close> are polymorphic, so they apply
+  A fresh time-only program has type \<^verbatim>\<open>shp_time\<close> over the state type
+  \<^verbatim>\<open>'s \<times> 'a\<close>, with the trivial outer outcome type \<^verbatim>\<open>unit\<close>. The operators of
+  @{text SHP_Time} and the pathwise rules of @{text SdL_Time} are polymorphic, so they apply
   unchanged, for every outcome. \<close>
 
 type_synonym ('a, 's) fshp_time = "(unit, 's \<times> 'a) shp_time"
@@ -1579,7 +1578,7 @@ qed
 
 text \<open> Iteration. With the previous end point of @{const SHP_star_time} (the least power attaining the
   final stop time) fresh ends were not preserved (SOUNDNESS.md, entry 20). Now that the loop ends
-  where its body blocks (entry 21), @{text fresh_end_star} in @{text SHP_Fresh_Star} proves the
+  where its body blocks (entry 21), @{text fresh_end_star} in @{text SHP_Time_Iteration} proves the
   fresh end of a loop whose body is fresh, jointly measurable, and blocks by state. \<close>
 
 text \<open> The shift is independent of the augmented past as well: null sets are independent

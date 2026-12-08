@@ -1,15 +1,14 @@
-theory SHP_Dense_Fresh
-  imports SdL_Dense_SDE
+theory SHP_Fresh
+  imports SdL_SDE_Trace SdL_SDE_Fresh_MD
 begin
 
 section \<open> Fresh randomness for superdense programs \<close>
 
-text \<open> PLAN.md, step 7.4. Not in ROOT. The fresh-randomness layer of @{text SHP_Fresh} and
-  @{text SHP_Fresh_Star} (Decisions 9 and 10) ported to the trace semantics of
-  @{text SHP_Dense} (Decisions 13 and 14). A fresh program is a superdense program over the
-  state and the remaining outcome (@{typ "('a, 's) fdshp"}). The names carry the prefix d
-  where the old theory already uses the plain name in the same locale (@{text dconsumes},
-  @{text dends}, @{text dfresh_end}, @{text dfresh_meas}); the switch of step 7.6 renames them.
+text \<open> The fresh-randomness layer of @{text SHP_Fresh_Time} and @{text SHP_Time_Iteration}
+  (Decisions 9 and 10) ported to the trace semantics of @{text SHP} (Decisions 13 and 14).
+  A fresh program is a trace program over the state and the remaining outcome
+  (@{typ "('a, 's) fshp"}). The predicates @{text dconsumes}, @{text dends},
+  @{text dfresh_end} and @{text dfresh_meas} distinguish the trace and time-only readings.
 
   Results and changes against the old statements (all proved, no sorry).
   \<^item> @{text dconsumes} is stated per position: at position (j, s) of a run whose segment j
@@ -57,24 +56,24 @@ text \<open> PLAN.md, step 7.4. Not in ROOT. The fresh-randomness layer of @{tex
     from the left, so each step composes the previous power with the body). In
     @{text dfresh_end_pow} the start-state condition moved from the conclusion to the premises
     (same content).
-  \<^item> @{text dfresh_end_dSDE}: the fresh SDE @{text dSDE_fresh}, which is
-    @{text "dclocked \<theta> (SDE x b \<sigma> H)"}, is the embedding of @{text SDE_fresh}; its fresh end
+  \<^item> @{text dfresh_end_dSDE}: the fresh SDE @{text SDE_fresh}, which is
+    @{text "dclocked \<theta> (SDE_time x b \<sigma> H)"}, is the embedding of @{text SDE_fresh_time}; its fresh end
     is @{text fresh_end_SDE} transferred by @{text dfresh_end_dflow} (an old fresh end of a
     program that starts in its initial state is a new one, with the same past). Premises
     unchanged (including SOUNDNESS.md, entry 23). The stochastic analysis is not redone.
   \<^item> @{text dfresh_end_star}: same premises as @{text fresh_end_star}, with
-    @{const dblocks} in @{text dblocks_by_state} (blocking at once reads only the state; needed,
+    @{const SHP_blocks} in @{text dblocks_by_state} (blocking at once reads only the state; needed,
     witness in the lemma's text) and @{text dfresh_meas}. The proof is simpler than the old one:
     on the event that the n-th power is the last iteration taken (@{const dlast}), the loop's
     trace is the n-th power's, and the past is the stopped sigma-algebra.
-  \<^item> Measurability: @{text dfresh_meas} is @{text dshp_measurable} of
-    @{text SdL_Dense_measurable} at the fresh type, closed under the operators
+  \<^item> Measurability: @{text dfresh_meas} is @{text shp_measurable} of
+    @{text SdL_measurable} at the fresh type, closed under the operators
     (@{text dfresh_meas_seq} etc.); @{text dfresh_meas_dclocked} gives it for clocked programs
-    from @{text shp_measurable}, so for the fresh SDE once 6F.3 part 1 is done.
+    from @{text shp_time_measurable}, hence for the fresh SDE with measurable data.
   \<^item> Diamonds: the old @{text fdia_foplus} and @{text fdia_frand_assign} are false for the new
     diamond (witness in PLAN.md, Phase 7: the state before the draw is visible); the restated
     forms are @{thm [source] dfdia_foplus} and @{thm [source] dfdia_frand_assign} of
-    @{text SHP_Dense}, for any draw and shift, and the old content holds verbatim for the end
+    @{text SdL}, for any draw and shift, and the old content holds verbatim for the end
     modality (@{text dfend_foplus}, @{text dfend_frand_assign}). @{text dfdia_dclocked} and
     @{text dfdia_dSDE_fresh} port @{text fdia_clocked} and @{text fdia_SDE_fresh}, with the added
     premises that the formula is non-negative and (for the clocked embedding) that the program
@@ -88,11 +87,11 @@ subsection \<open> The clocked embedding \<close>
 text \<open> The state-only test and assignment of the skew product: they act on the first
   component and leave the remaining outcome alone. \<close>
 
-definition dfassign :: "'s subst \<Rightarrow> ('a, 's) fdshp" where
-"dfassign \<sigma> = dassign (\<lambda>z. (\<sigma> (fst z), snd z))"
+definition dfassign :: "'s subst \<Rightarrow> ('a, 's) fshp" where
+"dfassign \<sigma> = SHP_assign (\<lambda>z. (\<sigma> (fst z), snd z))"
 
-definition dftest :: "('s \<Rightarrow> bool) \<Rightarrow> ('a, 's) fdshp" where
-"dftest H = dtest (\<lambda>z. H (fst z))"
+definition dftest :: "('s \<Rightarrow> bool) \<Rightarrow> ('a, 's) fshp" where
+"dftest H = SHP_test (\<lambda>z. H (fst z))"
 
 lemma dclocked_eq: "dclocked \<theta> \<alpha> = dflow (clocked \<theta> \<alpha>)"
 proof -
@@ -109,7 +108,7 @@ lemma SHP_starts_clocked:
 
 lemma dflow_fields_starts:
   assumes "SHP_starts_time \<alpha>"
-  shows "dtr (dflow \<alpha>) k \<omega> = Trace (\<lambda>j s. if j = 0 then SHP_process \<alpha> k s \<omega> else None)
+  shows "SHP_trace (dflow \<alpha>) k \<omega> = Trace (\<lambda>j s. if j = 0 then SHP_process \<alpha> k s \<omega> else None)
               (\<lambda>j. if j = 0 then SHP_time \<alpha> k \<omega> else 0) 0
               (if SHP_time \<alpha> k \<omega> = \<infinity> then None
                else SHP_process \<alpha> k (real_of_ereal (SHP_time \<alpha> k \<omega>)) \<omega>)"
@@ -123,14 +122,14 @@ begin
 text \<open> At each position of the run whose superdense time is finite, the remaining outcome is
   the initial one after running for that time and consuming some draws. \<close>
 
-definition dconsumes :: "('a, 's) fdshp \<Rightarrow> bool" where
-"dconsumes \<alpha> \<longleftrightarrow> (\<forall>k \<omega> j s r k' \<omega>'. tr_pos (dtr \<alpha> (k, \<omega>) ()) j s \<longrightarrow>
-    tr_start (dtr \<alpha> (k, \<omega>) ()) j = ereal r \<longrightarrow> tr_seg (dtr \<alpha> (k, \<omega>) ()) j s = Some (k', \<omega>') \<longrightarrow>
+definition dconsumes :: "('a, 's) fshp \<Rightarrow> bool" where
+"dconsumes \<alpha> \<longleftrightarrow> (\<forall>k \<omega> j s r k' \<omega>'. tr_pos (SHP_trace \<alpha> (k, \<omega>) ()) j s \<longrightarrow>
+    tr_start (SHP_trace \<alpha> (k, \<omega>) ()) j = ereal r \<longrightarrow> tr_seg (SHP_trace \<alpha> (k, \<omega>) ()) j s = Some (k', \<omega>') \<longrightarrow>
     (\<exists>n. \<omega>' = consume (r + s) n \<omega>))"
 
 lemma dconsumesD:
-  "dconsumes \<alpha> \<Longrightarrow> tr_pos (dtr \<alpha> (k, \<omega>) ()) j s \<Longrightarrow> tr_start (dtr \<alpha> (k, \<omega>) ()) j = ereal r \<Longrightarrow>
-   tr_seg (dtr \<alpha> (k, \<omega>) ()) j s = Some (k', \<omega>') \<Longrightarrow> \<exists>n. \<omega>' = consume (r + s) n \<omega>"
+  "dconsumes \<alpha> \<Longrightarrow> tr_pos (SHP_trace \<alpha> (k, \<omega>) ()) j s \<Longrightarrow> tr_start (SHP_trace \<alpha> (k, \<omega>) ()) j = ereal r \<Longrightarrow>
+   tr_seg (SHP_trace \<alpha> (k, \<omega>) ()) j s = Some (k', \<omega>') \<Longrightarrow> \<exists>n. \<omega>' = consume (r + s) n \<omega>"
   unfolding dconsumes_def by blast
 
 lemma consume_0: "consume 0 0 \<omega> = \<omega>"
@@ -142,8 +141,8 @@ lemma dconsumes_dflow:
   unfolding dconsumes_def
 proof (intro allI impI)
   fix k \<omega> j s r k' \<omega>'
-  assume p: "tr_pos (dtr (dflow \<alpha>) (k, \<omega>) ()) j s" and st: "tr_start (dtr (dflow \<alpha>) (k, \<omega>) ()) j = ereal r"
-    and sg: "tr_seg (dtr (dflow \<alpha>) (k, \<omega>) ()) j s = Some (k', \<omega>')"
+  assume p: "tr_pos (SHP_trace (dflow \<alpha>) (k, \<omega>) ()) j s" and st: "tr_start (SHP_trace (dflow \<alpha>) (k, \<omega>) ()) j = ereal r"
+    and sg: "tr_seg (SHP_trace (dflow \<alpha>) (k, \<omega>) ()) j s = Some (k', \<omega>')"
   have j: "j = 0" using p by (auto simp: tr_pos_def dflow.rep_eq flow_trace_def enat_0_iff split: if_splits)
   then have r: "r = 0" using st by (simp add: zero_ereal_def)
   show "\<exists>n. \<omega>' = consume (r + s) n \<omega>"
@@ -164,21 +163,21 @@ lemma dconsumes_dclocked: "dconsumes (dclocked \<theta> \<alpha>)"
 
 lemma dconsumes_discrete:
   assumes "\<And>k \<omega> k' \<omega>'. P (k, \<omega>) () = Some (k', \<omega>') \<Longrightarrow> \<exists>n. \<omega>' = (\<delta> ^^ n) \<omega>"
-  shows "dconsumes (ddiscrete P)"
+  shows "dconsumes (discrete_SHP P)"
   unfolding dconsumes_def
 proof (intro allI impI)
   fix k \<omega> j s r k' \<omega>'
-  assume p: "tr_pos (dtr (ddiscrete P) (k, \<omega>) ()) j s" and st: "tr_start (dtr (ddiscrete P) (k, \<omega>) ()) j = ereal r"
-    and sg: "tr_seg (dtr (ddiscrete P) (k, \<omega>) ()) j s = Some (k', \<omega>')"
-  have s: "s = 0" using p by (simp add: tr_pos_def ddiscrete.rep_eq zero_ereal_def)
-  have r: "r = 0" using st by (simp add: tr_start_def ddiscrete.rep_eq zero_ereal_def)
+  assume p: "tr_pos (SHP_trace (discrete_SHP P) (k, \<omega>) ()) j s" and st: "tr_start (SHP_trace (discrete_SHP P) (k, \<omega>) ()) j = ereal r"
+    and sg: "tr_seg (SHP_trace (discrete_SHP P) (k, \<omega>) ()) j s = Some (k', \<omega>')"
+  have s: "s = 0" using p by (simp add: tr_pos_def discrete_SHP.rep_eq zero_ereal_def)
+  have r: "r = 0" using st by (simp add: tr_start_def discrete_SHP.rep_eq zero_ereal_def)
   show "\<exists>n. \<omega>' = consume (r + s) n \<omega>"
   proof (cases "j = 0")
     case True
-    then show ?thesis using sg r s by (auto simp: ddiscrete.rep_eq consume_0 intro!: exI[of _ 0])
+    then show ?thesis using sg r s by (auto simp: discrete_SHP.rep_eq consume_0 intro!: exI[of _ 0])
   next
     case False
-    then have "P (k, \<omega>) () = Some (k', \<omega>')" using sg by (simp add: ddiscrete.rep_eq split: if_splits)
+    then have "P (k, \<omega>) () = Some (k', \<omega>')" using sg by (simp add: discrete_SHP.rep_eq split: if_splits)
     then obtain n where "\<omega>' = (\<delta> ^^ n) \<omega>" using assms by blast
     then show ?thesis using r s by (auto simp: consume_def \<theta>_0)
   qed
@@ -190,13 +189,13 @@ lemma dconsumes_draw: "dconsumes (ddraw \<delta>)"
 lemma dconsumes_frand_assign: "dconsumes (dfrand_assign V \<delta> l X)"
   unfolding dfrand_assign_def by (rule dconsumes_discrete) (auto intro: exI[of _ 1])
 
-lemma dconsumes_test: "dconsumes (dtest H)"
+lemma dconsumes_test: "dconsumes (SHP_test H)"
   unfolding dconsumes_def
-  by (auto simp: tr_pos_def tr_start_def dtest.rep_eq zero_ereal_def consume_0 split: if_splits
+  by (auto simp: tr_pos_def tr_start_def SHP_test.rep_eq zero_ereal_def consume_0 split: if_splits
            intro: exI[of _ 0])
 
-lemma dconsumes_cond: "dconsumes \<alpha> \<Longrightarrow> dconsumes \<beta> \<Longrightarrow> dconsumes (dcond b \<alpha> \<beta>)"
-  unfolding dconsumes_def by (simp add: dcond.rep_eq)
+lemma dconsumes_cond: "dconsumes \<alpha> \<Longrightarrow> dconsumes \<beta> \<Longrightarrow> dconsumes (SHP_cond b \<alpha> \<beta>)"
+  unfolding dconsumes_def by (simp add: SHP_cond.rep_eq)
 
 lemma ereal_sum_finite:
   assumes "0 \<le> a" "0 \<le> b" "a + b = ereal r"
@@ -208,27 +207,27 @@ lemma enat_le_shift: "\<not> j \<le> n \<Longrightarrow> enat j \<le> enat (Suc 
 
 lemma dconsumes_seq:
   assumes A: "dconsumes \<alpha>" and B: "dconsumes \<beta>"
-  shows "dconsumes (\<alpha> ;\<^sub>D \<beta>)"
+  shows "dconsumes (\<alpha> ; \<beta>)"
   unfolding dconsumes_def
 proof (intro allI impI)
   fix k \<omega> j s r k' \<omega>'
-  define \<tau> where "\<tau> = dtr \<alpha> (k, \<omega>) ()"
-  assume p: "tr_pos (dtr (\<alpha> ;\<^sub>D \<beta>) (k, \<omega>) ()) j s" and st: "tr_start (dtr (\<alpha> ;\<^sub>D \<beta>) (k, \<omega>) ()) j = ereal r"
-    and sg: "tr_seg (dtr (\<alpha> ;\<^sub>D \<beta>) (k, \<omega>) ()) j s = Some (k', \<omega>')"
-  have c: "dtr (\<alpha> ;\<^sub>D \<beta>) (k, \<omega>) () = seq_trace \<tau> (\<lambda>z. dtr \<beta> z ())"
-    by (simp add: dseq.rep_eq \<tau>_def)
+  define \<tau> where "\<tau> = SHP_trace \<alpha> (k, \<omega>) ()"
+  assume p: "tr_pos (SHP_trace (\<alpha> ; \<beta>) (k, \<omega>) ()) j s" and st: "tr_start (SHP_trace (\<alpha> ; \<beta>) (k, \<omega>) ()) j = ereal r"
+    and sg: "tr_seg (SHP_trace (\<alpha> ; \<beta>) (k, \<omega>) ()) j s = Some (k', \<omega>')"
+  have c: "SHP_trace (\<alpha> ; \<beta>) (k, \<omega>) () = seq_trace \<tau> (\<lambda>z. SHP_trace \<beta> z ())"
+    by (simp add: SHP_seq.rep_eq \<tau>_def)
   have wf: "wf_trace (k, \<omega>) \<tau>" unfolding \<tau>_def by (rule wf_dtr)
   show "\<exists>n. \<omega>' = consume (r + s) n \<omega>"
   proof (cases "tr_fin \<tau>")
     case None
-    then have "dtr (\<alpha> ;\<^sub>D \<beta>) (k, \<omega>) () = \<tau>" unfolding c by (simp add: seq_trace_def)
+    then have "SHP_trace (\<alpha> ; \<beta>) (k, \<omega>) () = \<tau>" unfolding c by (simp add: seq_trace_def)
     then show ?thesis using dconsumesD[OF A] p st sg by (simp add: \<tau>_def)
   next
     case (Some z1)
     obtain k1 \<omega>1 where z1: "z1 = (k1, \<omega>1)" by (cases z1)
     from wf Some obtain n d where n: "tr_len \<tau> = enat n" "tr_dur \<tau> n = ereal d" "tr_seg \<tau> n d = Some z1"
       unfolding wf_trace_def by blast
-    note F = seq_trace_fields[OF wf Some n(1), of "\<lambda>z. dtr \<beta> z ()"]
+    note F = seq_trace_fields[OF wf Some n(1), of "\<lambda>z. SHP_trace \<beta> z ()"]
     have dnn: "\<forall>i. 0 \<le> tr_dur \<tau> i" using wf unfolding wf_trace_def by blast
     show ?thesis
     proof (cases "j \<le> n")
@@ -236,19 +235,19 @@ proof (intro allI impI)
       have "tr_pos \<tau> j s" "tr_seg \<tau> j s = Some (k', \<omega>')"
         using p sg True n(1) by (auto simp: c tr_pos_def F)
       moreover have "tr_start \<tau> j = ereal r"
-        using st seq_start_le[OF wf Some n(1), of j "\<lambda>z. dtr \<beta> z ()"] True by (simp add: c)
+        using st seq_start_le[OF wf Some n(1), of j "\<lambda>z. SHP_trace \<beta> z ()"] True by (simp add: c)
       ultimately show ?thesis using dconsumesD[OF A] by (simp add: \<tau>_def)
     next
       case False
       define i where "i = j - Suc n"
       have ji: "j = Suc n + i" using False by (simp add: i_def)
-      define \<rho> where "\<rho> = dtr \<beta> (k1, \<omega>1) ()"
+      define \<rho> where "\<rho> = SHP_trace \<beta> (k1, \<omega>1) ()"
       have wr: "wf_trace (k1, \<omega>1) \<rho>" unfolding \<rho>_def by (rule wf_dtr)
       have pb: "tr_pos \<rho> i s" "tr_seg \<rho> i s = Some (k', \<omega>')"
         using p sg False by (auto simp: c tr_pos_def F z1 \<rho>_def i_def enat_le_shift)
       have tot: "tr_total \<tau> = tr_start \<tau> n + ereal d" using tr_total_fin[OF wf n(1)] n(2) by simp
-      have "tr_start (seq_trace \<tau> (\<lambda>z. dtr \<beta> z ())) (Suc n + i) = tr_total \<tau> + tr_start \<rho> i"
-        using seq_start_shift[OF wf Some n(1), of "\<lambda>z. dtr \<beta> z ()" i] by (simp add: z1 \<rho>_def)
+      have "tr_start (seq_trace \<tau> (\<lambda>z. SHP_trace \<beta> z ())) (Suc n + i) = tr_total \<tau> + tr_start \<rho> i"
+        using seq_start_shift[OF wf Some n(1), of "\<lambda>z. SHP_trace \<beta> z ()" i] by (simp add: z1 \<rho>_def)
       then have eq: "(tr_start \<tau> n + ereal d) + tr_start \<rho> i = ereal r"
         using st by (simp add: c ji tot)
       have sn: "0 \<le> tr_start \<tau> n" by (rule tr_start_nonneg[OF dnn])
@@ -274,37 +273,37 @@ proof (intro allI impI)
   qed
 qed
 
-lemma dconsumes_pow: "dconsumes \<alpha> \<Longrightarrow> dconsumes (dpow n \<alpha>)"
+lemma dconsumes_pow: "dconsumes \<alpha> \<Longrightarrow> dconsumes (SHP_pow n \<alpha>)"
   by (induction n) (simp_all add: dconsumes_test dconsumes_seq)
 
 lemma dconsumes_star:
   assumes A: "dconsumes \<alpha>"
-  shows "dconsumes (dstar \<alpha>)"
+  shows "dconsumes (SHP_star \<alpha>)"
   unfolding dconsumes_def
 proof (intro allI impI)
   fix k \<omega> j s r k' \<omega>'
-  assume p: "tr_pos (dtr (dstar \<alpha>) (k, \<omega>) ()) j s" and st: "tr_start (dtr (dstar \<alpha>) (k, \<omega>) ()) j = ereal r"
-    and sg: "tr_seg (dtr (dstar \<alpha>) (k, \<omega>) ()) j s = Some (k', \<omega>')"
+  assume p: "tr_pos (SHP_trace (SHP_star \<alpha>) (k, \<omega>) ()) j s" and st: "tr_start (SHP_trace (SHP_star \<alpha>) (k, \<omega>) ()) j = ereal r"
+    and sg: "tr_seg (SHP_trace (SHP_star \<alpha>) (k, \<omega>) ()) j s = Some (k', \<omega>')"
   show "\<exists>n. \<omega>' = consume (r + s) n \<omega>"
   proof (cases "\<exists>n. dlast \<alpha> (k, \<omega>) () n")
     case True
-    then have "dtr (dstar \<alpha>) (k, \<omega>) () = dtr (dpow (LEAST n. dlast \<alpha> (k, \<omega>) () n) \<alpha>) (k, \<omega>) ()"
+    then have "SHP_trace (SHP_star \<alpha>) (k, \<omega>) () = SHP_trace (SHP_pow (LEAST n. dlast \<alpha> (k, \<omega>) () n) \<alpha>) (k, \<omega>) ()"
       by (simp add: dstar_rep star_trace_def)
     then show ?thesis using dconsumesD[OF dconsumes_pow[OF A]] p st sg by simp
   next
     case False
-    have "enat j \<le> (\<Squnion>m. tr_len (dtr (dpow m \<alpha>) (k, \<omega>) ()))"
+    have "enat j \<le> (\<Squnion>m. tr_len (SHP_trace (SHP_pow m \<alpha>) (k, \<omega>) ()))"
       using p False by (simp add: tr_pos_def dstar_rep star_trace_def)
-    then obtain m where m: "enat j \<le> tr_len (dtr (dpow m \<alpha>) (k, \<omega>) ())" by (blast dest: enat_le_SUP)
+    then obtain m where m: "enat j \<le> tr_len (SHP_trace (SHP_pow m \<alpha>) (k, \<omega>) ())" by (blast dest: enat_le_SUP)
     note pre = star_trace_prefix[OF False, of m]
-    have eq: "tr_seg (star_trace \<alpha> (k, \<omega>) ()) j = tr_seg (dtr (dpow m \<alpha>) (k, \<omega>) ()) j"
-      "tr_dur (star_trace \<alpha> (k, \<omega>) ()) j = tr_dur (dtr (dpow m \<alpha>) (k, \<omega>) ()) j"
+    have eq: "tr_seg (star_trace \<alpha> (k, \<omega>) ()) j = tr_seg (SHP_trace (SHP_pow m \<alpha>) (k, \<omega>) ()) j"
+      "tr_dur (star_trace \<alpha> (k, \<omega>) ()) j = tr_dur (SHP_trace (SHP_pow m \<alpha>) (k, \<omega>) ()) j"
       using pre m unfolding tr_prefix_def by auto
-    have "tr_pos (dtr (dpow m \<alpha>) (k, \<omega>) ()) j s"
+    have "tr_pos (SHP_trace (SHP_pow m \<alpha>) (k, \<omega>) ()) j s"
       using p m eq by (simp add: tr_pos_def dstar_rep)
-    moreover have "tr_start (dtr (dpow m \<alpha>) (k, \<omega>) ()) j = ereal r"
+    moreover have "tr_start (SHP_trace (SHP_pow m \<alpha>) (k, \<omega>) ()) j = ereal r"
       using st tr_prefix_start[OF pre m] by (simp add: dstar_rep)
-    moreover have "tr_seg (dtr (dpow m \<alpha>) (k, \<omega>) ()) j s = Some (k', \<omega>')"
+    moreover have "tr_seg (SHP_trace (SHP_pow m \<alpha>) (k, \<omega>) ()) j s = Some (k', \<omega>')"
       using sg eq by (simp add: dstar_rep)
     ultimately show ?thesis by (rule dconsumesD[OF dconsumes_pow[OF A]])
   qed
@@ -323,38 +322,38 @@ begin
 text \<open> The fresh SDE: the embedding of @{const SDE_fresh_time}, one segment along which the
   outcome is shifted by the elapsed time. \<close>
 
-definition dSDE_fresh :: "('v::euclidean_space \<Longrightarrow> 's) \<Rightarrow> ('s \<Rightarrow> 'v) \<Rightarrow> ('s \<Rightarrow> unit \<Rightarrow> 'v) \<Rightarrow> ('s \<Rightarrow> bool) \<Rightarrow> ('a, 's) fdshp" where
-"dSDE_fresh x b \<sigma> H = dclocked \<theta> (SDE_time x b \<sigma> H)"
+definition SDE_fresh :: "('v::euclidean_space \<Longrightarrow> 's) \<Rightarrow> ('s \<Rightarrow> 'v) \<Rightarrow> ('s \<Rightarrow> unit \<Rightarrow> 'v) \<Rightarrow> ('s \<Rightarrow> bool) \<Rightarrow> ('a, 's) fshp" where
+"SDE_fresh x b \<sigma> H = dclocked \<theta> (SDE_time x b \<sigma> H)"
 
-abbreviation dSDE_fresh1 :: "(real \<Longrightarrow> 's) \<Rightarrow> ('s \<Rightarrow> real) \<Rightarrow> ('s \<Rightarrow> real) \<Rightarrow> ('s \<Rightarrow> bool) \<Rightarrow> ('a, 's) fdshp" where
-  "dSDE_fresh1 x b \<sigma> H \<equiv> dSDE_fresh x b (\<lambda>k _. \<sigma> k) H"
+abbreviation SDE_fresh1 :: "(real \<Longrightarrow> 's) \<Rightarrow> ('s \<Rightarrow> real) \<Rightarrow> ('s \<Rightarrow> real) \<Rightarrow> ('s \<Rightarrow> bool) \<Rightarrow> ('a, 's) fshp" where
+  "SDE_fresh1 x b \<sigma> H \<equiv> SDE_fresh x b (\<lambda>k _. \<sigma> k) H"
 
-lemma dSDE_fresh_eq: "dSDE_fresh x b \<sigma> H = dflow (SDE_fresh_time x b \<sigma> H)"
-  by (simp add: dSDE_fresh_def SDE_fresh_time_def dclocked_eq)
+lemma dSDE_fresh_eq: "SDE_fresh x b \<sigma> H = dflow (SDE_fresh_time x b \<sigma> H)"
+  by (simp add: SDE_fresh_def SDE_fresh_time_def dclocked_eq)
 
-lemma dconsumes_dSDE_fresh: "dconsumes (dSDE_fresh1 x b \<sigma> H)"
-  by (simp add: dSDE_fresh_def dconsumes_dclocked)
+lemma dconsumes_dSDE_fresh: "dconsumes (SDE_fresh1 x b \<sigma> H)"
+  by (simp add: SDE_fresh_def dconsumes_dclocked)
 
 subsubsection \<open> Fresh ends \<close>
 
 text \<open> Whether and where a run from @{term "(k, \<omega>)"} ends: read from @{const tr_fin}. \<close>
 
-definition dends :: "('a, 's) fdshp \<Rightarrow> 's \<Rightarrow> 'a \<Rightarrow> bool" where
-"dends \<alpha> k \<omega> \<longleftrightarrow> tr_fin (dtr \<alpha> (k, \<omega>) ()) \<noteq> None"
+definition dends :: "('a, 's) fshp \<Rightarrow> 's \<Rightarrow> 'a \<Rightarrow> bool" where
+"dends \<alpha> k \<omega> \<longleftrightarrow> tr_fin (SHP_trace \<alpha> (k, \<omega>) ()) \<noteq> None"
 
-definition dend_state :: "('a, 's) fdshp \<Rightarrow> 's \<Rightarrow> 'a \<Rightarrow> 's" where
-"dend_state \<alpha> k \<omega> = fst (the (tr_fin (dtr \<alpha> (k, \<omega>) ())))"
+definition dend_state :: "('a, 's) fshp \<Rightarrow> 's \<Rightarrow> 'a \<Rightarrow> 's" where
+"dend_state \<alpha> k \<omega> = fst (the (tr_fin (SHP_trace \<alpha> (k, \<omega>) ())))"
 
-definition dend_outcome :: "('a, 's) fdshp \<Rightarrow> 's \<Rightarrow> 'a \<Rightarrow> 'a" where
-"dend_outcome \<alpha> k \<omega> = snd (the (tr_fin (dtr \<alpha> (k, \<omega>) ())))"
+definition dend_outcome :: "('a, 's) fshp \<Rightarrow> 's \<Rightarrow> 'a \<Rightarrow> 'a" where
+"dend_outcome \<alpha> k \<omega> = snd (the (tr_fin (SHP_trace \<alpha> (k, \<omega>) ())))"
 
-lemma dfin_eq: "tr_fin (dtr \<alpha> (k, \<omega>) ()) = (if dends \<alpha> k \<omega> then Some (dend_state \<alpha> k \<omega>, dend_outcome \<alpha> k \<omega>) else None)"
-  by (cases "tr_fin (dtr \<alpha> (k, \<omega>) ())") (auto simp: dends_def dend_state_def dend_outcome_def)
+lemma dfin_eq: "tr_fin (SHP_trace \<alpha> (k, \<omega>) ()) = (if dends \<alpha> k \<omega> then Some (dend_state \<alpha> k \<omega>, dend_outcome \<alpha> k \<omega>) else None)"
+  by (cases "tr_fin (SHP_trace \<alpha> (k, \<omega>) ())") (auto simp: dends_def dend_state_def dend_outcome_def)
 
 text \<open> The state at position (j, s) of the run, if it is a position of the run. \<close>
 
-definition dpstate :: "('a, 's) fdshp \<Rightarrow> 's \<Rightarrow> 'a \<Rightarrow> nat \<Rightarrow> real \<Rightarrow> 's option" where
-"dpstate \<alpha> k \<omega> j s = (if tr_pos (dtr \<alpha> (k, \<omega>) ()) j s then map_option fst (tr_seg (dtr \<alpha> (k, \<omega>) ()) j s) else None)"
+definition dpstate :: "('a, 's) fshp \<Rightarrow> 's \<Rightarrow> 'a \<Rightarrow> nat \<Rightarrow> real \<Rightarrow> 's option" where
+"dpstate \<alpha> k \<omega> j s = (if tr_pos (SHP_trace \<alpha> (k, \<omega>) ()) j s then map_option fst (tr_seg (SHP_trace \<alpha> (k, \<omega>) ()) j s) else None)"
 
 lemma dpstate_0: "dpstate \<alpha> k \<omega> 0 0 = Some k"
   using wf_dtr[of "(k, \<omega>)" \<alpha> "()"]
@@ -365,13 +364,13 @@ text \<open> @{term "dfresh_end P \<alpha> k"}: the past @{term P} determines wh
   position; on the event that it ends, the remaining outcome is independent of the past and
   has law @{term M}. This is @{const fresh_end} with the trajectory read per position. \<close>
 
-definition dfresh_end :: "'a measure \<Rightarrow> ('a, 's) fdshp \<Rightarrow> 's \<Rightarrow> bool" where
+definition dfresh_end :: "'a measure \<Rightarrow> ('a, 's) fshp \<Rightarrow> 's \<Rightarrow> bool" where
 "dfresh_end P \<alpha> k \<longleftrightarrow> subalgebra M P \<and>
    {\<omega> \<in> space M. dends \<alpha> k \<omega>} \<in> sets P \<and>
-   (\<lambda>\<omega>. tr_len (dtr \<alpha> (k, \<omega>) ())) \<in> P \<rightarrow>\<^sub>M count_space UNIV \<and>
-   (\<forall>j. (\<lambda>\<omega>. tr_dur (dtr \<alpha> (k, \<omega>) ()) j) \<in> borel_measurable P) \<and>
+   (\<lambda>\<omega>. tr_len (SHP_trace \<alpha> (k, \<omega>) ())) \<in> P \<rightarrow>\<^sub>M count_space UNIV \<and>
+   (\<forall>j. (\<lambda>\<omega>. tr_dur (SHP_trace \<alpha> (k, \<omega>) ()) j) \<in> borel_measurable P) \<and>
    (\<forall>j s. (\<lambda>\<omega>. dpstate \<alpha> k \<omega> j s) \<in> P \<rightarrow>\<^sub>M option_measure S) \<and>
-   (\<lambda>\<omega>. map_option fst (tr_fin (dtr \<alpha> (k, \<omega>) ()))) \<in> P \<rightarrow>\<^sub>M option_measure S \<and>
+   (\<lambda>\<omega>. map_option fst (tr_fin (SHP_trace \<alpha> (k, \<omega>) ()))) \<in> P \<rightarrow>\<^sub>M option_measure S \<and>
    (\<forall>\<omega> \<in> space M. dends \<alpha> k \<omega> \<longrightarrow> dend_outcome \<alpha> k \<omega> \<in> space M) \<and>
    (\<forall>B \<in> sets M. {\<omega> \<in> space M. dends \<alpha> k \<omega> \<and> dend_outcome \<alpha> k \<omega> \<in> B} \<in> sets M) \<and>
    (\<forall>A \<in> sets P. \<forall>B \<in> sets M.
@@ -379,7 +378,7 @@ definition dfresh_end :: "'a measure \<Rightarrow> ('a, 's) fdshp \<Rightarrow> 
       = measure M (A \<inter> {\<omega> \<in> space M. dends \<alpha> k \<omega>}) * measure M B)"
 
 lemma dfresh_end_opt:
-  "(\<lambda>\<omega>. map_option fst (tr_fin (dtr \<alpha> (k, \<omega>) ()))) = (\<lambda>\<omega>. if dends \<alpha> k \<omega> then Some (dend_state \<alpha> k \<omega>) else None)"
+  "(\<lambda>\<omega>. map_option fst (tr_fin (SHP_trace \<alpha> (k, \<omega>) ()))) = (\<lambda>\<omega>. if dends \<alpha> k \<omega> then Some (dend_state \<alpha> k \<omega>) else None)"
   by (auto simp: fun_eq_iff dfin_eq)
 
 text \<open> The key lemma, as @{text fresh_end_restart}: on the event that @{term \<alpha>} ends, anything
@@ -419,20 +418,20 @@ qed
 
 subsubsection \<open> Joint measurability of fresh programs \<close>
 
-text \<open> @{text dfresh_meas} is the measurability layer of @{text SdL_Dense_measurable} at the
+text \<open> @{text dfresh_meas} is the measurability layer of @{text SdL_measurable} at the
   fresh type (state measure the product of @{term S} and @{term M}, trivial outer outcome); it
   is closed under the program operators. @{text dfresh_meas_pos} is what sequencing uses: joint
   measurability in the state and the outcome at each fixed position, not jointly in time. \<close>
 
-definition dfresh_meas :: "('a, 's) fdshp \<Rightarrow> bool" where
-"dfresh_meas \<alpha> \<longleftrightarrow> sdl_space.dshp_measurable (count_space UNIV) (S \<Otimes>\<^sub>M M) \<alpha>"
+definition dfresh_meas :: "('a, 's) fshp \<Rightarrow> bool" where
+"dfresh_meas \<alpha> \<longleftrightarrow> sdl_space.shp_measurable (count_space UNIV) (S \<Otimes>\<^sub>M M) \<alpha>"
 
-definition dfresh_meas_pos :: "('a, 's) fdshp \<Rightarrow> bool" where
+definition dfresh_meas_pos :: "('a, 's) fshp \<Rightarrow> bool" where
 "dfresh_meas_pos \<alpha> \<longleftrightarrow>
-   (\<lambda>z. tr_len (dtr \<alpha> z ())) \<in> S \<Otimes>\<^sub>M M \<rightarrow>\<^sub>M count_space UNIV \<and>
-   (\<forall>j. (\<lambda>z. tr_dur (dtr \<alpha> z ()) j) \<in> borel_measurable (S \<Otimes>\<^sub>M M)) \<and>
-   (\<forall>j s. (\<lambda>z. tr_seg (dtr \<alpha> z ()) j s) \<in> S \<Otimes>\<^sub>M M \<rightarrow>\<^sub>M option_measure (S \<Otimes>\<^sub>M M)) \<and>
-   (\<lambda>z. tr_fin (dtr \<alpha> z ())) \<in> S \<Otimes>\<^sub>M M \<rightarrow>\<^sub>M option_measure (S \<Otimes>\<^sub>M M)"
+   (\<lambda>z. tr_len (SHP_trace \<alpha> z ())) \<in> S \<Otimes>\<^sub>M M \<rightarrow>\<^sub>M count_space UNIV \<and>
+   (\<forall>j. (\<lambda>z. tr_dur (SHP_trace \<alpha> z ()) j) \<in> borel_measurable (S \<Otimes>\<^sub>M M)) \<and>
+   (\<forall>j s. (\<lambda>z. tr_seg (SHP_trace \<alpha> z ()) j s) \<in> S \<Otimes>\<^sub>M M \<rightarrow>\<^sub>M option_measure (S \<Otimes>\<^sub>M M)) \<and>
+   (\<lambda>z. tr_fin (SHP_trace \<alpha> z ())) \<in> S \<Otimes>\<^sub>M M \<rightarrow>\<^sub>M option_measure (S \<Otimes>\<^sub>M M)"
 
 lemma dfresh_meas_pos:
   assumes "dfresh_meas \<alpha>"
@@ -448,25 +447,25 @@ proof -
     by blast
 qed
 
-lemma dfresh_meas_seq: "dfresh_meas \<alpha> \<Longrightarrow> dfresh_meas \<beta> \<Longrightarrow> dfresh_meas (\<alpha> ;\<^sub>D \<beta>)"
+lemma dfresh_meas_seq: "dfresh_meas \<alpha> \<Longrightarrow> dfresh_meas \<beta> \<Longrightarrow> dfresh_meas (\<alpha> ; \<beta>)"
   unfolding dfresh_meas_def by (rule sdl_space.dshp_measurable_seq[OF sdl_space_unit])
 
-lemma dfresh_meas_pow: "dfresh_meas \<alpha> \<Longrightarrow> dfresh_meas (dpow n \<alpha>)"
+lemma dfresh_meas_pow: "dfresh_meas \<alpha> \<Longrightarrow> dfresh_meas (SHP_pow n \<alpha>)"
   unfolding dfresh_meas_def by (rule sdl_space.dshp_measurable_pow[OF sdl_space_unit])
 
-lemma dfresh_meas_star: "dfresh_meas \<alpha> \<Longrightarrow> dfresh_meas (dstar \<alpha>)"
+lemma dfresh_meas_star: "dfresh_meas \<alpha> \<Longrightarrow> dfresh_meas (SHP_star \<alpha>)"
   unfolding dfresh_meas_def by (rule sdl_space.dshp_measurable_star[OF sdl_space_unit])
 
-lemma dfresh_meas_test: "{z \<in> space (S \<Otimes>\<^sub>M M). H z} \<in> sets (S \<Otimes>\<^sub>M M) \<Longrightarrow> dfresh_meas (dtest H)"
+lemma dfresh_meas_test: "{z \<in> space (S \<Otimes>\<^sub>M M). H z} \<in> sets (S \<Otimes>\<^sub>M M) \<Longrightarrow> dfresh_meas (SHP_test H)"
   unfolding dfresh_meas_def by (rule sdl_space.dshp_measurable_test[OF sdl_space_unit])
 
 lemma dfresh_meas_cond:
   assumes b: "{z \<in> space (S \<Otimes>\<^sub>M M). b z} \<in> sets (S \<Otimes>\<^sub>M M)" and "dfresh_meas \<alpha>" "dfresh_meas \<beta>"
-  shows "dfresh_meas (dcond b \<alpha> \<beta>)"
+  shows "dfresh_meas (SHP_cond b \<alpha> \<beta>)"
   using assms unfolding dfresh_meas_def by (intro sdl_space.dshp_measurable_cond[OF sdl_space_unit]) auto
 
 lemma dfresh_meas_discrete:
-  "(\<lambda>z. P z ()) \<in> S \<Otimes>\<^sub>M M \<rightarrow>\<^sub>M option_measure (S \<Otimes>\<^sub>M M) \<Longrightarrow> dfresh_meas (ddiscrete P)"
+  "(\<lambda>z. P z ()) \<in> S \<Otimes>\<^sub>M M \<rightarrow>\<^sub>M option_measure (S \<Otimes>\<^sub>M M) \<Longrightarrow> dfresh_meas (discrete_SHP P)"
   unfolding dfresh_meas_def
   by (rule sdl_space.dshp_measurable_discrete[OF sdl_space_unit])
      (simp add: split_beta' measurable_compose[OF measurable_fst])
@@ -540,28 +539,28 @@ proof -
     by (auto simp: ends eo)
   have set2: "{\<omega> \<in> space M. dends (dflow \<alpha>) k \<omega>} = {\<omega> \<in> space M. ends \<alpha> k \<omega>}"
     by (simp add: ends)
-  have len: "(\<lambda>\<omega>. tr_len (dtr (dflow \<alpha>) (k, \<omega>) ())) \<in> P \<rightarrow>\<^sub>M count_space UNIV"
+  have len: "(\<lambda>\<omega>. tr_len (SHP_trace (dflow \<alpha>) (k, \<omega>) ())) \<in> P \<rightarrow>\<^sub>M count_space UNIV"
     by (simp add: tr)
-  have dur: "(\<lambda>\<omega>. tr_dur (dtr (dflow \<alpha>) (k, \<omega>) ()) j) \<in> borel_measurable P" for j
+  have dur: "(\<lambda>\<omega>. tr_dur (SHP_trace (dflow \<alpha>) (k, \<omega>) ()) j) \<in> borel_measurable P" for j
     by (cases "j = 0") (simp_all add: tr TP)
   have pos: "(\<lambda>\<omega>. dpstate (dflow \<alpha>) k \<omega> j s) \<in> P \<rightarrow>\<^sub>M option_measure S" for j s
   proof (cases "j = 0 \<and> 0 \<le> s")
     case True
-    have "(\<lambda>\<omega>. if tr_pos (dtr (dflow \<alpha>) (k, \<omega>) ()) j s then map_option fst (tr_seg (dtr (dflow \<alpha>) (k, \<omega>) ()) j s)
+    have "(\<lambda>\<omega>. if tr_pos (SHP_trace (dflow \<alpha>) (k, \<omega>) ()) j s then map_option fst (tr_seg (SHP_trace (dflow \<alpha>) (k, \<omega>) ()) j s)
              else None) = (\<lambda>\<omega>. if ereal s \<le> SHP_time \<alpha> (k, \<omega>) () then map_option fst (SHP_process \<alpha> (k, \<omega>) s ())
              else None)"
       using True by (auto simp: fun_eq_iff tr_pos_def tr zero_enat_def)
     then show ?thesis using traj by (simp add: dpstate_def)
   next
     case False
-    have "(\<lambda>\<omega>. if tr_pos (dtr (dflow \<alpha>) (k, \<omega>) ()) j s then map_option fst (tr_seg (dtr (dflow \<alpha>) (k, \<omega>) ()) j s)
+    have "(\<lambda>\<omega>. if tr_pos (SHP_trace (dflow \<alpha>) (k, \<omega>) ()) j s then map_option fst (tr_seg (SHP_trace (dflow \<alpha>) (k, \<omega>) ()) j s)
              else None) = (\<lambda>\<omega>. None)"
       using False by (auto simp: fun_eq_iff tr_pos_def tr enat_0_iff)
     then show ?thesis by (simp add: dpstate_def space_option_measure)
   qed
-  have fin: "(\<lambda>\<omega>. map_option fst (tr_fin (dtr (dflow \<alpha>) (k, \<omega>) ()))) \<in> P \<rightarrow>\<^sub>M option_measure S"
+  have fin: "(\<lambda>\<omega>. map_option fst (tr_fin (SHP_trace (dflow \<alpha>) (k, \<omega>) ()))) \<in> P \<rightarrow>\<^sub>M option_measure S"
   proof -
-    have "(\<lambda>\<omega>. map_option fst (tr_fin (dtr (dflow \<alpha>) (k, \<omega>) ()))) =
+    have "(\<lambda>\<omega>. map_option fst (tr_fin (SHP_trace (dflow \<alpha>) (k, \<omega>) ()))) =
         (\<lambda>\<omega>. if ends \<alpha> k \<omega> then Some (end_state \<alpha> k \<omega>) else None)"
       by (auto simp: fun_eq_iff tr ends_def end_state_def) (metis not_None_eq prod.collapse)
     then show ?thesis using opt by simp
@@ -576,7 +575,7 @@ text \<open> The fresh SDE has a fresh end: the strong Markov property of the sh
 
 lemma dfresh_end_dSDE:
   assumes ok: "sde_ok x b \<sigma> H k" and put: "put\<^bsub>x\<^esub> k \<in> borel \<rightarrow>\<^sub>M S"
-  shows "\<exists>P. dfresh_end P (dSDE_fresh1 x b \<sigma> H) k"
+  shows "\<exists>P. dfresh_end P (SDE_fresh1 x b \<sigma> H) k"
 proof -
   obtain P where P: "fresh_end P (SDE_fresh1_time x b \<sigma> H) k" using fresh_end_SDE[OF ok put] by blast
   have "SHP_starts_time (SDE_fresh1_time x b \<sigma> H)" by (rule SDE_fresh_md_starts)
@@ -589,10 +588,10 @@ lemma dfresh_endD:
   assumes "dfresh_end P \<alpha> k"
   shows dfe_sub: "subalgebra M P"
     and dfe_ends: "{\<omega> \<in> space M. dends \<alpha> k \<omega>} \<in> sets P"
-    and dfe_len: "(\<lambda>\<omega>. tr_len (dtr \<alpha> (k, \<omega>) ())) \<in> P \<rightarrow>\<^sub>M count_space UNIV"
-    and dfe_dur: "(\<lambda>\<omega>. tr_dur (dtr \<alpha> (k, \<omega>) ()) j) \<in> borel_measurable P"
+    and dfe_len: "(\<lambda>\<omega>. tr_len (SHP_trace \<alpha> (k, \<omega>) ())) \<in> P \<rightarrow>\<^sub>M count_space UNIV"
+    and dfe_dur: "(\<lambda>\<omega>. tr_dur (SHP_trace \<alpha> (k, \<omega>) ()) j) \<in> borel_measurable P"
     and dfe_pos: "(\<lambda>\<omega>. dpstate \<alpha> k \<omega> j s) \<in> P \<rightarrow>\<^sub>M option_measure S"
-    and dfe_fin: "(\<lambda>\<omega>. map_option fst (tr_fin (dtr \<alpha> (k, \<omega>) ()))) \<in> P \<rightarrow>\<^sub>M option_measure S"
+    and dfe_fin: "(\<lambda>\<omega>. map_option fst (tr_fin (SHP_trace \<alpha> (k, \<omega>) ()))) \<in> P \<rightarrow>\<^sub>M option_measure S"
     and dfe_sp: "\<omega> \<in> space M \<Longrightarrow> dends \<alpha> k \<omega> \<Longrightarrow> dend_outcome \<alpha> k \<omega> \<in> space M"
     and dfe_meas: "B \<in> sets M \<Longrightarrow> {\<omega> \<in> space M. dends \<alpha> k \<omega> \<and> dend_outcome \<alpha> k \<omega> \<in> B} \<in> sets M"
     and dfe_ind: "A \<in> sets P \<Longrightarrow> B \<in> sets M \<Longrightarrow>
@@ -602,10 +601,10 @@ lemma dfresh_endD:
 
 lemma dfresh_endI:
   assumes "subalgebra M P" "{\<omega> \<in> space M. dends \<alpha> k \<omega>} \<in> sets P"
-    "(\<lambda>\<omega>. tr_len (dtr \<alpha> (k, \<omega>) ())) \<in> P \<rightarrow>\<^sub>M count_space UNIV"
-    "\<And>j. (\<lambda>\<omega>. tr_dur (dtr \<alpha> (k, \<omega>) ()) j) \<in> borel_measurable P"
+    "(\<lambda>\<omega>. tr_len (SHP_trace \<alpha> (k, \<omega>) ())) \<in> P \<rightarrow>\<^sub>M count_space UNIV"
+    "\<And>j. (\<lambda>\<omega>. tr_dur (SHP_trace \<alpha> (k, \<omega>) ()) j) \<in> borel_measurable P"
     "\<And>j s. (\<lambda>\<omega>. dpstate \<alpha> k \<omega> j s) \<in> P \<rightarrow>\<^sub>M option_measure S"
-    "(\<lambda>\<omega>. map_option fst (tr_fin (dtr \<alpha> (k, \<omega>) ()))) \<in> P \<rightarrow>\<^sub>M option_measure S"
+    "(\<lambda>\<omega>. map_option fst (tr_fin (SHP_trace \<alpha> (k, \<omega>) ()))) \<in> P \<rightarrow>\<^sub>M option_measure S"
     "\<And>\<omega>. \<omega> \<in> space M \<Longrightarrow> dends \<alpha> k \<omega> \<Longrightarrow> dend_outcome \<alpha> k \<omega> \<in> space M"
     "\<And>B. B \<in> sets M \<Longrightarrow> {\<omega> \<in> space M. dends \<alpha> k \<omega> \<and> dend_outcome \<alpha> k \<omega> \<in> B} \<in> sets M"
     "\<And>A B. A \<in> sets P \<Longrightarrow> B \<in> sets M \<Longrightarrow>
@@ -634,24 +633,24 @@ text \<open> Joint measurability at fixed positions, in the form the closure pro
 
 lemma dfresh_meas_posD:
   assumes "dfresh_meas_pos \<beta>"
-  shows dmp_len: "(\<lambda>z. tr_len (dtr \<beta> z ())) \<in> S \<Otimes>\<^sub>M M \<rightarrow>\<^sub>M count_space UNIV"
-    and dmp_dur: "(\<lambda>z. tr_dur (dtr \<beta> z ()) j) \<in> borel_measurable (S \<Otimes>\<^sub>M M)"
-    and dmp_fin: "(\<lambda>z. tr_fin (dtr \<beta> z ())) \<in> S \<Otimes>\<^sub>M M \<rightarrow>\<^sub>M option_measure (S \<Otimes>\<^sub>M M)"
+  shows dmp_len: "(\<lambda>z. tr_len (SHP_trace \<beta> z ())) \<in> S \<Otimes>\<^sub>M M \<rightarrow>\<^sub>M count_space UNIV"
+    and dmp_dur: "(\<lambda>z. tr_dur (SHP_trace \<beta> z ()) j) \<in> borel_measurable (S \<Otimes>\<^sub>M M)"
+    and dmp_fin: "(\<lambda>z. tr_fin (SHP_trace \<beta> z ())) \<in> S \<Otimes>\<^sub>M M \<rightarrow>\<^sub>M option_measure (S \<Otimes>\<^sub>M M)"
     and dmp_pos: "(\<lambda>z. dpstate \<beta> (fst z) (snd z) j s) \<in> S \<Otimes>\<^sub>M M \<rightarrow>\<^sub>M option_measure S"
 proof -
-  show L: "(\<lambda>z. tr_len (dtr \<beta> z ())) \<in> S \<Otimes>\<^sub>M M \<rightarrow>\<^sub>M count_space UNIV"
-    and D: "(\<lambda>z. tr_dur (dtr \<beta> z ()) j) \<in> borel_measurable (S \<Otimes>\<^sub>M M)"
-    and "(\<lambda>z. tr_fin (dtr \<beta> z ())) \<in> S \<Otimes>\<^sub>M M \<rightarrow>\<^sub>M option_measure (S \<Otimes>\<^sub>M M)"
+  show L: "(\<lambda>z. tr_len (SHP_trace \<beta> z ())) \<in> S \<Otimes>\<^sub>M M \<rightarrow>\<^sub>M count_space UNIV"
+    and D: "(\<lambda>z. tr_dur (SHP_trace \<beta> z ()) j) \<in> borel_measurable (S \<Otimes>\<^sub>M M)"
+    and "(\<lambda>z. tr_fin (SHP_trace \<beta> z ())) \<in> S \<Otimes>\<^sub>M M \<rightarrow>\<^sub>M option_measure (S \<Otimes>\<^sub>M M)"
     using assms unfolding dfresh_meas_pos_def by auto
-  have G: "(\<lambda>z. tr_seg (dtr \<beta> z ()) j s) \<in> S \<Otimes>\<^sub>M M \<rightarrow>\<^sub>M option_measure (S \<Otimes>\<^sub>M M)"
+  have G: "(\<lambda>z. tr_seg (SHP_trace \<beta> z ()) j s) \<in> S \<Otimes>\<^sub>M M \<rightarrow>\<^sub>M option_measure (S \<Otimes>\<^sub>M M)"
     using assms unfolding dfresh_meas_pos_def by auto
-  have p1: "Measurable.pred (S \<Otimes>\<^sub>M M) (\<lambda>z. enat j \<le> tr_len (dtr \<beta> z ()))"
+  have p1: "Measurable.pred (S \<Otimes>\<^sub>M M) (\<lambda>z. enat j \<le> tr_len (SHP_trace \<beta> z ()))"
     by (rule measurable_compose[OF L measurable_count_space])
-  have p2: "Measurable.pred (S \<Otimes>\<^sub>M M) (\<lambda>z. ereal s \<le> tr_dur (dtr \<beta> z ()) j)"
+  have p2: "Measurable.pred (S \<Otimes>\<^sub>M M) (\<lambda>z. ereal s \<le> tr_dur (SHP_trace \<beta> z ()) j)"
     using D by measurable
-  have p: "{z \<in> space (S \<Otimes>\<^sub>M M). tr_pos (dtr \<beta> z ()) j s} \<in> sets (S \<Otimes>\<^sub>M M)"
+  have p: "{z \<in> space (S \<Otimes>\<^sub>M M). tr_pos (SHP_trace \<beta> z ()) j s} \<in> sets (S \<Otimes>\<^sub>M M)"
     using p1 p2 unfolding tr_pos_def by measurable
-  have "(\<lambda>z. if tr_pos (dtr \<beta> z ()) j s then map_option fst (tr_seg (dtr \<beta> z ()) j s) else None)
+  have "(\<lambda>z. if tr_pos (SHP_trace \<beta> z ()) j s then map_option fst (tr_seg (SHP_trace \<beta> z ()) j s) else None)
       \<in> S \<Otimes>\<^sub>M M \<rightarrow>\<^sub>M option_measure S"
     using measurable_compose[OF G measurable_map_option_measure[OF measurable_fst]] p
     by (intro measurable_If) (auto simp: space_option_measure o_def)
@@ -665,70 +664,70 @@ lemma enat_le_plus_Suc: "j \<le> n \<Longrightarrow> enat j \<le> enat (Suc n) +
   by (cases m) auto
 
 lemma dseq_fresh_None:
-  "\<not> dends \<alpha> k \<omega> \<Longrightarrow> dtr (\<alpha> ;\<^sub>D \<beta>) (k, \<omega>) () = dtr \<alpha> (k, \<omega>) ()"
-  by (cases "tr_fin (dtr \<alpha> (k, \<omega>) ())") (simp_all add: dseq.rep_eq seq_trace_def dends_def)
+  "\<not> dends \<alpha> k \<omega> \<Longrightarrow> SHP_trace (\<alpha> ; \<beta>) (k, \<omega>) () = SHP_trace \<alpha> (k, \<omega>) ()"
+  by (cases "tr_fin (SHP_trace \<alpha> (k, \<omega>) ())") (simp_all add: SHP_seq.rep_eq seq_trace_def dends_def)
 
 lemma dseq_fresh_Some:
-  fixes \<alpha> \<beta> :: "('a, 's) fdshp" and k :: 's and \<omega> :: 'a
+  fixes \<alpha> \<beta> :: "('a, 's) fshp" and k :: 's and \<omega> :: 'a
   assumes e: "dends \<alpha> k \<omega>"
-  defines "n \<equiv> the_enat (tr_len (dtr \<alpha> (k, \<omega>) ()))"
+  defines "n \<equiv> the_enat (tr_len (SHP_trace \<alpha> (k, \<omega>) ()))"
     and "z \<equiv> (dend_state \<alpha> k \<omega>, dend_outcome \<alpha> k \<omega>)"
-  shows "tr_len (dtr \<alpha> (k, \<omega>) ()) = enat n"
-    "tr_seg (dtr (\<alpha> ;\<^sub>D \<beta>) (k, \<omega>) ()) j = (if j \<le> n then tr_seg (dtr \<alpha> (k, \<omega>) ()) j else tr_seg (dtr \<beta> z ()) (j - Suc n))"
-    "tr_dur (dtr (\<alpha> ;\<^sub>D \<beta>) (k, \<omega>) ()) j = (if j \<le> n then tr_dur (dtr \<alpha> (k, \<omega>) ()) j else tr_dur (dtr \<beta> z ()) (j - Suc n))"
-    "tr_len (dtr (\<alpha> ;\<^sub>D \<beta>) (k, \<omega>) ()) = enat (Suc n) + tr_len (dtr \<beta> z ())"
-    "tr_fin (dtr (\<alpha> ;\<^sub>D \<beta>) (k, \<omega>) ()) = tr_fin (dtr \<beta> z ())"
+  shows "tr_len (SHP_trace \<alpha> (k, \<omega>) ()) = enat n"
+    "tr_seg (SHP_trace (\<alpha> ; \<beta>) (k, \<omega>) ()) j = (if j \<le> n then tr_seg (SHP_trace \<alpha> (k, \<omega>) ()) j else tr_seg (SHP_trace \<beta> z ()) (j - Suc n))"
+    "tr_dur (SHP_trace (\<alpha> ; \<beta>) (k, \<omega>) ()) j = (if j \<le> n then tr_dur (SHP_trace \<alpha> (k, \<omega>) ()) j else tr_dur (SHP_trace \<beta> z ()) (j - Suc n))"
+    "tr_len (SHP_trace (\<alpha> ; \<beta>) (k, \<omega>) ()) = enat (Suc n) + tr_len (SHP_trace \<beta> z ())"
+    "tr_fin (SHP_trace (\<alpha> ; \<beta>) (k, \<omega>) ()) = tr_fin (SHP_trace \<beta> z ())"
 proof -
-  have wf: "wf_trace (k, \<omega>) (dtr \<alpha> (k, \<omega>) ())" by (rule wf_dtr)
-  have f: "tr_fin (dtr \<alpha> (k, \<omega>) ()) = Some z" using e by (simp add: dfin_eq z_def)
-  from wf f obtain m where m: "tr_len (dtr \<alpha> (k, \<omega>) ()) = enat m" unfolding wf_trace_def by blast
-  then show L: "tr_len (dtr \<alpha> (k, \<omega>) ()) = enat n" by (simp add: n_def)
-  have c: "dtr (\<alpha> ;\<^sub>D \<beta>) (k, \<omega>) () = seq_trace (dtr \<alpha> (k, \<omega>) ()) (\<lambda>z. dtr \<beta> z ())"
-    by (simp add: dseq.rep_eq)
-  note F = seq_trace_fields[OF wf f L, of "\<lambda>z. dtr \<beta> z ()"]
-  show "tr_seg (dtr (\<alpha> ;\<^sub>D \<beta>) (k, \<omega>) ()) j = (if j \<le> n then tr_seg (dtr \<alpha> (k, \<omega>) ()) j else tr_seg (dtr \<beta> z ()) (j - Suc n))"
-    "tr_dur (dtr (\<alpha> ;\<^sub>D \<beta>) (k, \<omega>) ()) j = (if j \<le> n then tr_dur (dtr \<alpha> (k, \<omega>) ()) j else tr_dur (dtr \<beta> z ()) (j - Suc n))"
-    "tr_len (dtr (\<alpha> ;\<^sub>D \<beta>) (k, \<omega>) ()) = enat (Suc n) + tr_len (dtr \<beta> z ())"
-    "tr_fin (dtr (\<alpha> ;\<^sub>D \<beta>) (k, \<omega>) ()) = tr_fin (dtr \<beta> z ())"
+  have wf: "wf_trace (k, \<omega>) (SHP_trace \<alpha> (k, \<omega>) ())" by (rule wf_dtr)
+  have f: "tr_fin (SHP_trace \<alpha> (k, \<omega>) ()) = Some z" using e by (simp add: dfin_eq z_def)
+  from wf f obtain m where m: "tr_len (SHP_trace \<alpha> (k, \<omega>) ()) = enat m" unfolding wf_trace_def by blast
+  then show L: "tr_len (SHP_trace \<alpha> (k, \<omega>) ()) = enat n" by (simp add: n_def)
+  have c: "SHP_trace (\<alpha> ; \<beta>) (k, \<omega>) () = seq_trace (SHP_trace \<alpha> (k, \<omega>) ()) (\<lambda>z. SHP_trace \<beta> z ())"
+    by (simp add: SHP_seq.rep_eq)
+  note F = seq_trace_fields[OF wf f L, of "\<lambda>z. SHP_trace \<beta> z ()"]
+  show "tr_seg (SHP_trace (\<alpha> ; \<beta>) (k, \<omega>) ()) j = (if j \<le> n then tr_seg (SHP_trace \<alpha> (k, \<omega>) ()) j else tr_seg (SHP_trace \<beta> z ()) (j - Suc n))"
+    "tr_dur (SHP_trace (\<alpha> ; \<beta>) (k, \<omega>) ()) j = (if j \<le> n then tr_dur (SHP_trace \<alpha> (k, \<omega>) ()) j else tr_dur (SHP_trace \<beta> z ()) (j - Suc n))"
+    "tr_len (SHP_trace (\<alpha> ; \<beta>) (k, \<omega>) ()) = enat (Suc n) + tr_len (SHP_trace \<beta> z ())"
+    "tr_fin (SHP_trace (\<alpha> ; \<beta>) (k, \<omega>) ()) = tr_fin (SHP_trace \<beta> z ())"
     unfolding c F by simp_all
 qed
 
 text \<open> The composite, read through the end of the first run: only indices shift. \<close>
 
 lemma dseq_fresh:
-  fixes \<alpha> \<beta> :: "('a, 's) fdshp" and k :: 's and \<omega> :: 'a
-  defines "n \<equiv> the_enat (tr_len (dtr \<alpha> (k, \<omega>) ()))"
+  fixes \<alpha> \<beta> :: "('a, 's) fshp" and k :: 's and \<omega> :: 'a
+  defines "n \<equiv> the_enat (tr_len (SHP_trace \<alpha> (k, \<omega>) ()))"
     and "es \<equiv> dend_state \<alpha> k \<omega>" and "eo \<equiv> dend_outcome \<alpha> k \<omega>"
-  shows dseq_fresh_ends: "dends (\<alpha> ;\<^sub>D \<beta>) k \<omega> \<longleftrightarrow> dends \<alpha> k \<omega> \<and> dends \<beta> es eo"
-    and dseq_fresh_len: "tr_len (dtr (\<alpha> ;\<^sub>D \<beta>) (k, \<omega>) ()) =
-      (if dends \<alpha> k \<omega> then enat (Suc n) + tr_len (dtr \<beta> (es, eo) ()) else tr_len (dtr \<alpha> (k, \<omega>) ()))"
-    and dseq_fresh_dur: "tr_dur (dtr (\<alpha> ;\<^sub>D \<beta>) (k, \<omega>) ()) j =
-      (if dends \<alpha> k \<omega> \<and> \<not> j \<le> n then tr_dur (dtr \<beta> (es, eo) ()) (j - Suc n) else tr_dur (dtr \<alpha> (k, \<omega>) ()) j)"
-    and dseq_fresh_pos: "dpstate (\<alpha> ;\<^sub>D \<beta>) k \<omega> j s =
+  shows dseq_fresh_ends: "dends (\<alpha> ; \<beta>) k \<omega> \<longleftrightarrow> dends \<alpha> k \<omega> \<and> dends \<beta> es eo"
+    and dseq_fresh_len: "tr_len (SHP_trace (\<alpha> ; \<beta>) (k, \<omega>) ()) =
+      (if dends \<alpha> k \<omega> then enat (Suc n) + tr_len (SHP_trace \<beta> (es, eo) ()) else tr_len (SHP_trace \<alpha> (k, \<omega>) ()))"
+    and dseq_fresh_dur: "tr_dur (SHP_trace (\<alpha> ; \<beta>) (k, \<omega>) ()) j =
+      (if dends \<alpha> k \<omega> \<and> \<not> j \<le> n then tr_dur (SHP_trace \<beta> (es, eo) ()) (j - Suc n) else tr_dur (SHP_trace \<alpha> (k, \<omega>) ()) j)"
+    and dseq_fresh_pos: "dpstate (\<alpha> ; \<beta>) k \<omega> j s =
       (if dends \<alpha> k \<omega> \<and> \<not> j \<le> n then dpstate \<beta> es eo (j - Suc n) s else dpstate \<alpha> k \<omega> j s)"
-    and dseq_fresh_fin: "tr_fin (dtr (\<alpha> ;\<^sub>D \<beta>) (k, \<omega>) ()) =
-      (if dends \<alpha> k \<omega> then tr_fin (dtr \<beta> (es, eo) ()) else None)"
-    and dseq_fresh_end: "dends (\<alpha> ;\<^sub>D \<beta>) k \<omega> \<Longrightarrow>
-      dend_state (\<alpha> ;\<^sub>D \<beta>) k \<omega> = dend_state \<beta> es eo \<and> dend_outcome (\<alpha> ;\<^sub>D \<beta>) k \<omega> = dend_outcome \<beta> es eo"
+    and dseq_fresh_fin: "tr_fin (SHP_trace (\<alpha> ; \<beta>) (k, \<omega>) ()) =
+      (if dends \<alpha> k \<omega> then tr_fin (SHP_trace \<beta> (es, eo) ()) else None)"
+    and dseq_fresh_end: "dends (\<alpha> ; \<beta>) k \<omega> \<Longrightarrow>
+      dend_state (\<alpha> ; \<beta>) k \<omega> = dend_state \<beta> es eo \<and> dend_outcome (\<alpha> ; \<beta>) k \<omega> = dend_outcome \<beta> es eo"
 proof -
-  have fin: "tr_fin (dtr (\<alpha> ;\<^sub>D \<beta>) (k, \<omega>) ()) = (if dends \<alpha> k \<omega> then tr_fin (dtr \<beta> (es, eo) ()) else None)"
+  have fin: "tr_fin (SHP_trace (\<alpha> ; \<beta>) (k, \<omega>) ()) = (if dends \<alpha> k \<omega> then tr_fin (SHP_trace \<beta> (es, eo) ()) else None)"
     using dseq_fresh_Some(5)[where \<alpha>=\<alpha> and k=k and \<omega>=\<omega> and \<beta>=\<beta>] dseq_fresh_None[where \<alpha>=\<alpha> and k=k and \<omega>=\<omega> and \<beta>=\<beta>]
     by (cases "dends \<alpha> k \<omega>") (simp_all add: es_def eo_def dfin_eq)
-  then show "tr_fin (dtr (\<alpha> ;\<^sub>D \<beta>) (k, \<omega>) ()) = (if dends \<alpha> k \<omega> then tr_fin (dtr \<beta> (es, eo) ()) else None)" .
-  show "dends (\<alpha> ;\<^sub>D \<beta>) k \<omega> \<longleftrightarrow> dends \<alpha> k \<omega> \<and> dends \<beta> es eo"
+  then show "tr_fin (SHP_trace (\<alpha> ; \<beta>) (k, \<omega>) ()) = (if dends \<alpha> k \<omega> then tr_fin (SHP_trace \<beta> (es, eo) ()) else None)" .
+  show "dends (\<alpha> ; \<beta>) k \<omega> \<longleftrightarrow> dends \<alpha> k \<omega> \<and> dends \<beta> es eo"
     using fin by (simp add: dends_def)
-  show "dends (\<alpha> ;\<^sub>D \<beta>) k \<omega> \<Longrightarrow>
-      dend_state (\<alpha> ;\<^sub>D \<beta>) k \<omega> = dend_state \<beta> es eo \<and> dend_outcome (\<alpha> ;\<^sub>D \<beta>) k \<omega> = dend_outcome \<beta> es eo"
+  show "dends (\<alpha> ; \<beta>) k \<omega> \<Longrightarrow>
+      dend_state (\<alpha> ; \<beta>) k \<omega> = dend_state \<beta> es eo \<and> dend_outcome (\<alpha> ; \<beta>) k \<omega> = dend_outcome \<beta> es eo"
     using fin by (auto simp: dends_def dend_state_def dend_outcome_def split: if_splits)
-  show "tr_len (dtr (\<alpha> ;\<^sub>D \<beta>) (k, \<omega>) ()) =
-      (if dends \<alpha> k \<omega> then enat (Suc n) + tr_len (dtr \<beta> (es, eo) ()) else tr_len (dtr \<alpha> (k, \<omega>) ()))"
+  show "tr_len (SHP_trace (\<alpha> ; \<beta>) (k, \<omega>) ()) =
+      (if dends \<alpha> k \<omega> then enat (Suc n) + tr_len (SHP_trace \<beta> (es, eo) ()) else tr_len (SHP_trace \<alpha> (k, \<omega>) ()))"
     using dseq_fresh_Some(4)[where \<alpha>=\<alpha> and k=k and \<omega>=\<omega> and \<beta>=\<beta>] dseq_fresh_None[where \<alpha>=\<alpha> and k=k and \<omega>=\<omega> and \<beta>=\<beta>]
     by (cases "dends \<alpha> k \<omega>") (simp_all add: n_def es_def eo_def)
-  show "tr_dur (dtr (\<alpha> ;\<^sub>D \<beta>) (k, \<omega>) ()) j =
-      (if dends \<alpha> k \<omega> \<and> \<not> j \<le> n then tr_dur (dtr \<beta> (es, eo) ()) (j - Suc n) else tr_dur (dtr \<alpha> (k, \<omega>) ()) j)"
+  show "tr_dur (SHP_trace (\<alpha> ; \<beta>) (k, \<omega>) ()) j =
+      (if dends \<alpha> k \<omega> \<and> \<not> j \<le> n then tr_dur (SHP_trace \<beta> (es, eo) ()) (j - Suc n) else tr_dur (SHP_trace \<alpha> (k, \<omega>) ()) j)"
     using dseq_fresh_Some(3)[where \<alpha>=\<alpha> and k=k and \<omega>=\<omega> and \<beta>=\<beta> and j=j] dseq_fresh_None[where \<alpha>=\<alpha> and k=k and \<omega>=\<omega> and \<beta>=\<beta>]
     by (cases "dends \<alpha> k \<omega>") (simp_all add: n_def es_def eo_def)
-  show "dpstate (\<alpha> ;\<^sub>D \<beta>) k \<omega> j s =
+  show "dpstate (\<alpha> ; \<beta>) k \<omega> j s =
       (if dends \<alpha> k \<omega> \<and> \<not> j \<le> n then dpstate \<beta> es eo (j - Suc n) s else dpstate \<alpha> k \<omega> j s)"
   proof (cases "dends \<alpha> k \<omega>")
     case False
@@ -766,12 +765,12 @@ lemma dfresh_end_seq:
   assumes fa: "dfresh_end P \<alpha> k"
     and fb: "\<And>k'. k' \<in> space S \<Longrightarrow> dfresh_end (Q k') \<beta> k'"
     and mb: "dfresh_meas_pos \<beta>"
-  shows "\<exists>R. dfresh_end R (\<alpha> ;\<^sub>D \<beta>) k \<and> sets P \<subseteq> sets R"
+  shows "\<exists>R. dfresh_end R (\<alpha> ; \<beta>) k \<and> sets P \<subseteq> sets R"
 proof -
   have Mp: "prob_space M" by unfold_locales
   then have fM: "finite_measure M" by (rule prob_space.finite_measure)
   define E1 where "E1 = {\<omega> \<in> space M. dends \<alpha> k \<omega>}"
-  define N1 where "N1 = (\<lambda>\<omega>. the_enat (tr_len (dtr \<alpha> (k, \<omega>) ())))"
+  define N1 where "N1 = (\<lambda>\<omega>. the_enat (tr_len (SHP_trace \<alpha> (k, \<omega>) ())))"
   define X1 where "X1 = dend_state \<alpha> k"
   define Y1 where "Y1 = dend_outcome \<alpha> k"
   define Z where "Z = (\<lambda>\<omega>. ((N1 \<omega>, X1 \<omega>), Y1 \<omega>))"
@@ -779,10 +778,10 @@ proof -
   define TM where "TM = TS \<Otimes>\<^sub>M M"
   note fa' = dfresh_endD[OF fa]
   have subP: "subalgebra M P" and E1P: "E1 \<in> sets P"
-    and La: "(\<lambda>\<omega>. tr_len (dtr \<alpha> (k, \<omega>) ())) \<in> P \<rightarrow>\<^sub>M count_space UNIV"
-    and Da: "\<And>j. (\<lambda>\<omega>. tr_dur (dtr \<alpha> (k, \<omega>) ()) j) \<in> borel_measurable P"
+    and La: "(\<lambda>\<omega>. tr_len (SHP_trace \<alpha> (k, \<omega>) ())) \<in> P \<rightarrow>\<^sub>M count_space UNIV"
+    and Da: "\<And>j. (\<lambda>\<omega>. tr_dur (SHP_trace \<alpha> (k, \<omega>) ()) j) \<in> borel_measurable P"
     and Pa: "\<And>j s. (\<lambda>\<omega>. dpstate \<alpha> k \<omega> j s) \<in> P \<rightarrow>\<^sub>M option_measure S"
-    and Fa: "(\<lambda>\<omega>. map_option fst (tr_fin (dtr \<alpha> (k, \<omega>) ()))) \<in> P \<rightarrow>\<^sub>M option_measure S"
+    and Fa: "(\<lambda>\<omega>. map_option fst (tr_fin (SHP_trace \<alpha> (k, \<omega>) ()))) \<in> P \<rightarrow>\<^sub>M option_measure S"
     and Y1sp: "\<And>\<omega>. \<omega> \<in> E1 \<Longrightarrow> Y1 \<omega> \<in> space M"
     and Y1meas: "\<And>B. B \<in> sets M \<Longrightarrow> {\<omega> \<in> E1. Y1 \<omega> \<in> B} \<in> sets M"
     and inda: "\<And>A B. A \<in> sets P \<Longrightarrow> B \<in> sets M \<Longrightarrow>
@@ -956,7 +955,7 @@ proof -
     unfolding TM_def TS_def by measurable
   have ix: "(\<lambda>z. fst (fst z)) \<in> TM \<rightarrow>\<^sub>M count_space UNIV"
     unfolding TM_def TS_def by measurable
-  define eb :: "(nat \<times> 's) \<times> 'a \<Rightarrow> ('s \<times> 'a) option" where "eb = (\<lambda>z. tr_fin (dtr \<beta> (snd (fst z), snd z) ()))"
+  define eb :: "(nat \<times> 's) \<times> 'a \<Rightarrow> ('s \<times> 'a) option" where "eb = (\<lambda>z. tr_fin (SHP_trace \<beta> (snd (fst z), snd z) ()))"
   have ebM: "eb \<in> TM \<rightarrow>\<^sub>M option_measure (S \<Otimes>\<^sub>M M)"
     unfolding eb_def using measurable_compose[OF pr mb'(3)] by (simp add: o_def)
   have eb_eq: "eb z = (if dends \<beta> (snd (fst z)) (snd z)
@@ -998,7 +997,7 @@ proof -
     using that by (auto simp: HE_def spTM)
 
   text \<open> The composite, pathwise. \<close>
-  define c where "c = \<alpha> ;\<^sub>D \<beta>"
+  define c where "c = \<alpha> ; \<beta>"
   have endsc: "dends c k \<omega> \<longleftrightarrow> \<omega> \<in> E1 \<and> Z \<omega> \<in> HE" if "\<omega> \<in> space M" for \<omega>
     using that Zsp by (auto simp: c_def dseq_fresh_ends E1_def HE_def Z_def X1_def Y1_def)
   have endsBc: "dends c k \<omega> \<and> dend_outcome c k \<omega> \<in> B \<longleftrightarrow> \<omega> \<in> E1 \<and> Z \<omega> \<in> HB B"
@@ -1013,33 +1012,33 @@ proof -
       using endsc E1sp by auto
     then show ?thesis using ZR[OF HE_D] by simp
   qed
-  have c_len: "(\<lambda>\<omega>. tr_len (dtr c (k, \<omega>) ())) \<in> R \<rightarrow>\<^sub>M count_space UNIV"
+  have c_len: "(\<lambda>\<omega>. tr_len (SHP_trace c (k, \<omega>) ())) \<in> R \<rightarrow>\<^sub>M count_space UNIV"
   proof -
-    define f where "f = (\<lambda>z. enat (Suc (fst (fst z))) + tr_len (dtr \<beta> (snd (fst z), snd z) ()))"
+    define f where "f = (\<lambda>z. enat (Suc (fst (fst z))) + tr_len (SHP_trace \<beta> (snd (fst z), snd z) ()))"
     have f: "f \<in> TM \<rightarrow>\<^sub>M count_space UNIV"
     proof -
-      have L: "(\<lambda>z. tr_len (dtr \<beta> (snd (fst z), snd z) ())) \<in> TM \<rightarrow>\<^sub>M count_space UNIV"
+      have L: "(\<lambda>z. tr_len (SHP_trace \<beta> (snd (fst z), snd z) ())) \<in> TM \<rightarrow>\<^sub>M count_space UNIV"
         using measurable_compose[OF pr mb'(1)] by (simp add: o_def)
       show ?thesis unfolding f_def
-        by (rule measurable_compose_countable'[where f="\<lambda>i z. enat (Suc i) + tr_len (dtr \<beta> (snd (fst z), snd z) ())"
+        by (rule measurable_compose_countable'[where f="\<lambda>i z. enat (Suc i) + tr_len (SHP_trace \<beta> (snd (fst z), snd z) ())"
               and g="\<lambda>z. fst (fst z)" and I=UNIV, OF _ ix])
            (rule measurable_compose[OF L measurable_count_space], simp)
     qed
     have fs: "(\<lambda>\<omega>'. f ((r, k'), \<omega>')) \<in> Q k' \<rightarrow>\<^sub>M count_space UNIV" if "k' \<in> space S" for r k'
       unfolding f_def fst_conv snd_conv
       by (rule measurable_compose[OF dfe_len[OF fb[OF that]] measurable_count_space])
-    have "(\<lambda>\<omega>. if \<omega> \<in> E1 \<and> True then f (Z \<omega>) else tr_len (dtr \<alpha> (k, \<omega>) ())) \<in> R \<rightarrow>\<^sub>M count_space UNIV"
+    have "(\<lambda>\<omega>. if \<omega> \<in> E1 \<and> True then f (Z \<omega>) else tr_len (SHP_trace \<alpha> (k, \<omega>) ())) \<in> R \<rightarrow>\<^sub>M count_space UNIV"
       by (rule F4[OF f fs La]) simp_all
     then show ?thesis
       by (rule measurable_cong[THEN iffD1, rotated])
          (simp add: Rsp c_def dseq_fresh_len E1_def f_def Z_def N1_def X1_def Y1_def)
   qed
-  have c_dur: "(\<lambda>\<omega>. tr_dur (dtr c (k, \<omega>) ()) j) \<in> borel_measurable R" for j
+  have c_dur: "(\<lambda>\<omega>. tr_dur (SHP_trace c (k, \<omega>) ()) j) \<in> borel_measurable R" for j
   proof -
-    define f where "f = (\<lambda>z. tr_dur (dtr \<beta> (snd (fst z), snd z) ()) (j - Suc (fst (fst z))))"
+    define f where "f = (\<lambda>z. tr_dur (SHP_trace \<beta> (snd (fst z), snd z) ()) (j - Suc (fst (fst z))))"
     have f: "f \<in> borel_measurable TM"
       unfolding f_def
-      by (rule measurable_compose_countable'[where f="\<lambda>i z. tr_dur (dtr \<beta> (snd (fst z), snd z) ()) (j - Suc i)"
+      by (rule measurable_compose_countable'[where f="\<lambda>i z. tr_dur (SHP_trace \<beta> (snd (fst z), snd z) ()) (j - Suc i)"
             and g="\<lambda>z. fst (fst z)" and I=UNIV, OF _ ix])
          (use measurable_compose[OF pr mb'(2)] in \<open>auto simp: o_def\<close>)
     have fs: "(\<lambda>\<omega>'. f ((r, k'), \<omega>')) \<in> borel_measurable (Q k')" if "k' \<in> space S" for r k'
@@ -1062,7 +1061,7 @@ proof -
       by (rule measurable_cong[THEN iffD1, OF _ F4[OF f fs Pa[of j s] Cj[of j]]])
          (simp add: Rsp c_def dseq_fresh_pos E1_def f_def Z_def N1_def X1_def Y1_def)
   qed
-  have c_fin: "(\<lambda>\<omega>. map_option fst (tr_fin (dtr c (k, \<omega>) ()))) \<in> R \<rightarrow>\<^sub>M option_measure S"
+  have c_fin: "(\<lambda>\<omega>. map_option fst (tr_fin (SHP_trace c (k, \<omega>) ()))) \<in> R \<rightarrow>\<^sub>M option_measure S"
   proof -
     have fo: "(\<lambda>z. map_option fst (eb z)) \<in> TM \<rightarrow>\<^sub>M option_measure S"
       using measurable_compose[OF ebM measurable_map_option_measure[OF measurable_fst]] by (simp add: o_def)
@@ -1190,10 +1189,10 @@ qed
 subsubsection \<open> Primitives: discrete steps on the current draw, and tests \<close>
 
 lemma dpstate_ddiscrete:
-  "dpstate (ddiscrete Pd) k \<omega> j s = (if s = 0 \<and> (j = 0 \<or> (j = 1 \<and> Pd (k, \<omega>) () \<noteq> None))
+  "dpstate (discrete_SHP Pd) k \<omega> j s = (if s = 0 \<and> (j = 0 \<or> (j = 1 \<and> Pd (k, \<omega>) () \<noteq> None))
      then (if j = 0 then Some k else map_option fst (Pd (k, \<omega>) ())) else None)"
   by (cases "Pd (k, \<omega>) ()")
-     (auto simp: dpstate_def tr_pos_def ddiscrete.rep_eq zero_enat_def one_enat_def zero_ereal_def)
+     (auto simp: dpstate_def tr_pos_def discrete_SHP.rep_eq zero_enat_def one_enat_def zero_ereal_def)
 
 text \<open> A discrete step that reads the current draw and consumes it: the draw (the new state is
   the old one) and random assignment (the new state is the old one with the variable set to a
@@ -1207,10 +1206,10 @@ text \<open> A discrete step that reads the current draw and consumes it: the dr
 lemma dfresh_end_Ustep:
   assumes k: "k \<in> space S" and g: "G k \<in> borel \<rightarrow>\<^sub>M S"
   shows "dfresh_end (vimage_algebra (space M) U borel)
-     (ddiscrete (\<lambda>k\<omega> _. Some (G (fst k\<omega>) (U (snd k\<omega>)), \<delta> (snd k\<omega>)))) k"
+     (discrete_SHP (\<lambda>k\<omega> _. Some (G (fst k\<omega>) (U (snd k\<omega>)), \<delta> (snd k\<omega>)))) k"
 proof -
   define P where "P = vimage_algebra (space M) U borel"
-  define st where "st = ddiscrete (\<lambda>k\<omega> (_ :: unit). Some (G (fst k\<omega>) (U (snd k\<omega>)), \<delta> (snd k\<omega>)))"
+  define st where "st = discrete_SHP (\<lambda>k\<omega> (_ :: unit). Some (G (fst k\<omega>) (U (snd k\<omega>)), \<delta> (snd k\<omega>)))"
   have M: "prob_space M" by unfold_locales
   have setsP: "sets P = {U -` A \<inter> space M |A. A \<in> sets borel}"
     unfolding P_def using measurable_space[OF U_measurable] by (intro sets_vimage_algebra2) auto
@@ -1261,13 +1260,13 @@ proof -
       then show ?thesis unfolding e if_not_P[OF False] by simp
     qed
   qed
-  have fin: "(\<lambda>\<omega>. map_option fst (tr_fin (dtr st (k, \<omega>) ()))) \<in> P \<rightarrow>\<^sub>M option_measure S"
+  have fin: "(\<lambda>\<omega>. map_option fst (tr_fin (SHP_trace st (k, \<omega>) ()))) \<in> P \<rightarrow>\<^sub>M option_measure S"
     using gU by (simp add: st_def fin_ddiscrete)
   have "dfresh_end P st k"
   proof (rule dfresh_endI)
     show "{\<omega> \<in> space M. dends st k \<omega>} \<in> sets P" using ends(1) spP sets.top[of P] by simp
-    show "(\<lambda>\<omega>. tr_len (dtr st (k, \<omega>) ())) \<in> P \<rightarrow>\<^sub>M count_space UNIV" by (simp add: st_def ddiscrete.rep_eq)
-    show "(\<lambda>\<omega>. tr_dur (dtr st (k, \<omega>) ()) j) \<in> borel_measurable P" for j by (simp add: st_def ddiscrete.rep_eq)
+    show "(\<lambda>\<omega>. tr_len (SHP_trace st (k, \<omega>) ())) \<in> P \<rightarrow>\<^sub>M count_space UNIV" by (simp add: st_def discrete_SHP.rep_eq)
+    show "(\<lambda>\<omega>. tr_dur (SHP_trace st (k, \<omega>) ()) j) \<in> borel_measurable P" for j by (simp add: st_def discrete_SHP.rep_eq)
     show "dend_outcome st k \<omega> \<in> space M" if "\<omega> \<in> space M" for \<omega>
       using that measurable_space[OF \<delta>_measurable] by (simp add: ends)
     show "{\<omega> \<in> space M. dends st k \<omega> \<and> dend_outcome st k \<omega> \<in> B} \<in> sets M" if "B \<in> sets M" for B
@@ -1294,29 +1293,29 @@ text \<open> A test that reads only the state: the past is trivial, and the outc
 
 lemma dfresh_end_test:
   assumes k: "k \<in> space S"
-  shows "dfresh_end (sigma (space M) {}) (dtest (\<lambda>z. H (fst z))) k"
+  shows "dfresh_end (sigma (space M) {}) (SHP_test (\<lambda>z. H (fst z))) k"
 proof -
   define P0 where "P0 = sigma (space M) ({} :: 'a set set)"
-  define t where "t = (dtest (\<lambda>z. H (fst z)) :: ('a, 's) fdshp)"
+  define t where "t = (SHP_test (\<lambda>z. H (fst z)) :: ('a, 's) fshp)"
   have Mp: "prob_space M" by unfold_locales
   have setsP0: "sets P0 = {{}, space M}" unfolding P0_def by (simp add: sigma_sets_empty_eq)
   have spP0: "space P0 = space M" unfolding P0_def by simp
   have sub: "subalgebra M P0" unfolding subalgebra_def using setsP0 spP0 by auto
   have one: "measure M (space M) = 1" using Mp by (rule prob_space.prob_space)
   have ends: "dends t k \<omega> \<longleftrightarrow> H k" "H k \<Longrightarrow> dend_outcome t k \<omega> = \<omega>" for \<omega>
-    by (simp_all add: t_def dends_def dend_outcome_def dtest.rep_eq)
+    by (simp_all add: t_def dends_def dend_outcome_def SHP_test.rep_eq)
   have pos: "dpstate t k \<omega> j s = (if j = 0 \<and> s = 0 then Some k else None)" for \<omega> j s
-    by (auto simp: t_def dpstate_def tr_pos_def dtest.rep_eq zero_enat_def zero_ereal_def)
-  have fin: "map_option fst (tr_fin (dtr t (k, \<omega>) ())) = (if H k then Some k else None)" for \<omega>
-    by (simp add: t_def dtest.rep_eq)
+    by (auto simp: t_def dpstate_def tr_pos_def SHP_test.rep_eq zero_enat_def zero_ereal_def)
+  have fin: "map_option fst (tr_fin (SHP_trace t (k, \<omega>) ())) = (if H k then Some k else None)" for \<omega>
+    by (simp add: t_def SHP_test.rep_eq)
   have "dfresh_end P0 t k"
   proof (rule dfresh_endI)
     show "{\<omega> \<in> space M. dends t k \<omega>} \<in> sets P0" by (simp add: ends setsP0)
-    show "(\<lambda>\<omega>. tr_len (dtr t (k, \<omega>) ())) \<in> P0 \<rightarrow>\<^sub>M count_space UNIV" by (simp add: t_def dtest.rep_eq)
-    show "(\<lambda>\<omega>. tr_dur (dtr t (k, \<omega>) ()) j) \<in> borel_measurable P0" for j by (simp add: t_def dtest.rep_eq)
+    show "(\<lambda>\<omega>. tr_len (SHP_trace t (k, \<omega>) ())) \<in> P0 \<rightarrow>\<^sub>M count_space UNIV" by (simp add: t_def SHP_test.rep_eq)
+    show "(\<lambda>\<omega>. tr_dur (SHP_trace t (k, \<omega>) ()) j) \<in> borel_measurable P0" for j by (simp add: t_def SHP_test.rep_eq)
     show "(\<lambda>\<omega>. dpstate t k \<omega> j s) \<in> P0 \<rightarrow>\<^sub>M option_measure S" for j s
       unfolding pos using k by (intro measurable_const) (simp add: space_option_measure)
-    show "(\<lambda>\<omega>. map_option fst (tr_fin (dtr t (k, \<omega>) ()))) \<in> P0 \<rightarrow>\<^sub>M option_measure S"
+    show "(\<lambda>\<omega>. map_option fst (tr_fin (SHP_trace t (k, \<omega>) ()))) \<in> P0 \<rightarrow>\<^sub>M option_measure S"
       unfolding fin using k by (intro measurable_const) (simp add: space_option_measure)
     show "dend_outcome t k \<omega> \<in> space M" if "\<omega> \<in> space M" "dends t k \<omega>" for \<omega> using that by (simp add: ends)
     show "{\<omega> \<in> space M. dends t k \<omega> \<and> dend_outcome t k \<omega> \<in> B} \<in> sets M" if "B \<in> sets M" for B
@@ -1341,28 +1340,28 @@ lemma dfresh_end_assign:
   shows "dfresh_end (sigma (space M) {}) (dfassign \<sigma>) k"
 proof -
   define P0 where "P0 = sigma (space M) ({} :: 'a set set)"
-  define t where "t = (dfassign \<sigma> :: ('a, 's) fdshp)"
+  define t where "t = (dfassign \<sigma> :: ('a, 's) fshp)"
   have Mp: "prob_space M" by unfold_locales
   have setsP0: "sets P0 = {{}, space M}" unfolding P0_def by (simp add: sigma_sets_empty_eq)
   have spP0: "space P0 = space M" unfolding P0_def by simp
   have sub: "subalgebra M P0" unfolding subalgebra_def using setsP0 spP0 by auto
   have one: "measure M (space M) = 1" using Mp by (rule prob_space.prob_space)
-  have tr: "dtr t (k, \<omega>) () = Trace (\<lambda>j s. if j = 0 then Some (k, \<omega>) else if j = 1 then Some (\<sigma> k, \<omega>) else None)
+  have tr: "SHP_trace t (k, \<omega>) () = Trace (\<lambda>j s. if j = 0 then Some (k, \<omega>) else if j = 1 then Some (\<sigma> k, \<omega>) else None)
       (\<lambda>_. 0) 1 (Some (\<sigma> k, \<omega>))" for \<omega>
-    by (simp add: t_def dfassign_def dassign_def ddiscrete.rep_eq one_enat_def fun_eq_iff)
+    by (simp add: t_def dfassign_def SHP_assign_def discrete_SHP.rep_eq one_enat_def fun_eq_iff)
   have ends: "dends t k \<omega>" "dend_state t k \<omega> = \<sigma> k" "dend_outcome t k \<omega> = \<omega>" for \<omega>
     by (simp_all add: dends_def dend_state_def dend_outcome_def tr)
   have pos: "dpstate t k \<omega> j s = (if s = 0 \<and> (j = 0 \<or> j = 1) then (if j = 0 then Some k else Some (\<sigma> k)) else None)" for \<omega> j s
-    by (simp add: t_def dfassign_def dassign_def dpstate_ddiscrete)
-  have fin: "map_option fst (tr_fin (dtr t (k, \<omega>) ())) = Some (\<sigma> k)" for \<omega> by (simp add: tr)
+    by (simp add: t_def dfassign_def SHP_assign_def dpstate_ddiscrete)
+  have fin: "map_option fst (tr_fin (SHP_trace t (k, \<omega>) ())) = Some (\<sigma> k)" for \<omega> by (simp add: tr)
   have "dfresh_end P0 t k"
   proof (rule dfresh_endI)
     show "{\<omega> \<in> space M. dends t k \<omega>} \<in> sets P0" by (simp add: ends setsP0)
-    show "(\<lambda>\<omega>. tr_len (dtr t (k, \<omega>) ())) \<in> P0 \<rightarrow>\<^sub>M count_space UNIV" by (simp add: tr)
-    show "(\<lambda>\<omega>. tr_dur (dtr t (k, \<omega>) ()) j) \<in> borel_measurable P0" for j by (simp add: tr)
+    show "(\<lambda>\<omega>. tr_len (SHP_trace t (k, \<omega>) ())) \<in> P0 \<rightarrow>\<^sub>M count_space UNIV" by (simp add: tr)
+    show "(\<lambda>\<omega>. tr_dur (SHP_trace t (k, \<omega>) ()) j) \<in> borel_measurable P0" for j by (simp add: tr)
     show "(\<lambda>\<omega>. dpstate t k \<omega> j s) \<in> P0 \<rightarrow>\<^sub>M option_measure S" for j s
       unfolding pos using k sk by (intro measurable_const) (auto simp: space_option_measure)
-    show "(\<lambda>\<omega>. map_option fst (tr_fin (dtr t (k, \<omega>) ()))) \<in> P0 \<rightarrow>\<^sub>M option_measure S"
+    show "(\<lambda>\<omega>. map_option fst (tr_fin (SHP_trace t (k, \<omega>) ()))) \<in> P0 \<rightarrow>\<^sub>M option_measure S"
       unfolding fin using sk by (intro measurable_const) (simp add: space_option_measure)
     show "dend_outcome t k \<omega> \<in> space M" if "\<omega> \<in> space M" "dends t k \<omega>" for \<omega> using that by (simp add: ends)
     show "{\<omega> \<in> space M. dends t k \<omega> \<and> dend_outcome t k \<omega> \<in> B} \<in> sets M" if "B \<in> sets M" for B
@@ -1381,7 +1380,7 @@ qed
 lemma dfresh_meas_assign:
   assumes "\<sigma> \<in> S \<rightarrow>\<^sub>M S"
   shows "dfresh_meas (dfassign \<sigma>)"
-  unfolding dfassign_def dassign_def
+  unfolding dfassign_def SHP_assign_def
 proof (rule dfresh_meas_discrete, rule measurable_compose[OF _ measurable_Some_option_measure])
   show "(\<lambda>z. (\<sigma> (fst z), snd z)) \<in> S \<Otimes>\<^sub>M M \<rightarrow>\<^sub>M S \<Otimes>\<^sub>M M"
     using assms by measurable
@@ -1393,7 +1392,7 @@ text \<open> A conditional (as @{text fresh_end_cond}; same premises). Its guard
 lemma dfresh_end_cond:
   assumes fa: "dfresh_end P \<alpha> k" and fb: "dfresh_end Q \<beta> k"
     and bP: "{\<omega> \<in> space M. b (k, \<omega>)} \<in> sets P" and bQ: "{\<omega> \<in> space M. b (k, \<omega>)} \<in> sets Q"
-  shows "\<exists>R. dfresh_end R (dcond b \<alpha> \<beta>) k"
+  shows "\<exists>R. dfresh_end R (SHP_cond b \<alpha> \<beta>) k"
 proof -
   have Mp: "prob_space M" by unfold_locales
   then have fM: "finite_measure M" by (rule prob_space.finite_measure)
@@ -1458,9 +1457,9 @@ proof -
       by (rule AR2[OF measurable_sets[OF g X]])
     ultimately show "(\<lambda>\<omega>. if b (k, \<omega>) then f \<omega> else g \<omega>) -` X \<inter> space R \<in> sets R" by auto
   qed
-  define c where "c = dcond b \<alpha> \<beta>"
-  have tr: "dtr c (k, \<omega>) () = (if b (k, \<omega>) then dtr \<alpha> (k, \<omega>) () else dtr \<beta> (k, \<omega>) ())" for \<omega>
-    by (simp add: c_def dcond.rep_eq)
+  define c where "c = SHP_cond b \<alpha> \<beta>"
+  have tr: "SHP_trace c (k, \<omega>) () = (if b (k, \<omega>) then SHP_trace \<alpha> (k, \<omega>) () else SHP_trace \<beta> (k, \<omega>) ())" for \<omega>
+    by (simp add: c_def SHP_cond.rep_eq)
   have ends: "dends c k \<omega> = (if b (k, \<omega>) then dends \<alpha> k \<omega> else dends \<beta> k \<omega>)"
     and eo: "dend_outcome c k \<omega> = (if b (k, \<omega>) then dend_outcome \<alpha> k \<omega> else dend_outcome \<beta> k \<omega>)"
     and pos: "dpstate c k \<omega> j s = (if b (k, \<omega>) then dpstate \<alpha> k \<omega> j s else dpstate \<beta> k \<omega> j s)" for \<omega> j s
@@ -1486,13 +1485,13 @@ proof -
     by (auto simp: ends Bs_def)
   have "dfresh_end R c k"
   proof (rule dfresh_endI)
-    show "(\<lambda>\<omega>. tr_len (dtr c (k, \<omega>) ())) \<in> R \<rightarrow>\<^sub>M count_space UNIV"
+    show "(\<lambda>\<omega>. tr_len (SHP_trace c (k, \<omega>) ())) \<in> R \<rightarrow>\<^sub>M count_space UNIV"
       unfolding tr if_distrib by (rule meas[OF fa'(3) fb'(3)])
-    show "(\<lambda>\<omega>. tr_dur (dtr c (k, \<omega>) ()) j) \<in> borel_measurable R" for j
+    show "(\<lambda>\<omega>. tr_dur (SHP_trace c (k, \<omega>) ()) j) \<in> borel_measurable R" for j
       unfolding tr if_distrib[of "\<lambda>x. tr_dur x j"] by (rule meas[OF fa'(4) fb'(4)])
     show "(\<lambda>\<omega>. dpstate c k \<omega> j s) \<in> R \<rightarrow>\<^sub>M option_measure S" for j s
       unfolding pos by (rule meas[OF fa'(5) fb'(5)])
-    show "(\<lambda>\<omega>. map_option fst (tr_fin (dtr c (k, \<omega>) ()))) \<in> R \<rightarrow>\<^sub>M option_measure S"
+    show "(\<lambda>\<omega>. map_option fst (tr_fin (SHP_trace c (k, \<omega>) ()))) \<in> R \<rightarrow>\<^sub>M option_measure S"
       unfolding tr if_distrib[of "\<lambda>x. map_option fst (tr_fin x)"] by (rule meas[OF fa'(6) fb'(6)])
     show "dend_outcome c k \<omega> \<in> space M" if "\<omega> \<in> space M" "dends c k \<omega>" for \<omega>
       using that fa'(7) fb'(7) by (simp add: ends eo split: if_splits)
@@ -1540,13 +1539,13 @@ text \<open> Powers (as @{text fresh_end_pow}). The premise @{text "fresh_meas \
 lemma dfresh_end_pow:
   assumes fa: "\<And>k. k \<in> space S \<Longrightarrow> \<exists>P. dfresh_end P \<alpha> k" and ma: "dfresh_meas_pos \<alpha>"
     and k: "k \<in> space S"
-  shows "\<exists>P. dfresh_end P (dpow n \<alpha>) k"
+  shows "\<exists>P. dfresh_end P (SHP_pow n \<alpha>) k"
 proof (induction n)
   case 0
   show ?case using dfresh_end_test[OF k, of "\<lambda>_. True"] by auto
 next
   case (Suc n)
-  obtain P where P: "dfresh_end P (dpow n \<alpha>) k" using Suc.IH by blast
+  obtain P where P: "dfresh_end P (SHP_pow n \<alpha>) k" using Suc.IH by blast
   define Q where "Q k' = (SOME P. dfresh_end P \<alpha> k')" for k'
   have "dfresh_end (Q k') \<alpha> k'" if "k' \<in> space S" for k'
     using fa[OF that] unfolding Q_def by (rule someI_ex)
@@ -1574,9 +1573,9 @@ proof -
     using fa[OF that] unfolding Qa_def by (rule someI_ex)
   have Qb: "dfresh_end (Qb k') \<beta> k'" if "k' \<in> space S" for k'
     using fb[OF that] unfolding Qb_def by (rule someI_ex)
-  obtain Ra where Ra: "dfresh_end Ra (ddraw \<delta> ;\<^sub>D \<alpha>) k" "sets PU \<subseteq> sets Ra"
+  obtain Ra where Ra: "dfresh_end Ra (ddraw \<delta> ; \<alpha>) k" "sets PU \<subseteq> sets Ra"
     using dfresh_end_seq[OF dfresh_end_draw[OF k, folded PU_def] Qa ma] by blast
-  obtain Rb where Rb: "dfresh_end Rb (ddraw \<delta> ;\<^sub>D \<beta>) k" "sets PU \<subseteq> sets Rb"
+  obtain Rb where Rb: "dfresh_end Rb (ddraw \<delta> ; \<beta>) k" "sets PU \<subseteq> sets Rb"
     using dfresh_end_seq[OF dfresh_end_draw[OF k, folded PU_def] Qb mb] by blast
   show ?thesis
     unfolding dfoplus_def
@@ -1586,16 +1585,16 @@ qed
 subsubsection \<open> Iteration \<close>
 
 text \<open> Blocking at once reads only the state (as @{text blocks_by_state}, now for
-  @{const dblocks}). A test of the state satisfies it; so does the body of a while loop,
+  @{const SHP_blocks}). A test of the state satisfies it; so does the body of a while loop,
   a test of the state followed by a body that never blocks at once. \<close>
 
-definition dblocks_by_state :: "('a, 's) fdshp \<Rightarrow> bool" where
-"dblocks_by_state \<alpha> \<longleftrightarrow> (\<forall>k \<omega> \<omega>'. dblocks \<alpha> (k, \<omega>) () \<longleftrightarrow> dblocks \<alpha> (k, \<omega>') ())"
+definition dblocks_by_state :: "('a, 's) fshp \<Rightarrow> bool" where
+"dblocks_by_state \<alpha> \<longleftrightarrow> (\<forall>k \<omega> \<omega>'. SHP_blocks \<alpha> (k, \<omega>) () \<longleftrightarrow> SHP_blocks \<alpha> (k, \<omega>') ())"
 
-lemma dblocks_by_state_test: "dblocks_by_state (dtest (\<lambda>z. H (fst z)))"
-  by (simp add: dblocks_by_state_def dblocks_def dtest.rep_eq)
+lemma dblocks_by_state_test: "dblocks_by_state (SHP_test (\<lambda>z. H (fst z)))"
+  by (simp add: dblocks_by_state_def SHP_blocks_def SHP_test.rep_eq)
 
-text \<open> The loop (as @{text fresh_end_star}; same premises with @{const dblocks}). The past is the
+text \<open> The loop (as @{text fresh_end_star}; same premises with @{const SHP_blocks}). The past is the
   stopped sigma-algebra: the events whose part where the n-th power is the last iteration taken
   lies in the past of the n-th power. On that event the loop's trace is the n-th power's, so the
   clauses of @{const dfresh_end} transfer; off all of them the loop does not end, and only
@@ -1608,14 +1607,14 @@ text \<open> The loop (as @{text fresh_end_star}; same premises with @{const dbl
 lemma dfresh_end_star:
   assumes fa: "\<And>k'. k' \<in> space S \<Longrightarrow> \<exists>P. dfresh_end P \<alpha> k'" and ma: "dfresh_meas \<alpha>"
     and bs: "dblocks_by_state \<alpha>" and k: "k \<in> space S"
-  shows "\<exists>R. dfresh_end R (dstar \<alpha>) k"
+  shows "\<exists>R. dfresh_end R (SHP_star \<alpha>) k"
 proof -
   have Mp: "prob_space M" by unfold_locales
   then have fM: "finite_measure M" by (rule prob_space.finite_measure)
   obtain \<omega>0 where \<omega>0: "\<omega>0 \<in> space M" using prob_space.not_empty[OF Mp] by blast
-  define loop where "loop = dstar \<alpha>"
-  define Rn where "Rn n = (SOME P. dfresh_end P (dpow n \<alpha>) k)" for n
-  have Rn: "dfresh_end (Rn n) (dpow n \<alpha>) k" for n
+  define loop where "loop = SHP_star \<alpha>"
+  define Rn where "Rn n = (SOME P. dfresh_end P (SHP_pow n \<alpha>) k)" for n
+  have Rn: "dfresh_end (Rn n) (SHP_pow n \<alpha>) k" for n
     using dfresh_end_pow[OF fa dfresh_meas_pos[OF ma] k, of n] unfolding Rn_def by (rule someI_ex)
   note Rn' = dfresh_endD[OF Rn]
   have spR_n: "space (Rn n) = space M" and setsRn_M: "sets (Rn n) \<subseteq> sets M" for n
@@ -1625,42 +1624,42 @@ proof -
   have uw: "(\<lambda>_. ()) \<in> N \<rightarrow>\<^sub>M count_space (UNIV :: unit set)" for N :: "'b measure" by simp
   note ma' = ma[unfolded dfresh_meas_def]
   \<comment> \<open> The states from which the body blocks. \<close>
-  have blk_meas: "{z \<in> space (S \<Otimes>\<^sub>M M). dblocks \<alpha> z ()} \<in> sets (S \<Otimes>\<^sub>M M)"
+  have blk_meas: "{z \<in> space (S \<Otimes>\<^sub>M M). SHP_blocks \<alpha> z ()} \<in> sets (S \<Otimes>\<^sub>M M)"
     using sdl_space.dblocks_pred[OF sdl_space_unit ma' measurable_ident_sets[OF refl] uw]
     by (simp add: pred_def)
-  define Stk where "Stk = {x \<in> space S. dblocks \<alpha> (x, \<omega>0) ()}"
+  define Stk where "Stk = {x \<in> space S. SHP_blocks \<alpha> (x, \<omega>0) ()}"
   have Stk: "Stk \<in> sets S"
   proof -
     have "(\<lambda>x. (x, \<omega>0)) \<in> S \<rightarrow>\<^sub>M S \<Otimes>\<^sub>M M"
       by (rule measurable_Pair[OF measurable_ident_sets[OF refl] measurable_const[OF \<omega>0]])
     from measurable_sets[OF this blk_meas]
-    have "(\<lambda>x. (x, \<omega>0)) -` {z \<in> space (S \<Otimes>\<^sub>M M). dblocks \<alpha> z ()} \<inter> space S \<in> sets S" .
-    moreover have "(\<lambda>x. (x, \<omega>0)) -` {z \<in> space (S \<Otimes>\<^sub>M M). dblocks \<alpha> z ()} \<inter> space S = Stk"
+    have "(\<lambda>x. (x, \<omega>0)) -` {z \<in> space (S \<Otimes>\<^sub>M M). SHP_blocks \<alpha> z ()} \<inter> space S \<in> sets S" .
+    moreover have "(\<lambda>x. (x, \<omega>0)) -` {z \<in> space (S \<Otimes>\<^sub>M M). SHP_blocks \<alpha> z ()} \<inter> space S = Stk"
       using \<omega>0 by (auto simp: Stk_def space_pair_measure)
     ultimately show ?thesis by simp
   qed
   have SomeStk: "Some ` Stk \<in> sets (option_measure S)"
     using Stk sets.sets_into_space[OF Stk] by (auto simp: sets_option_measure space_option_measure vimage_def image_def)
-  have blk_iff: "dblocks \<alpha> (x, y) () \<longleftrightarrow> x \<in> Stk" if "x \<in> space S" for x y
+  have blk_iff: "SHP_blocks \<alpha> (x, y) () \<longleftrightarrow> x \<in> Stk" if "x \<in> space S" for x y
     using bs that unfolding dblocks_by_state_def Stk_def by blast
-  have optRn: "(\<lambda>\<omega>. if dends (dpow n \<alpha>) k \<omega> then Some (dend_state (dpow n \<alpha>) k \<omega>) else None) \<in> Rn n \<rightarrow>\<^sub>M option_measure S" for n
+  have optRn: "(\<lambda>\<omega>. if dends (SHP_pow n \<alpha>) k \<omega> then Some (dend_state (SHP_pow n \<alpha>) k \<omega>) else None) \<in> Rn n \<rightarrow>\<^sub>M option_measure S" for n
     using Rn'(6)[of n] by (rule measurable_cong[THEN iffD1, rotated]) (simp add: dfin_eq)
-  have es_sp: "dend_state (dpow n \<alpha>) k \<omega> \<in> space S" if "\<omega> \<in> space M" "dends (dpow n \<alpha>) k \<omega>" for n \<omega>
+  have es_sp: "dend_state (SHP_pow n \<alpha>) k \<omega> \<in> space S" if "\<omega> \<in> space M" "dends (SHP_pow n \<alpha>) k \<omega>" for n \<omega>
     using measurable_space[OF optRn[of n], of \<omega>] that spR_n by (auto simp: space_option_measure)
   \<comment> \<open> The events where the n-th power is the last iteration taken. \<close>
   define Bn where "Bn n = {\<omega> \<in> space M. dlast \<alpha> (k, \<omega>) () n}" for n
-  have dlast_eq: "dlast \<alpha> (k, \<omega>) () n \<longleftrightarrow> dends (dpow n \<alpha>) k \<omega> \<and>
-      dblocks \<alpha> (dend_state (dpow n \<alpha>) k \<omega>, dend_outcome (dpow n \<alpha>) k \<omega>) ()" for n \<omega>
+  have dlast_eq: "dlast \<alpha> (k, \<omega>) () n \<longleftrightarrow> dends (SHP_pow n \<alpha>) k \<omega> \<and>
+      SHP_blocks \<alpha> (dend_state (SHP_pow n \<alpha>) k \<omega>, dend_outcome (SHP_pow n \<alpha>) k \<omega>) ()" for n \<omega>
     by (auto simp: dlast_def dfin_eq)
   have Bn_R: "Bn n \<in> sets (Rn n)" for n
   proof -
-    have "Bn n = (\<lambda>\<omega>. if dends (dpow n \<alpha>) k \<omega> then Some (dend_state (dpow n \<alpha>) k \<omega>) else None) -` (Some ` Stk) \<inter> space (Rn n)"
+    have "Bn n = (\<lambda>\<omega>. if dends (SHP_pow n \<alpha>) k \<omega> then Some (dend_state (SHP_pow n \<alpha>) k \<omega>) else None) -` (Some ` Stk) \<inter> space (Rn n)"
       using es_sp blk_iff by (auto simp: Bn_def dlast_eq spR_n split: if_splits)
     then show ?thesis using measurable_sets[OF optRn SomeStk] by simp
   qed
   have Bn_M: "Bn n \<in> sets M" for n using Bn_R setsRn_M by blast
   have Bn_sp: "Bn n \<subseteq> space M" for n by (auto simp: Bn_def)
-  have Bn_ends: "\<omega> \<in> Bn n \<Longrightarrow> dends (dpow n \<alpha>) k \<omega>" for n \<omega> by (simp add: Bn_def dlast_eq)
+  have Bn_ends: "\<omega> \<in> Bn n \<Longrightarrow> dends (SHP_pow n \<alpha>) k \<omega>" for n \<omega> by (simp add: Bn_def dlast_eq)
   have dlast_unique: "m = n" if "dlast \<alpha> (k, \<omega>) () m" "dlast \<alpha> (k, \<omega>) () n" for m n \<omega>
   proof (rule ccontr)
     assume "m \<noteq> n"
@@ -1668,17 +1667,17 @@ proof -
     then show False
     proof cases
       case 1
-      then have "tr_fin (dtr (dpow n \<alpha>) (k, \<omega>) ()) = None" using pow_after_last(2)[OF that(1)] by simp
+      then have "tr_fin (SHP_trace (SHP_pow n \<alpha>) (k, \<omega>) ()) = None" using pow_after_last(2)[OF that(1)] by simp
       then show False using that(2) by (simp add: dlast_def)
     next
       case 2
-      then have "tr_fin (dtr (dpow m \<alpha>) (k, \<omega>) ()) = None" using pow_after_last(2)[OF that(2)] by simp
+      then have "tr_fin (SHP_trace (SHP_pow m \<alpha>) (k, \<omega>) ()) = None" using pow_after_last(2)[OF that(2)] by simp
       then show False using that(1) by (simp add: dlast_def)
     qed
   qed
   have Bn_disj: "disjoint_family Bn"
     unfolding disjoint_family_on_def Bn_def using dlast_unique by blast
-  have loop_tr: "dtr loop (k, \<omega>) () = dtr (dpow n \<alpha>) (k, \<omega>) ()" if "\<omega> \<in> Bn n" for n \<omega>
+  have loop_tr: "SHP_trace loop (k, \<omega>) () = SHP_trace (SHP_pow n \<alpha>) (k, \<omega>) ()" if "\<omega> \<in> Bn n" for n \<omega>
   proof -
     have l: "dlast \<alpha> (k, \<omega>) () n" using that by (simp add: Bn_def)
     then have "(LEAST m. dlast \<alpha> (k, \<omega>) () m) = n" by (intro Least_equality) (auto dest: dlast_unique)
@@ -1691,7 +1690,7 @@ proof -
     proof (rule ccontr)
       assume "\<not> (\<exists>n. \<omega> \<in> Bn n)"
       then have "\<not> (\<exists>n. dlast \<alpha> (k, \<omega>) () n)" using that by (auto simp: Bn_def)
-      then have "tr_fin (dtr loop (k, \<omega>) ()) = None" by (simp add: loop_def dstar_limit)
+      then have "tr_fin (SHP_trace loop (k, \<omega>) ()) = None" by (simp add: loop_def dstar_limit)
       then show False using e by (simp add: dends_def)
     qed
   next
@@ -1699,7 +1698,7 @@ proof -
     then obtain n where n: "\<omega> \<in> Bn n" by blast
     then show "dends loop k \<omega>" using Bn_ends[OF n] loop_tr[OF n] by (simp add: dends_def)
   qed
-  have loop_eo: "dend_outcome loop k \<omega> = dend_outcome (dpow n \<alpha>) k \<omega>" if "\<omega> \<in> Bn n" for n \<omega>
+  have loop_eo: "dend_outcome loop k \<omega> = dend_outcome (SHP_pow n \<alpha>) k \<omega>" if "\<omega> \<in> Bn n" for n \<omega>
     using loop_tr[OF that] by (simp add: dend_outcome_def)
   \<comment> \<open> The stopped past. \<close>
   define \<A> where "\<A> = {A \<in> sets M. \<forall>n. A \<inter> Bn n \<in> sets (Rn n)}"
@@ -1750,37 +1749,37 @@ proof -
   qed
   \<comment> \<open> Measurability of the loop for @{term M}, from its joint measurability at fixed positions. \<close>
   note ml = dfresh_meas_posD[OF dfresh_meas_pos[OF dfresh_meas_star[OF ma]]]
-  have lenM: "(\<lambda>\<omega>. tr_len (dtr loop (k, \<omega>) ())) \<in> M \<rightarrow>\<^sub>M count_space UNIV"
+  have lenM: "(\<lambda>\<omega>. tr_len (SHP_trace loop (k, \<omega>) ())) \<in> M \<rightarrow>\<^sub>M count_space UNIV"
     using measurable_compose[OF kw ml(1)] by (simp add: loop_def o_def)
-  have durM: "(\<lambda>\<omega>. tr_dur (dtr loop (k, \<omega>) ()) j) \<in> borel_measurable M" for j
+  have durM: "(\<lambda>\<omega>. tr_dur (SHP_trace loop (k, \<omega>) ()) j) \<in> borel_measurable M" for j
     using measurable_compose[OF kw ml(2)] by (simp add: loop_def o_def)
   have posM: "(\<lambda>\<omega>. dpstate loop k \<omega> j s) \<in> M \<rightarrow>\<^sub>M option_measure S" for j s
     using measurable_compose[OF kw ml(4)] by (simp add: loop_def o_def)
-  have finM: "(\<lambda>\<omega>. map_option fst (tr_fin (dtr loop (k, \<omega>) ()))) \<in> M \<rightarrow>\<^sub>M option_measure S"
+  have finM: "(\<lambda>\<omega>. map_option fst (tr_fin (SHP_trace loop (k, \<omega>) ()))) \<in> M \<rightarrow>\<^sub>M option_measure S"
     using measurable_compose[OF measurable_compose[OF kw ml(3)] measurable_map_option_measure[OF measurable_fst]]
     by (simp add: loop_def o_def)
   have "dfresh_end R loop k"
   proof (rule dfresh_endI)
     show "subalgebra M R" by (fact subR)
-    show "(\<lambda>\<omega>. tr_len (dtr loop (k, \<omega>) ())) \<in> R \<rightarrow>\<^sub>M count_space UNIV"
+    show "(\<lambda>\<omega>. tr_len (SHP_trace loop (k, \<omega>) ())) \<in> R \<rightarrow>\<^sub>M count_space UNIV"
     proof (rule stopped[OF lenM])
-      fix n show "\<exists>g. g \<in> Rn n \<rightarrow>\<^sub>M count_space UNIV \<and> (\<forall>\<omega>\<in>Bn n. tr_len (dtr loop (k, \<omega>) ()) = g \<omega>)"
-        by (intro exI[of _ "\<lambda>\<omega>. tr_len (dtr (dpow n \<alpha>) (k, \<omega>) ())"] conjI ballI Rn'(3)) (simp add: loop_tr)
+      fix n show "\<exists>g. g \<in> Rn n \<rightarrow>\<^sub>M count_space UNIV \<and> (\<forall>\<omega>\<in>Bn n. tr_len (SHP_trace loop (k, \<omega>) ()) = g \<omega>)"
+        by (intro exI[of _ "\<lambda>\<omega>. tr_len (SHP_trace (SHP_pow n \<alpha>) (k, \<omega>) ())"] conjI ballI Rn'(3)) (simp add: loop_tr)
     qed
-    show "(\<lambda>\<omega>. tr_dur (dtr loop (k, \<omega>) ()) j) \<in> borel_measurable R" for j
+    show "(\<lambda>\<omega>. tr_dur (SHP_trace loop (k, \<omega>) ()) j) \<in> borel_measurable R" for j
     proof (rule stopped[OF durM])
-      fix n show "\<exists>g. g \<in> borel_measurable (Rn n) \<and> (\<forall>\<omega>\<in>Bn n. tr_dur (dtr loop (k, \<omega>) ()) j = g \<omega>)"
-        by (intro exI[of _ "\<lambda>\<omega>. tr_dur (dtr (dpow n \<alpha>) (k, \<omega>) ()) j"] conjI ballI Rn'(4)) (simp add: loop_tr)
+      fix n show "\<exists>g. g \<in> borel_measurable (Rn n) \<and> (\<forall>\<omega>\<in>Bn n. tr_dur (SHP_trace loop (k, \<omega>) ()) j = g \<omega>)"
+        by (intro exI[of _ "\<lambda>\<omega>. tr_dur (SHP_trace (SHP_pow n \<alpha>) (k, \<omega>) ()) j"] conjI ballI Rn'(4)) (simp add: loop_tr)
     qed
     show "(\<lambda>\<omega>. dpstate loop k \<omega> j s) \<in> R \<rightarrow>\<^sub>M option_measure S" for j s
     proof (rule stopped[OF posM])
       fix n show "\<exists>g. g \<in> Rn n \<rightarrow>\<^sub>M option_measure S \<and> (\<forall>\<omega>\<in>Bn n. dpstate loop k \<omega> j s = g \<omega>)"
-        by (intro exI[of _ "\<lambda>\<omega>. dpstate (dpow n \<alpha>) k \<omega> j s"] conjI ballI Rn'(5)) (simp add: dpstate_def loop_tr)
+        by (intro exI[of _ "\<lambda>\<omega>. dpstate (SHP_pow n \<alpha>) k \<omega> j s"] conjI ballI Rn'(5)) (simp add: dpstate_def loop_tr)
     qed
-    show "(\<lambda>\<omega>. map_option fst (tr_fin (dtr loop (k, \<omega>) ()))) \<in> R \<rightarrow>\<^sub>M option_measure S"
+    show "(\<lambda>\<omega>. map_option fst (tr_fin (SHP_trace loop (k, \<omega>) ()))) \<in> R \<rightarrow>\<^sub>M option_measure S"
     proof (rule stopped[OF finM])
-      fix n show "\<exists>g. g \<in> Rn n \<rightarrow>\<^sub>M option_measure S \<and> (\<forall>\<omega>\<in>Bn n. map_option fst (tr_fin (dtr loop (k, \<omega>) ())) = g \<omega>)"
-        by (intro exI[of _ "\<lambda>\<omega>. map_option fst (tr_fin (dtr (dpow n \<alpha>) (k, \<omega>) ()))"] conjI ballI Rn'(6)) (simp add: loop_tr)
+      fix n show "\<exists>g. g \<in> Rn n \<rightarrow>\<^sub>M option_measure S \<and> (\<forall>\<omega>\<in>Bn n. map_option fst (tr_fin (SHP_trace loop (k, \<omega>) ())) = g \<omega>)"
+        by (intro exI[of _ "\<lambda>\<omega>. map_option fst (tr_fin (SHP_trace (SHP_pow n \<alpha>) (k, \<omega>) ()))"] conjI ballI Rn'(6)) (simp add: loop_tr)
     qed
     show "{\<omega> \<in> space M. dends loop k \<omega>} \<in> sets R"
     proof -
@@ -1799,15 +1798,15 @@ proof -
       then show ?thesis using loop_eo Rn'(7) \<omega> Bn_ends by simp
     qed
     have eqB: "{\<omega> \<in> space M. dends loop k \<omega> \<and> dend_outcome loop k \<omega> \<in> B} =
-        (\<Union>n. Bn n \<inter> {\<omega> \<in> space M. dends (dpow n \<alpha>) k \<omega> \<and> dend_outcome (dpow n \<alpha>) k \<omega> \<in> B})" for B
+        (\<Union>n. Bn n \<inter> {\<omega> \<in> space M. dends (SHP_pow n \<alpha>) k \<omega> \<and> dend_outcome (SHP_pow n \<alpha>) k \<omega> \<in> B})" for B
     proof (rule set_eqI, rule iffI)
       fix \<omega> assume "\<omega> \<in> {\<omega> \<in> space M. dends loop k \<omega> \<and> dend_outcome loop k \<omega> \<in> B}"
       then obtain n where "\<omega> \<in> Bn n" "\<omega> \<in> space M" "dend_outcome loop k \<omega> \<in> B" using ends_Bn by blast
-      then show "\<omega> \<in> (\<Union>n. Bn n \<inter> {\<omega> \<in> space M. dends (dpow n \<alpha>) k \<omega> \<and> dend_outcome (dpow n \<alpha>) k \<omega> \<in> B})"
+      then show "\<omega> \<in> (\<Union>n. Bn n \<inter> {\<omega> \<in> space M. dends (SHP_pow n \<alpha>) k \<omega> \<and> dend_outcome (SHP_pow n \<alpha>) k \<omega> \<in> B})"
         using loop_eo Bn_ends by auto
     next
-      fix \<omega> assume "\<omega> \<in> (\<Union>n. Bn n \<inter> {\<omega> \<in> space M. dends (dpow n \<alpha>) k \<omega> \<and> dend_outcome (dpow n \<alpha>) k \<omega> \<in> B})"
-      then obtain n where "\<omega> \<in> Bn n" "\<omega> \<in> space M" "dend_outcome (dpow n \<alpha>) k \<omega> \<in> B" by auto
+      fix \<omega> assume "\<omega> \<in> (\<Union>n. Bn n \<inter> {\<omega> \<in> space M. dends (SHP_pow n \<alpha>) k \<omega> \<and> dend_outcome (SHP_pow n \<alpha>) k \<omega> \<in> B})"
+      then obtain n where "\<omega> \<in> Bn n" "\<omega> \<in> space M" "dend_outcome (SHP_pow n \<alpha>) k \<omega> \<in> B" by auto
       then show "\<omega> \<in> {\<omega> \<in> space M. dends loop k \<omega> \<and> dend_outcome loop k \<omega> \<in> B}"
         using loop_eo ends_Bn by auto
     qed
@@ -1819,7 +1818,7 @@ proof -
       have AM: "A \<in> sets M" and An: "\<And>n. A \<inter> Bn n \<in> sets (Rn n)" using RA[OF A] by blast+
       have Asp: "A \<subseteq> space M" using AM by (rule sets.sets_into_space)
       define a where "a n = A \<inter> Bn n" for n
-      define L where "L n = a n \<inter> {\<omega> \<in> space M. dends (dpow n \<alpha>) k \<omega> \<and> dend_outcome (dpow n \<alpha>) k \<omega> \<in> B}" for n
+      define L where "L n = a n \<inter> {\<omega> \<in> space M. dends (SHP_pow n \<alpha>) k \<omega> \<and> dend_outcome (SHP_pow n \<alpha>) k \<omega> \<in> B}" for n
       have aM: "a n \<in> sets M" for n using An setsRn_M by (auto simp: a_def)
       have LM: "L n \<in> sets M" for n unfolding L_def using aM Rn'(8)[OF B] by (auto intro!: sets.Int)
       have disj_a: "disjoint_family a" using Bn_disj by (auto simp: disjoint_family_on_def a_def)
@@ -1830,7 +1829,7 @@ proof -
         using ends_Bn Asp by (auto simp: a_def)
       have Ln: "measure M (L n) = measure M (a n) * measure M B" for n
       proof -
-        have "a n \<inter> {\<omega> \<in> space M. dends (dpow n \<alpha>) k \<omega>} = a n"
+        have "a n \<inter> {\<omega> \<in> space M. dends (SHP_pow n \<alpha>) k \<omega>} = a n"
           using Bn_ends Bn_sp by (auto simp: a_def)
         then show ?thesis using Rn'(9)[OF An[of n] B] by (simp add: L_def a_def)
       qed
@@ -1861,19 +1860,19 @@ text \<open> As @{text fdia_clocked}, for non-negative formulas (the embedding c
 
 lemma dfdia_dclocked:
   assumes st: "SHP_starts_time \<alpha>" and oi: "outcome_indep f" and f0: "0 \<le> f"
-  shows "dfdia (dclocked \<theta> \<alpha>) (lift_sdl f) = lift_sdl (\<langle>\<alpha>\<rangle>\<^sub>T f)"
+  shows "SdL_fdia (dclocked \<theta> \<alpha>) (lift_sdl f) = lift_sdl (\<langle>\<alpha>\<rangle>\<^sub>T f)"
   using dfdia_dflow[OF SHP_starts_clocked[where \<theta>=\<theta>, OF st \<theta>_0] lift_sdl_nonneg[OF f0]] fdia_clocked[OF oi]
   by (simp add: dclocked_eq)
 
 text \<open> As @{text fdia_SDE_fresh}: without a prefix, the fresh SDE is the SDE of
-  @{text SHP_Dense} for outcome-independent formulas, so @{text dSDE_ville} and @{text ddiff}
+  @{text SdL_SDE_Trace} for outcome-independent formulas, so @{text dSDE_ville} and @{text ddiff}
   transfer verbatim when it runs first. Non-negativity is added, as for @{thm [source] dfdia_dSDE}. \<close>
 
 lemma dfdia_dSDE_fresh:
   assumes x: "vwb_lens x" and oi: "outcome_indep f" and f0: "0 \<le> f"
-  shows "dfdia (dSDE_fresh1 x b \<sigma> H) (lift_sdl f) = lift_sdl (dfdia (dSDE1 x b \<sigma> H) f)"
+  shows "SdL_fdia (SDE_fresh1 x b \<sigma> H) (lift_sdl f) = lift_sdl (SdL_fdia (SDE1 x b \<sigma> H) f)"
   using dfdia_dclocked[OF SDE_md_starts oi f0] dfdia_dSDE[OF x f0]
-  by (simp add: dSDE_fresh_def)
+  by (simp add: SDE_fresh_def)
 
 text \<open> @{text mon'} for the fresh SDE (as @{text SDE_fresh_mon}); the sign condition on the
   bound is dropped, as in @{thm [source] dSDE_mon}. \<close>
@@ -1881,7 +1880,7 @@ text \<open> @{text mon'} for the fresh SDE (as @{text SDE_fresh_mon}); the sign
 lemma dSDE_fresh_mon:
   assumes x: "vwb_lens x" and "sde_open x H" and Hk: "H k"
     and f: "\<And>v \<omega>'. v \<in> closure {v. H (put\<^bsub>x\<^esub> k v)} \<Longrightarrow> app_sdl f (put\<^bsub>x\<^esub> k v, \<omega>') () \<le> l"
-  shows "app_sdl (dfdia (dSDE_fresh1 x b \<sigma> H) f) (k, \<omega>) () \<le> l"
+  shows "app_sdl (SdL_fdia (SDE_fresh1 x b \<sigma> H) f) (k, \<omega>) () \<le> l"
   unfolding dfdia_app dSDE_fresh_eq states_dflow[OF SDE_fresh_md_starts]
 proof (rule SUP_least, safe)
   fix t v
@@ -1899,19 +1898,19 @@ subsection \<open> End modality of the fresh choice and random assignment \<clos
 
 text \<open> The old diamond rules @{text fdia_foplus} and @{text fdia_frand_assign} are false for the
   new diamond, which also sees the state before the draw; their restated forms are
-  @{thm [source] dfdia_foplus} and @{thm [source] dfdia_frand_assign} of @{text SHP_Dense}, for
+  @{thm [source] dfdia_foplus} and @{thm [source] dfdia_frand_assign} of @{text SdL}, for
   any draw and shift (the locale instance is @{term "dfoplus U \<delta>"}). Their old content holds
   verbatim for the end modality. \<close>
 
 lemma dfend_cond:
-  "app_sdl (dfend (dcond b \<alpha> \<beta>) f) k \<omega> = (if b k then app_sdl (dfend \<alpha> f) k \<omega> else app_sdl (dfend \<beta> f) k \<omega>)"
-  by (simp add: dfend_app dcond.rep_eq)
+  "app_sdl (dfend (SHP_cond b \<alpha> \<beta>) f) k \<omega> = (if b k then app_sdl (dfend \<alpha> f) k \<omega> else app_sdl (dfend \<beta> f) k \<omega>)"
+  by (simp add: dfend_app SHP_cond.rep_eq)
 
 lemma dfend_foplus:
   "app_sdl (dfend (dfoplus V \<delta> p \<alpha> \<beta>) f) (k, \<omega>) u =
    (if V \<omega> \<le> p then app_sdl (dfend \<alpha> f) (k, \<delta> \<omega>) u else app_sdl (dfend \<beta> f) (k, \<delta> \<omega>) u)"
 proof -
-  have d: "app_sdl (dfend (ddraw \<delta> ;\<^sub>D \<gamma>) f) (k, \<omega>) () = app_sdl (dfend \<gamma> f) (k, \<delta> \<omega>) ()" for \<gamma>
+  have d: "app_sdl (dfend (ddraw \<delta> ; \<gamma>) f) (k, \<omega>) () = app_sdl (dfend \<gamma> f) (k, \<delta> \<omega>) ()" for \<gamma>
     by (simp add: dfend_seq dfend_app ddraw_def fin_ddiscrete)
   show ?thesis by (cases u) (simp add: dfoplus_def dfend_cond d)
 qed
