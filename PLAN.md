@@ -1652,9 +1652,15 @@ Total: about 15–22k lines; the scalar library is 43k.
     both augmented filtrations and preserves the path, lifetime and cut-off
     witnesses. Isabelle2025-2 IC2 `ok` (2.889 s, no errors or admissions);
     not yet included in an Isabelle2026 build.
-  - [ ] Instantiate at the joint natural filtration for the multi-driver
-    kernel. Joint past and increment independence is needed, not just the
-    separate scalar natural filtrations.
+  - [x] Raw joint natural filtration (`Ito_Integral` `6f1601d`).
+    `multi_natural_filtration` uses all driver evaluations up to the given
+    time. `multi_past_sets_subset` and `relative_multi_brownian_multi_past`
+    inherit fixed-time increment independence by shrinking the ambient past.
+    These provide the inputs for natural-to-ambient transfer, not whole-future
+    freezing. Isabelle2025-2 IC2 `ok` (2.455 s, no errors or admissions);
+    not yet included in an Isabelle2026 build.
+  - [ ] Build the multi-driver parametric Picard step, then the Lipschitz and
+    locally Lipschitz kernels, before combining them with natural transfer.
 - [ ] MD.8 (B) d-dim strong Markov; d-dim Wiener space and shift (Brownian_Motion);
   d-dim fresh model (`Wiener_Shift_Markov`).
 - [ ] MD.9 (later) Continuous flow in the initial value for d ≥ 2 (L^p estimates,
