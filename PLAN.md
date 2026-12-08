@@ -1679,6 +1679,11 @@ Total: about 15–22k lines; the scalar library is 43k.
     `ito_sde_integral_witness_prefix_ae_eq` handles each component's comparison
     using compact-path integral uniqueness. Isabelle2025-2 IC2 `ok` (3.036 s,
     no errors or admissions); not yet release-built.
+  - **Follow-up release attempt:** Isabelle2026 at `1cffff9` was interrupted
+    by the Windows memory guard (2.47 GiB available, exit 143), before an
+    `Ito_Integral` verdict or an `SdL` build. Logs:
+    `/tmp/sdl-md7-picard-release.zC83fR/`. The prior release gate remains valid
+    through `719eb8e`; the six later commits have development checks only.
   - [ ] Prove the jointly progressive Lipschitz solution by iterating the
     joint Picard step and taking a parametric limit. Use the multi-driver
     Volterra estimate with the sum of squared column Lipschitz constants.
