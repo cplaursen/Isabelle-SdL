@@ -1684,14 +1684,21 @@ Total: about 15–22k lines; the scalar library is 43k.
     `Ito_Integral` verdict or an `SdL` build. Logs:
     `/tmp/sdl-md7-picard-release.zC83fR/`. The prior release gate remains valid
     through `719eb8e`; the six later commits have development checks only.
-  - [ ] Prove the jointly progressive Lipschitz solution by iterating the
-    joint Picard step and taking a parametric limit. Use the multi-driver
-    Volterra estimate with the sum of squared column Lipschitz constants.
-    The iterate-sequence proof has a 6.2-sol draft (`a60508a5`) but is not
-    elaborated or integrated. A cold Isabelle2025-2 check to seed its REPL
-    was cancelled at the 3.5 GiB Windows memory guard and `ito_md7` stopped
-    (`/tmp/md7-param-iter-ic2.wwesoU`). Resume the proof lane when there is
-    adequate host headroom; do not treat this as an Isabelle proof failure.
+  - [x] Joint multi-driver Picard iterates (`Ito_Integral` `d996f56`).
+    `ito_param_picard_iterates_multi_md` chooses each successor as an entire
+    jointly progressive family, with per-parameter S² membership and
+    compact-path agreement with a Picard representative. After the cold IC2
+    checks hit the host-memory guard, the proof replayed in a scratch theory
+    over the frozen development heap with the newer helpers reproved there.
+  - **Follow-up Ito release pass:** the integrated `Ito_Integral` session at
+    `d996f56` built with Isabelle2026 / AFP `795031ba` in 10:48, no Error,
+    SORRY or Legacy diagnostics. This supersedes the interrupted follow-up for
+    Ito, covering the intervening changes as well. The process-local Java and
+    Poly/ML caps kept sampled Windows available memory above 3.85 GiB. Logs:
+    `/tmp/sdl-md7-iter-release.RT13CP/`. SdL not rebuilt in this pass.
+  - [ ] Prove per-parameter Picard convergence and take a jointly measurable
+    limit to obtain the Lipschitz solution. The Volterra coefficient must use
+    the sum of squared column Lipschitz constants.
   - [ ] Construct the locally Lipschitz kernels, their stopping lifetimes and
     regularisation, then use natural-to-ambient transfer.
 - [ ] MD.8 (B) d-dim strong Markov; d-dim Wiener space and shift (Brownian_Motion);
