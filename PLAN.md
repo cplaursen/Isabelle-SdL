@@ -1659,8 +1659,18 @@ Total: about 15–22k lines; the scalar library is 43k.
     These provide the inputs for natural-to-ambient transfer, not whole-future
     freezing. Isabelle2025-2 IC2 `ok` (2.455 s, no errors or admissions);
     not yet included in an Isabelle2026 build.
-  - [ ] Build the multi-driver parametric Picard step, then the Lipschitz and
-    locally Lipschitz kernels, before combining them with natural transfer.
+  - [x] Joint parametric integral family (`Ito_Integral` `0d351d6`).
+    `ito_integral_param_multi_family` chooses one jointly progressive witness
+    per driver/coordinate, retaining each driver's actual prefix classes and
+    per-parameter continuity. `multi_param_progressive_component` shows that
+    progressivity itself does not depend on the component. Isabelle2025-2
+    IC2 `ok` (2.940 s, no errors or admissions); not yet release-built.
+  - [ ] Prove the parametric Picard input bounds and construct its fixed-parameter
+    locales. Use a common Lipschitz constant and a sum-of-squares growth bound
+    for the columns.
+  - [ ] Form the joint Picard step by summing the parametric integral witnesses
+    and comparing them to the fixed-parameter representatives. Then prove the
+    Lipschitz and locally Lipschitz kernels and combine with natural transfer.
 - [ ] MD.8 (B) d-dim strong Markov; d-dim Wiener space and shift (Brownian_Motion);
   d-dim fresh model (`Wiener_Shift_Markov`).
 - [ ] MD.9 (later) Continuous flow in the initial value for d ≥ 2 (L^p estimates,
