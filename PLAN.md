@@ -1532,10 +1532,51 @@ Total: about 15–22k lines; the scalar library is 43k.
 - [ ] MD.7 (B) Distinct-driver cross bracket (`Ito_Multi_Covariation`): elementary
   integrands (`cross_martingale` + conditioning as in `Ito_Isometry`), L² extension,
   localisation; cross qvar → 0. Remove the `card UNIV = 1` premises from MD.3–MD.6.
+  See [MD.7a design and checkpoints](../Ito_Integral/notes/md7a_design.md) and the
+  PaperLib proof references below.
 - [ ] MD.8 (B) d-dim strong Markov; d-dim Wiener space and shift (Brownian_Motion);
   d-dim fresh model (`Wiener_Shift_Markov`).
 - [ ] MD.9 (later) Continuous flow in the initial value for d ≥ 2 (L^p estimates,
   Kolmogorov on cubes).
+
+### PaperLib proof references for MD.7–MD.9
+
+These are proof outlines from the sibling Lean repository `formal-papers`
+(surveyed at `d081ab71d`), not dependencies or assumptions for Isabelle. Check
+hypotheses and any transitive Lean `megatheorem` dependencies before porting.
+
+- **MD.7a:** [`MultiIto.lean`](../formal-papers/PaperLib/Probability/StochasticCalculus/MultiIto.lean#L719),
+  `integral_itoIntegral_mul_of_ne` and `martingale_itoIntegral_mul_of_ne`:
+  common-grid approximation and L²-to-L¹ passage for *different* inputs. Keep
+  our aligned-grid proof and generic orthogonal drivers with separate bracket
+  energies. If the conditional step becomes a bottleneck, review the alternative
+  at `setIntegral_itoIntegral_sub_mul_of_ne`: take the stop equal to `s` on a
+  past event `A ∈ F_s` and `t` off `A`, then derive the event-restricted
+  increment identity from unconditional orthogonality and the stopping law.
+- **Rest of MD.7:** [`FiniteDimCovariation.lean`](../formal-papers/PaperLib/Probability/StochasticCalculus/MultidimItoFormula/FiniteDimCovariation.lean#L481),
+  `tendstoInMeasure_covariationSum_multiLocalItoIntegral` and
+  `exists_strictMono_ae_quadVar_and_cross_semimartingale` for polarization and a
+  shared subsequence for weighted cross terms. The cited convergence theorem is
+  fixed-endpoint; retain the Isabelle uniform-on-compacts requirement. See
+  [`FiniteDimIto.lean`](../formal-papers/PaperLib/Probability/StochasticCalculus/MultidimItoFormula/FiniteDimIto.lean#L1206)
+  (`ito_formula_contDiff_finiteDim`) for the basis reduction and
+  [`MultivariateLipschitz/Picard.lean`](../formal-papers/PaperLib/Probability/StochasticDifferentialEquation/MultivariateLipschitz/Picard.lean)
+  for the finite-driver Picard step, uniform L² convergence, and verification.
+- **MD.8:** [`WienerSpace.lean`](../formal-papers/PaperLib/Probability/HypoellipticDiffusion/WienerSpace.lean#L182),
+  `indep_iSup_comap_sub_multiWienerFiltration`, for joint future increments
+  versus the joint natural filtration. [`StrongMarkov.lean`](../formal-papers/PaperLib/Probability/BrownianMotion/StrongMarkov.lean)
+  gives upward dyadic approximation and factorization of stopped cylinder
+  laws for a scalar driver. Lift the cylinder argument jointly: coordinatewise
+  strong Markov does not by itself give joint restart independence.
+- **MD.9:** [`BurkholderLp.lean`](../formal-papers/PaperLib/Probability/StochasticCalculus/ItoIntegral/BurkholderLp.lean)
+  (`integral_sSup_abs_indepMultiIto_rpow_le_of_integrable_quadVar`) for higher
+  moments of the running supremum, and
+  [`EuclideanExt.lean`](../formal-papers/PaperLib/Probability/StochasticProcess/KolmogorovContinuity/EuclideanExt.lean#L783)
+  (`exists_holderModification_euclideanSet`) for multidimensional dyadic
+  chaining. Try Kolmogorov on `x ↦ Xˣ|[0,T]` valued in continuous path space:
+  a p-moment sup-norm difference estimate of order `‖x − y‖^p` with `p > d`
+  avoids chaining in time as an extra parameter. This stability estimate and
+  the resulting SDE flow are not supplied by those two lemmas alone.
 
 ### SdL side (summary; details in SdL PLAN.md Phase 6)
 
