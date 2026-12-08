@@ -8,6 +8,13 @@ session SdL_Base in "base" = Ito_Integral +
 
 session SdL = SdL_Base +
   options [document = false]
+  directories
+    Time
+    Superdense
+    SDE
+    Fresh
+    Platzer
+    Examples
   theories
     SHP_Time
     SdL_Formula

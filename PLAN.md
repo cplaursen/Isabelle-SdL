@@ -1595,6 +1595,45 @@ Total: about 15–22k lines; the scalar library is 43k.
     Isabelle2026 evidence for SdL itself is still the 7.6 build at `ad0a6d4`
     (`/tmp/sdl-76-release/SdL.log`); this run is `Ito_Integral` only, and no SdL
     theory has changed since.
+  - **Checkpoint 2026-12-08 (afternoon, development only).** Milestone B
+    landings in `Ito_Integral` on `master`, each passing a single Isabelle2025-2 IC2
+    check on `ito_md7` with 0 errors and 0 `sorry`. None has had an Isabelle2026 build.
+    - `1dc34fd`: `md_noise_sum_cross_qvar_AE_refine` and
+      `md_state_weighted_cross_qvar_AE_refine` (`Ito_Multi_Formula`).
+    - `83cb908` (MD.5-B), in `Ito_Picard_Vector`:
+      - In `brownian_multi_picard_md`: the fixed-point characterisation
+        `brownian_multi_picard_md_fixed_iff`, plus
+        `brownian_multi_strong_solution_md_on_S2_exists`, `_S2_unique`,
+        `_imp_S2` and `_on_unique`.
+      - The generic `ito_strong_solution_md_paste`.
+      - In `relative_multi_brownian`: `brownian_multi_strong_solution_md_exists`,
+        `_unique` and `_exists_unique`, which give existence and uniqueness of the
+        strong solution on all times for several Brownian drivers.
+    - `04db700` (MD.3-B): `ito_orthogonal_drivers.md_multi_ito_formula_finite`,
+      the Itô formula for a finite set of orthogonal drivers. The quadratic term is
+      the sum over drivers of `D2f(H i, H i)` against each driver's bracket.
+    - `bd2ecc0` (MD.4-B): `md_multi_ito_formula_local` and
+      `relative_multi_brownian.md_multi_dynkin_formula_local` in
+      `Ito_Multi_Formula_Local`. The proof uses common stages over all drivers
+      (`md_multi_common_stages`), the stopped orthogonal family at each stage, and
+      the clipped finite formula (`md_multi_ito_formula_local_stage`), then pastes
+      the stages.
+    - `1825ca6` (MD.6-B, part 1), in the final section of
+      `Ito_Local_Lipschitz_SDE_Vector`: `ito_lsde_exists_multi_md`,
+      `ito_lsde_unique_multi_md`, `ito_lsde_props_multi_md` (with `_exist`,
+      `_unique`, and `_single` for the `unit` instance), and
+      `relative_multi_brownian_ito_augment`. The drift and each column are cut off
+      separately.
+    - `dcba031` (MD.6-B, part 2), in `Ito_Dynkin_Vector`: the locale
+      `ito_lsde_process_multi_md`, with `dynkin_martingale_multi_md`,
+      `dynkin_supermartingale_multi_md`, `ville_lsde_event_multi_md` and
+      `ville_lsde_multi_md`. Its `ito_lsde_paths` sublocale, taken at any one
+      component, has the mandatory prefix `paths`, so `X` keeps meaning the
+      driver family inside the locale.
+    - Still open after that, for MS.5: multi-driver parametric flows
+      (`Ito_Param_Flow_Vector`), the random-start Ville bound
+      (`Ito_Param_Ville_Random`) and filtration transfer
+      (`Ito_Vector_Filtration_Transfer`); then the SdL side.
 - [ ] MD.8 (B) d-dim strong Markov; d-dim Wiener space and shift (Brownian_Motion);
   d-dim fresh model (`Wiener_Shift_Markov`).
 - [ ] MD.9 (later) Continuous flow in the initial value for d ≥ 2 (L^p estimates,

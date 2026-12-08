@@ -17,6 +17,22 @@ isabelle build -d /path/to/AFP/thys -d /path/to/Shallow-Expressions/Z \
 
 The session contains no `sorry` and builds without `quick_and_dirty`.
 
+## Layout
+
+The theories are grouped into directories, declared under `directories` in
+`ROOT`, so imports use bare theory names:
+
+- `Time/`: the time-only core (`SHP_Time`, `SdL_Formula`, `SdL_Time`) and its
+  probability and measurability (`SdL_prob`, `SdL_Time_measurable`).
+- `Superdense/`: the superdense core (`SHP`, `SdL`, `SdL_measurable`,
+  `SdL_box`) and the projection to real time (`SdL_Projection`).
+- `SDE/`: SDE programs and their rules, scalar and Euclidean (`SdL_SDE*`).
+- `Fresh/`: fresh randomness, time-only and superdense (`SHP_Fresh*`,
+  `SHP_Time_Iteration`, `SdL_SDE_Fresh_MD`, `SdL_Fresh_SDE`).
+- `Platzer/`: the relation to Platzer's formulation.
+- `Examples/`: the examples and thermostats (`*_example*`, `*_thermostat*`),
+  including the fresh loop and horizon theories built on them.
+
 ## Design note: superdense time
 
 SdL uses superdense time (PLAN.md, Decisions 13 and 14, Phase 7). `SHP` defines
