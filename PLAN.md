@@ -1716,9 +1716,22 @@ Total: about 15–22k lines; the scalar library is 43k.
       passed the scratch source check (2.402 s) and the full Isabelle2026
       `Ito_Integral` build (12:25, no Error, SORRY or Legacy diagnostics).
       Logs: `/tmp/sdl-md7-stages-release.gdRcBr/`.
-    - [ ] Prove joint stopping measurability of the exhaustion exits and
-      joint progressivity of the glued path; identify the path and lifetime
-      with the local solution for each fixed start.
+    - [x] Joint stopping exits, glued flow and per-start identification
+      (`Ito_Integral` `cc20dbb`). `ito_lsde_param_exhaust_exits_md` (in
+      `relative_brownian_motion`) certifies the exhaustion exits through the
+      scalar score, so measurability needs no path continuity; on continuous
+      paths they equal `ito_exit_time`. `ito_lsde_param_flow_multi_md_exists`
+      defines `ito_lsde_param_flow_multi_md` (off-domain constant path, zero
+      lifetime; per-start `ito_lsde_props_multi_md` up to a start-dependent
+      null set) and `_exists_natural` keeps progressivity and stopping in the
+      augmented `multi_past`. Replayed in a scratch session over a fresh
+      2025-2 heap, then the integrated `Ito_Integral` 2025-2 build passed
+      (4:45, no Error/SORRY/Legacy; Poly/ML heap capped at 6656M, Windows
+      minimum 4.97 GiB). Not yet in an Isabelle2026 build.
+    - [ ] Multi-driver consumer and random-start Ville: joint whole-future
+      algebra `multi_natural_future` (independent of `ito_augment M F 0`,
+      via `indep_sets_increments_filtration_gen`), multi `good_AE`,
+      natural-kernel data and `ville_natural_kernel_multi_md_random`.
 - [ ] MD.8 (B) d-dim strong Markov; d-dim Wiener space and shift (Brownian_Motion);
   d-dim fresh model (`Wiener_Shift_Markov`).
 - [ ] MD.9 (later) Continuous flow in the initial value for d ≥ 2 (L^p estimates,
