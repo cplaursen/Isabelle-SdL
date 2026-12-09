@@ -56,10 +56,6 @@ session SdL_Multi in "Multi" = SdL_Fresh +
   description "SDE programs with several Brownian drivers, their rules and fresh-randomness model."
   options [document = false]
   theories
-    SdL_SDE_Kernel_Multi
-    SdL_SDE_Sem_Multi
-    SdL_SDE_Measurable_Multi
-    SdL_SDE_Ville_Multi
     SdL_SDE_Rules_Multi
     SdL_SDE_Fresh_Multi
     SHP_Fresh_Multi_Model

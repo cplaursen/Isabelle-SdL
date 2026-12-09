@@ -438,6 +438,9 @@ Per the user (2026-12-03), every item here is part of the target, not optional.
         - [x] S1: `sdl_multi_brownian = sdl_filtered M F S + rmb: relative_multi_brownian
           M F W`; 108 `rmb.` qualifications in `Multi/`, no other change. IC2 `ok`
           (example and model; planted error confirmed reprocessing).
+        - [x] S2: generic Kernel/Sem/Measurable/Ville moved verbatim into
+          `SDE/SdL_SDE_*_MD.thy` (before the one-driver blocks); four `Multi/` theories
+          removed. Move-only diff verified; IC2 `ok`, 0 errors and 0 sorry.
 - Probabilistic choice `⊕` rules: first fix the known gap (independent
   randomness per choice, not one global `U`), then prove the rules.
 
