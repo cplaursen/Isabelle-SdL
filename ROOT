@@ -34,9 +34,11 @@ session SdL = SdL_Base +
     SdL_SDE_Sem_Multi
     SdL_SDE_Measurable_Multi
     SdL_SDE_Ville_MD
+    SdL_SDE_Ville_Multi
     SdL_SDE_Scalar
     SHP_Fresh_Time
     SdL_SDE_Fresh_MD
+    SdL_SDE_Fresh_Multi
     SHP_Time_Iteration
     SdL_Projection
     SdL_SDE_Trace
@@ -45,6 +47,7 @@ session SdL = SdL_Base +
     SHP_Fresh_Model
     SdL_Fresh_SDE
     SdL_SDE_Rules_MD
+    SdL_SDE_Rules_Multi
     SdL_Time_example
     SdL_Time_example_2D
     SdL_example

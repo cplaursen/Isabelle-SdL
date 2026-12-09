@@ -412,6 +412,12 @@ Per the user (2026-12-03), every item here is part of the target, not optional.
           (`SDE_md_measurable`, text unchanged). `sde_ok_md` moved to `SdL_SDE_MD`
           with column type generalised to `'i::finite` (type generalisation only).
           Sonnet; IC2 2025-2 `ok` for Measurable_Multi and Rules_MD, 0 sorry.
+        - [x] M5–M7: `SdL_SDE_Ville_Multi` (random-start Ville via
+          `ville_natural_kernel_multi_md_random`; targets unchanged),
+          `SdL_SDE_Rules_Multi` (`diff_md` … `dbox_diff_safe_md` via the `*_gen`
+          rules), `SdL_SDE_Fresh_Multi` (locale `sdl_multi_fresh`, fresh SDE and
+          `dfresh_*_md` rules; run is a fresh end by `fresh_end_clocked_run_drv` at
+          `W undefined`). Sonnet; IC2 2025-2 `ok`, 0 sorry.
 - Probabilistic choice `⊕` rules: first fix the known gap (independent
   randomness per choice, not one global `U`), then prove the rules.
 
