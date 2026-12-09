@@ -81,16 +81,16 @@ lemma sde_kernel_md_natural_data:
   fixes P :: "'p measure" and G :: "'p \<Rightarrow> 'v::euclidean_space set"
   assumes co: "\<And>i. relative_brownian_motion.ito_lsde_param_coeffs P G b (\<lambda>p. \<sigma> p i)"
   defines "K \<equiv> sde_kernel_md P G b \<sigma>"
-  shows "(\<lambda>((p, v), w). snd K p v w) \<in> borel_measurable ((P \<Otimes>\<^sub>M borel) \<Otimes>\<^sub>M multi_natural_future)"
-    and "Measurable.pred ((P \<Otimes>\<^sub>M borel) \<Otimes>\<^sub>M multi_natural_future)
+  shows "(\<lambda>((p, v), w). snd K p v w) \<in> borel_measurable ((P \<Otimes>\<^sub>M borel) \<Otimes>\<^sub>M rmb.multi_natural_future)"
+    and "Measurable.pred ((P \<Otimes>\<^sub>M borel) \<Otimes>\<^sub>M rmb.multi_natural_future)
       (\<lambda>((p, v), w). pflow_good G (fst K) (snd K) p v w)"
-    and "Measurable.pred ((P \<Otimes>\<^sub>M borel) \<Otimes>\<^sub>M multi_natural_future)
+    and "Measurable.pred ((P \<Otimes>\<^sub>M borel) \<Otimes>\<^sub>M rmb.multi_natural_future)
       (\<lambda>((p, v), w). pflow_good G (fst K) (snd K) p v w \<and> pflow_has_left (fst K) (snd K) p v w)"
     and "(\<lambda>((p, v), t, w). pflow_reg (fst K) p v (max 0 t) w) \<in>
-      borel_measurable ((P \<Otimes>\<^sub>M borel) \<Otimes>\<^sub>M borel \<Otimes>\<^sub>M multi_natural_future)"
+      borel_measurable ((P \<Otimes>\<^sub>M borel) \<Otimes>\<^sub>M borel \<Otimes>\<^sub>M rmb.multi_natural_future)"
     and "(\<lambda>((p, v), w). pflow_left (fst K) (snd K) p v w) \<in>
-      borel_measurable ((P \<Otimes>\<^sub>M borel) \<Otimes>\<^sub>M multi_natural_future)"
-  unfolding K_def using natural_kernel_multi_md_data[OF co sde_kernel_md(2,3)[where P=P and G=G and b=b and \<sigma>=\<sigma>, OF co]] by simp_all
+      borel_measurable ((P \<Otimes>\<^sub>M borel) \<Otimes>\<^sub>M rmb.multi_natural_future)"
+  unfolding K_def using rmb.natural_kernel_multi_md_data[OF co sde_kernel_md(2,3)[where P=P and G=G and b=b and \<sigma>=\<sigma>, OF co]] by simp_all
 
 section \<open>Joint measurability of the program\<close>
 
@@ -128,11 +128,11 @@ proof -
     have pc: "\<And>i. relative_brownian_motion.ito_lsde_param_coeffs S ?G (\<lambda>p v. b (put\<^bsub>x\<^esub> p v))
         (\<lambda>p v. \<sigma> (put\<^bsub>x\<^esub> p v) i)" by (rule sde_param_coeffs_md[OF co op m])
     note N = sde_kernel_md_natural_data[where P = S and G = ?G and b = "\<lambda>p v. b (put\<^bsub>x\<^esub> p v)" and \<sigma> = "\<lambda>p i v. \<sigma> (put\<^bsub>x\<^esub> p v) i", OF pc, folded K_def]
-    let ?A = multi_natural_future
+    let ?A = rmb.multi_natural_future
     let ?p = "\<lambda>k. put\<^bsub>x\<^esub> k 0"
     let ?v = "get\<^bsub>x\<^esub>"
     have id[measurable]: "(\<lambda>w. w) \<in> M \<rightarrow>\<^sub>M ?A"
-      by (rule measurable_from_subalg[OF subalgebra_multi_natural_future]) simp
+      by (rule measurable_from_subalg[OF rmb.subalgebra_multi_natural_future]) simp
     have mp: "(\<lambda>z. ((?p (fst z), ?v (fst z)), snd z)) \<in> ?B \<rightarrow>\<^sub>M (S \<Otimes>\<^sub>M borel) \<Otimes>\<^sub>M ?A"
       by (intro measurable_Pair measurable_compose[OF measurable_snd id]) measurable
     have mp2: "(\<lambda>y. ((?p (fst (snd y)), ?v (fst (snd y))), fst y, snd (snd y))) \<in>
@@ -248,7 +248,7 @@ lemma sde_cross_md_pflow:
 lemma sde_cross_md_measurable:
   fixes f :: "'v::euclidean_space \<Rightarrow> real"
   assumes f: "f \<in> borel_measurable borel"
-  shows "Measurable.pred (borel \<Otimes>\<^sub>M multi_natural_future) (\<lambda>(v, w). sde_cross_md x b \<sigma> H k f c v w)"
+  shows "Measurable.pred (borel \<Otimes>\<^sub>M rmb.multi_natural_future) (\<lambda>(v, w). sde_cross_md x b \<sigma> H k f c v w)"
 proof (cases "vwb_lens x \<and> sde_coeffs_md x b \<sigma> H \<and> sde_open x H")
   case False
   then have n: "\<And>u w. \<not> sde_good_md x b \<sigma> H u w" by (auto simp: sde_good_md_def sde_ok_md_def)
@@ -258,21 +258,21 @@ next
   then have x: "vwb_lens x" and co: "sde_coeffs_md x b \<sigma> H" and op: "sde_open x H" by blast+
   have p: "() \<in> space (count_space UNIV)" by simp
   show ?thesis unfolding sde_cross_md_pflow[OF x co op]
-    by (rule pflow_cross_multi_natural_measurable[OF _ sde_slice_kernel_md_unit(2)[OF x co op] p f])
+    by (rule rmb.pflow_cross_multi_natural_measurable[OF _ sde_slice_kernel_md_unit(2)[OF x co op] p f])
       (rule sde_slice_kernel_md_unit(1)[OF x co op])
 qed
 
 lemma sde_cross_md_event:
   fixes f :: "'v::euclidean_space \<Rightarrow> real"
   assumes "f \<in> borel_measurable borel"
-  shows "{(v, w). w \<in> space M \<and> sde_cross_md x b \<sigma> H k f c v w} \<in> sets (borel \<Otimes>\<^sub>M multi_natural_future)"
+  shows "{(v, w). w \<in> space M \<and> sde_cross_md x b \<sigma> H k f c v w} \<in> sets (borel \<Otimes>\<^sub>M rmb.multi_natural_future)"
 proof -
-  have sp: "space multi_natural_future = space M" using subalgebra_multi_natural_future by (simp add: subalgebra_def)
-  have "{z \<in> space (borel \<Otimes>\<^sub>M multi_natural_future).
-      case z of (v, w) \<Rightarrow> sde_cross_md x b \<sigma> H k f c v w} \<in> sets (borel \<Otimes>\<^sub>M multi_natural_future)"
+  have sp: "space rmb.multi_natural_future = space M" using rmb.subalgebra_multi_natural_future by (simp add: subalgebra_def)
+  have "{z \<in> space (borel \<Otimes>\<^sub>M rmb.multi_natural_future).
+      case z of (v, w) \<Rightarrow> sde_cross_md x b \<sigma> H k f c v w} \<in> sets (borel \<Otimes>\<^sub>M rmb.multi_natural_future)"
     using sde_cross_md_measurable[OF assms, of x b \<sigma> H k c] unfolding pred_def by simp
   moreover have "{(v, w). w \<in> space M \<and> sde_cross_md x b \<sigma> H k f c v w} =
-      {z \<in> space (borel \<Otimes>\<^sub>M multi_natural_future). case z of (v, w) \<Rightarrow> sde_cross_md x b \<sigma> H k f c v w}"
+      {z \<in> space (borel \<Otimes>\<^sub>M rmb.multi_natural_future). case z of (v, w) \<Rightarrow> sde_cross_md x b \<sigma> H k f c v w}"
     by (auto simp: space_pair_measure sp)
   ultimately show ?thesis by simp
 qed

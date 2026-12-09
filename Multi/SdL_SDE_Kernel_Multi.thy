@@ -4,7 +4,7 @@ begin
 
 section \<open>The several-driver Euclidean SDE program\<close>
 
-locale sdl_multi_brownian = relative_multi_brownian M F W + sdl_filtered M F S
+locale sdl_multi_brownian = sdl_filtered M F S + rmb: relative_multi_brownian M F W
   for M :: "'a measure" and F :: "real \<Rightarrow> 'a measure"
     and W :: "'i::finite \<Rightarrow> (real, 'a, real) stochastic_process" and S :: "'s measure"
 
@@ -17,7 +17,7 @@ lemma sde_param_coeffs_md:
   shows "relative_brownian_motion.ito_lsde_param_coeffs S (\<lambda>k. {v. H (put\<^bsub>x\<^esub> k v)})
     (\<lambda>k v. b (put\<^bsub>x\<^esub> k v)) (\<lambda>k v. \<sigma> (put\<^bsub>x\<^esub> k v) i)"
 proof -
-  interpret B: relative_brownian_motion "W i" F by (rule component)
+  interpret B: relative_brownian_motion "W i" F by (rule rmb.component)
   have putm: "(\<lambda>(k, v). put\<^bsub>x\<^esub> k v) \<in> S \<Otimes>\<^sub>M borel \<rightarrow>\<^sub>M S" and bm: "b \<in> borel_measurable S"
     and sm: "(\<lambda>k. \<sigma> k i) \<in> borel_measurable S" and Hm: "{k \<in> space S. H k} \<in> sets S"
     and dm: "(\<lambda>(k, v). infdist v (- {u. H (put\<^bsub>x\<^esub> k u)})) \<in> borel_measurable (S \<Otimes>\<^sub>M borel)"
@@ -64,7 +64,7 @@ lemma sde_slice_param_coeffs_md:
   shows "relative_brownian_motion.ito_lsde_param_coeffs (count_space (UNIV :: unit set))
     (\<lambda>_. {v. H (put\<^bsub>x\<^esub> k v)}) (\<lambda>_ v. b (put\<^bsub>x\<^esub> k v)) (\<lambda>_ v. \<sigma> (put\<^bsub>x\<^esub> k v) i)"
 proof -
-  interpret B: relative_brownian_motion "W i" F by (rule component)
+  interpret B: relative_brownian_motion "W i" F by (rule rmb.component)
   let ?P = "count_space (UNIV :: unit set)"
   let ?G = "{v. H (put\<^bsub>x\<^esub> k v)}"
   let ?b = "\<lambda>v. b (put\<^bsub>x\<^esub> k v)" and ?s = "\<lambda>v. \<sigma> (put\<^bsub>x\<^esub> k v) i"
@@ -95,69 +95,69 @@ text \<open>Ambient solution properties and joint natural measurability belong t
 definition sde_kernel_md :: "'p measure \<Rightarrow> ('p \<Rightarrow> 'v::euclidean_space set) \<Rightarrow>
     ('p \<Rightarrow> 'v \<Rightarrow> 'v) \<Rightarrow> ('p \<Rightarrow> 'i \<Rightarrow> 'v \<Rightarrow> 'v) \<Rightarrow>
     ('p \<Rightarrow> 'v \<Rightarrow> real \<Rightarrow> 'a \<Rightarrow> 'v) \<times> ('p \<Rightarrow> 'v \<Rightarrow> 'a \<Rightarrow> ennreal)" where
-  "sde_kernel_md P G b \<sigma> = (SOME K. natural_kernel_multi_md P G b \<sigma> (fst K) (snd K))"
+  "sde_kernel_md P G b \<sigma> = (SOME K. rmb.natural_kernel_multi_md P G b \<sigma> (fst K) (snd K))"
 
 lemma sde_kernel_md:
   assumes co: "\<And>i. relative_brownian_motion.ito_lsde_param_coeffs P G b (\<lambda>p. \<sigma> p i)"
   defines "K \<equiv> sde_kernel_md P G b \<sigma>"
-  shows flow: "ito_lsde_param_flow_multi_md P G b \<sigma> (fst K) (snd K)"
-    and prog: "relative_brownian_motion.ito_param_progressive (W (undefined::'i)) multi_past (P \<Otimes>\<^sub>M borel) (\<lambda>z. fst K (fst z) (snd z))"
+  shows flow: "rmb.ito_lsde_param_flow_multi_md P G b \<sigma> (fst K) (snd K)"
+    and prog: "relative_brownian_motion.ito_param_progressive (W (undefined::'i)) rmb.multi_past (P \<Otimes>\<^sub>M borel) (\<lambda>z. fst K (fst z) (snd z))"
     and stop: "\<And>t. 0 \<le> t \<Longrightarrow> {((p, v), w). p \<in> space P \<and> w \<in> space M \<and> snd K p v w \<le> ennreal t}
-      \<in> sets ((P \<Otimes>\<^sub>M borel) \<Otimes>\<^sub>M ito_augment M multi_past t)"
+      \<in> sets ((P \<Otimes>\<^sub>M borel) \<Otimes>\<^sub>M ito_augment M rmb.multi_past t)"
 proof -
-  let ?ok = "\<lambda>K. ito_lsde_param_flow_multi_md P G b \<sigma> (fst K) (snd K) \<and>
-    relative_brownian_motion.ito_param_progressive (W (undefined::'i)) multi_past (P \<Otimes>\<^sub>M borel) (\<lambda>z. fst K (fst z) (snd z)) \<and>
+  let ?ok = "\<lambda>K. rmb.ito_lsde_param_flow_multi_md P G b \<sigma> (fst K) (snd K) \<and>
+    relative_brownian_motion.ito_param_progressive (W (undefined::'i)) rmb.multi_past (P \<Otimes>\<^sub>M borel) (\<lambda>z. fst K (fst z) (snd z)) \<and>
     (\<forall>t\<ge>0. {((p, v), w). p \<in> space P \<and> w \<in> space M \<and> snd K p v w \<le> ennreal t}
-      \<in> sets ((P \<Otimes>\<^sub>M borel) \<Otimes>\<^sub>M ito_augment M multi_past t))"
+      \<in> sets ((P \<Otimes>\<^sub>M borel) \<Otimes>\<^sub>M ito_augment M rmb.multi_past t))"
   obtain \<Phi> \<zeta> where "?ok (\<Phi>, \<zeta>)"
-    by (rule ito_lsde_param_flow_multi_md_exists_natural[OF co]) fastforce
+    by (rule rmb.ito_lsde_param_flow_multi_md_exists_natural[OF co]) fastforce
   then have "?ok K" unfolding K_def sde_kernel_md_def by (rule someI)
-  then show "ito_lsde_param_flow_multi_md P G b \<sigma> (fst K) (snd K)"
-    "relative_brownian_motion.ito_param_progressive (W (undefined::'i)) multi_past (P \<Otimes>\<^sub>M borel) (\<lambda>z. fst K (fst z) (snd z))"
+  then show "rmb.ito_lsde_param_flow_multi_md P G b \<sigma> (fst K) (snd K)"
+    "relative_brownian_motion.ito_param_progressive (W (undefined::'i)) rmb.multi_past (P \<Otimes>\<^sub>M borel) (\<lambda>z. fst K (fst z) (snd z))"
     "\<And>t. 0 \<le> t \<Longrightarrow> {((p, v), w). p \<in> space P \<and> w \<in> space M \<and> snd K p v w \<le> ennreal t}
-      \<in> sets ((P \<Otimes>\<^sub>M borel) \<Otimes>\<^sub>M ito_augment M multi_past t)" by blast+
+      \<in> sets ((P \<Otimes>\<^sub>M borel) \<Otimes>\<^sub>M ito_augment M rmb.multi_past t)" by blast+
 qed
 
 lemma sde_kernel_md_left_measurable:
   assumes co: "\<And>i. relative_brownian_motion.ito_lsde_param_coeffs P G b (\<lambda>p. \<sigma> p i)"
   defines "K \<equiv> sde_kernel_md P G b \<sigma>"
   shows "(\<lambda>((p, v), w). pflow_left (fst K) (snd K) p v w) \<in>
-    borel_measurable ((P \<Otimes>\<^sub>M borel) \<Otimes>\<^sub>M multi_natural_future)"
+    borel_measurable ((P \<Otimes>\<^sub>M borel) \<Otimes>\<^sub>M rmb.multi_natural_future)"
   unfolding K_def
-  by (rule natural_kernel_multi_md_data(5)[OF co sde_kernel_md(2,3)[where P=P and G=G and b=b and \<sigma>=\<sigma>, OF co]])
+  by (rule rmb.natural_kernel_multi_md_data(5)[OF co sde_kernel_md(2,3)[where P=P and G=G and b=b and \<sigma>=\<sigma>, OF co]])
 
 text \<open>Restrictions of the selected family to one parameter, before time regularisation.\<close>
 
 lemma sde_kernel_md_section:
   assumes co: "\<And>i. relative_brownian_motion.ito_lsde_param_coeffs P G b (\<lambda>p. \<sigma> p i)" and p: "p \<in> space P"
   defines "K \<equiv> sde_kernel_md P G b \<sigma>"
-  shows "relative_brownian_motion.ito_param_progressive (W (undefined::'i)) multi_past borel (fst K p)"
+  shows "relative_brownian_motion.ito_param_progressive (W (undefined::'i)) rmb.multi_past borel (fst K p)"
     and "\<And>t. 0 \<le> t \<Longrightarrow> {(v, w). w \<in> space M \<and> snd K p v w \<le> ennreal t}
-      \<in> sets (borel \<Otimes>\<^sub>M ito_augment M multi_past t)"
+      \<in> sets (borel \<Otimes>\<^sub>M ito_augment M rmb.multi_past t)"
     and "\<And>v. v \<notin> G p \<Longrightarrow> (\<forall>t w. fst K p v t w = v) \<and> (\<forall>w. snd K p v w = 0)"
 proof -
   note ker = sde_kernel_md[where P=P and G=G and b=b and \<sigma>=\<sigma>, OF co, folded K_def]
-  interpret N: relative_multi_brownian M multi_past W by (rule relative_multi_brownian_multi_past)
-  interpret NB: relative_brownian_motion "W (undefined::'i)" multi_past by (rule N.component)
-  interpret NA: filtered_probability_space M "ito_augment M multi_past"
+  interpret N: relative_multi_brownian M rmb.multi_past W by (rule rmb.relative_multi_brownian_multi_past)
+  interpret NB: relative_brownian_motion "W (undefined::'i)" rmb.multi_past by (rule N.component)
+  interpret NA: filtered_probability_space M "ito_augment M rmb.multi_past"
     by (rule N.ito_augment_filtered_probability_space)
   have lift: "(\<lambda>z. ((p, fst z), snd z)) \<in> borel \<Otimes>\<^sub>M A \<rightarrow>\<^sub>M (P \<Otimes>\<^sub>M borel) \<Otimes>\<^sub>M A" for A
     using p by measurable
-  show "relative_brownian_motion.ito_param_progressive (W (undefined::'i)) multi_past borel (fst K p)"
-    unfolding NB.ito_param_progressive_def source
+  show "relative_brownian_motion.ito_param_progressive (W (undefined::'i)) rmb.multi_past borel (fst K p)"
+    unfolding NB.ito_param_progressive_def rmb.source
   proof (intro allI impI)
     fix t :: real assume t: "0 \<le> t"
     from ker(2) t have "(\<lambda>(z, s, w). fst K (fst z) (snd z) s w) \<in>
-        borel_measurable ((P \<Otimes>\<^sub>M borel) \<Otimes>\<^sub>M restrict_space borel {0..t} \<Otimes>\<^sub>M ito_augment M multi_past t)"
-      unfolding NB.ito_param_progressive_def source by blast
+        borel_measurable ((P \<Otimes>\<^sub>M borel) \<Otimes>\<^sub>M restrict_space borel {0..t} \<Otimes>\<^sub>M ito_augment M rmb.multi_past t)"
+      unfolding NB.ito_param_progressive_def rmb.source by blast
     from measurable_compose[OF lift this] show "(\<lambda>(v, s, w). fst K p v s w) \<in>
-        borel_measurable (borel \<Otimes>\<^sub>M restrict_space borel {0..t} \<Otimes>\<^sub>M ito_augment M multi_past t)"
+        borel_measurable (borel \<Otimes>\<^sub>M restrict_space borel {0..t} \<Otimes>\<^sub>M ito_augment M rmb.multi_past t)"
       by (simp add: case_prod_unfold)
   qed
   fix t :: real assume t: "0 \<le> t"
-  show "{(v, w). w \<in> space M \<and> snd K p v w \<le> ennreal t} \<in> sets (borel \<Otimes>\<^sub>M ito_augment M multi_past t)"
+  show "{(v, w). w \<in> space M \<and> snd K p v w \<le> ennreal t} \<in> sets (borel \<Otimes>\<^sub>M ito_augment M rmb.multi_past t)"
   proof -
-    let ?A = "ito_augment M multi_past t"
+    let ?A = "ito_augment M rmb.multi_past t"
     let ?E = "{((q, v), w). q \<in> space P \<and> w \<in> space M \<and> snd K q v w \<le> ennreal t}"
     have "(\<lambda>z. ((p, fst z), snd z)) -` ?E \<inter> space (borel \<Otimes>\<^sub>M ?A) =
         {(v, w). w \<in> space M \<and> snd K p v w \<le> ennreal t}"
@@ -167,21 +167,21 @@ proof -
 next
   fix v assume "v \<notin> G p"
   then show "(\<forall>t w. fst K p v t w = v) \<and> (\<forall>w. snd K p v w = 0)"
-    using sde_kernel_md(1)[where P=P and G=G and b=b and \<sigma>=\<sigma>, OF co, folded K_def] unfolding ito_lsde_param_flow_multi_md_def by blast
+    using sde_kernel_md(1)[where P=P and G=G and b=b and \<sigma>=\<sigma>, OF co, folded K_def] unfolding rmb.ito_lsde_param_flow_multi_md_def by blast
 qed
 
 lemma sde_kernel_md_section_good_AE:
   assumes co: "\<And>i. relative_brownian_motion.ito_lsde_param_coeffs P G b (\<lambda>p. \<sigma> p i)" and p: "p \<in> space P" and v: "v \<in> G p"
   defines "K \<equiv> sde_kernel_md P G b \<sigma>"
-  shows "\<exists>Y Z. ito_lsde_props_multi_md (G p) (b p) (\<sigma> p) (\<lambda>_. v) Y Z \<and>
+  shows "\<exists>Y Z. rmb.ito_lsde_props_multi_md (G p) (b p) (\<sigma> p) (\<lambda>_. v) Y Z \<and>
     (AE w in M. snd K p v w = Z w \<and>
       pflow_good (\<lambda>_::unit. G p) (\<lambda>_. fst K p) (\<lambda>_. snd K p) () v w \<and>
       (\<forall>t\<ge>0. ennreal t < Z w \<longrightarrow> pflow_reg (\<lambda>_::unit. fst K p) () v t w = Y t w))"
 proof -
-  obtain Y Z where props: "ito_lsde_props_multi_md (G p) (b p) (\<sigma> p) (\<lambda>_. v) Y Z"
+  obtain Y Z where props: "rmb.ito_lsde_props_multi_md (G p) (b p) (\<sigma> p) (\<lambda>_. v) Y Z"
     and ae: "AE w in M. snd K p v w = Z w \<and> (\<forall>t\<ge>0. fst K p v t w = Y t w) \<and>
       pflow_good G (fst K) (snd K) p v w \<and> (\<forall>t\<ge>0. ennreal t < Z w \<longrightarrow> pflow_reg (fst K) p v t w = Y t w)"
-    by (rule ito_lsde_param_flow_multi_md_good_AE[OF co sde_kernel_md(1)[where P=P and G=G and b=b and \<sigma>=\<sigma>, OF co, folded K_def] p v])
+    by (rule rmb.ito_lsde_param_flow_multi_md_good_AE[OF co sde_kernel_md(1)[where P=P and G=G and b=b and \<sigma>=\<sigma>, OF co, folded K_def] p v])
   have good: "pflow_good (\<lambda>_::unit. G p) (\<lambda>_. fst K p) (\<lambda>_. snd K p) () v w =
       pflow_good G (fst K) (snd K) p v w" for w
     by (simp only: pflow_good_def pflow_cert_def pflow_reg_def)
@@ -226,7 +226,7 @@ lemma sde_slice_kernel_md_unit:
   defines "K \<equiv> sde_slice_kernel_md x b \<sigma> H k"
   shows "\<And>i. relative_brownian_motion.ito_lsde_param_coeffs (count_space UNIV) (\<lambda>_::unit. {v. H (put\<^bsub>x\<^esub> k v)})
       (\<lambda>_ v. b (put\<^bsub>x\<^esub> k v)) (\<lambda>_ v. \<sigma> (put\<^bsub>x\<^esub> k v) i)"
-    and "natural_kernel_multi_md (count_space UNIV) (\<lambda>_::unit. {v. H (put\<^bsub>x\<^esub> k v)})
+    and "rmb.natural_kernel_multi_md (count_space UNIV) (\<lambda>_::unit. {v. H (put\<^bsub>x\<^esub> k v)})
       (\<lambda>_ v. b (put\<^bsub>x\<^esub> k v)) (\<lambda>_ i v. \<sigma> (put\<^bsub>x\<^esub> k v) i) (\<lambda>_. fst K) (\<lambda>_. snd K)"
 proof -
   let ?U = "count_space (UNIV :: unit set)"
@@ -234,7 +234,7 @@ proof -
   let ?b = "\<lambda>p v. b (put\<^bsub>x\<^esub> p v)" and ?s = "\<lambda>p i v. \<sigma> (put\<^bsub>x\<^esub> p v) i"
   show cu: "\<And>i. relative_brownian_motion.ito_lsde_param_coeffs ?U (\<lambda>_. ?G k) (\<lambda>_. ?b k) (\<lambda>_. ?s k i)"
     by (rule sde_slice_param_coeffs_md[OF co op])
-  show "natural_kernel_multi_md ?U (\<lambda>_. ?G k) (\<lambda>_. ?b k) (\<lambda>_. ?s k) (\<lambda>_. fst K) (\<lambda>_. snd K)"
+  show "rmb.natural_kernel_multi_md ?U (\<lambda>_. ?G k) (\<lambda>_. ?b k) (\<lambda>_. ?s k) (\<lambda>_. fst K) (\<lambda>_. snd K)"
   proof (cases "sde_use_param_md x b \<sigma> H k")
     case True
     let ?p = "put\<^bsub>x\<^esub> k 0"
@@ -245,11 +245,11 @@ proof -
     have pc: "\<And>i. relative_brownian_motion.ito_lsde_param_coeffs S ?G ?b (\<lambda>p. ?s p i)"
       by (rule sde_param_coeffs_md[OF co op m])
     note ker = sde_kernel_md[where P = S and G = ?G and b = ?b and \<sigma> = ?s, OF pc]
-    interpret B0: relative_brownian_motion "W (undefined::'i)" F by (rule component)
-    have ca: "multi_param_progressive ?P (\<lambda>z. fst ?L (fst z) (snd z))"
+    interpret B0: relative_brownian_motion "W (undefined::'i)" F by (rule rmb.component)
+    have ca: "rmb.multi_param_progressive ?P (\<lambda>z. fst ?L (fst z) (snd z))"
       and sa: "\<And>t. 0 \<le> t \<Longrightarrow> {((p, v), w). p \<in> space S \<and> w \<in> space M \<and> snd ?L p v w \<le> ennreal t}
         \<in> sets (?P \<Otimes>\<^sub>M ito_augment M F t)"
-      using ker(1) unfolding ito_lsde_param_flow_multi_md_def by blast+
+      using ker(1) unfolding rmb.ito_lsde_param_flow_multi_md_def by blast+
     have lift: "(\<lambda>z. ((?p, snd (fst z)), snd z)) \<in> ?Q \<Otimes>\<^sub>M A \<rightarrow>\<^sub>M ?P \<Otimes>\<^sub>M A" for A
       using p by measurable
     have prog: "(\<lambda>(z, s, w). fst K (snd z) s w) \<in> borel_measurable (?Q \<Otimes>\<^sub>M C)"
@@ -265,38 +265,38 @@ proof -
         by (rule set_eqI, rename_tac z, case_tac z) (auto simp: K p that(1) space_pair_measure case_prod_unfold)
       show ?thesis using measurable_sets[OF lift that(2)] unfolding eq .
     qed
-    interpret N: relative_multi_brownian M multi_past W by (rule relative_multi_brownian_multi_past)
-    interpret NB: relative_brownian_motion "W (undefined::'i)" multi_past by (rule N.component)
-    interpret NA: filtered_probability_space M "ito_augment M multi_past"
+    interpret N: relative_multi_brownian M rmb.multi_past W by (rule rmb.relative_multi_brownian_multi_past)
+    interpret NB: relative_brownian_motion "W (undefined::'i)" rmb.multi_past by (rule N.component)
+    interpret NA: filtered_probability_space M "ito_augment M rmb.multi_past"
       by (rule N.ito_augment_filtered_probability_space)
     interpret Aug: filtered_probability_space M "ito_augment M F"
       by (rule ito_augment_filtered_probability_space)
-    have prog_a: "multi_param_progressive ?Q (\<lambda>z. fst K (snd z))"
-      using ca unfolding B0.ito_param_progressive_def source by (blast intro: prog)
-    have prog_n: "relative_brownian_motion.ito_param_progressive (W (undefined::'i)) multi_past ?Q (\<lambda>z. fst K (snd z))"
-      using ker(2) unfolding NB.ito_param_progressive_def source by (blast intro: prog)
+    have prog_a: "rmb.multi_param_progressive ?Q (\<lambda>z. fst K (snd z))"
+      using ca unfolding B0.ito_param_progressive_def rmb.source by (blast intro: prog)
+    have prog_n: "relative_brownian_motion.ito_param_progressive (W (undefined::'i)) rmb.multi_past ?Q (\<lambda>z. fst K (snd z))"
+      using ker(2) unfolding NB.ito_param_progressive_def rmb.source by (blast intro: prog)
     have pp: "put\<^bsub>x\<^esub> ?p v = put\<^bsub>x\<^esub> k v" for v using x by simp
     have total: "(\<forall>t w. fst ?L ?p v t w = v) \<and> (\<forall>w. snd ?L ?p v w = 0)" if "v \<notin> ?G k" for v
     proof -
       have "v \<notin> ?G ?p" using that by (simp add: pp)
-      then show ?thesis using ker(1) unfolding ito_lsde_param_flow_multi_md_def by blast
+      then show ?thesis using ker(1) unfolding rmb.ito_lsde_param_flow_multi_md_def by blast
     qed
-    have sol: "\<exists>Y Z. ito_lsde_props_multi_md (?G ?p) (?b ?p) (?s ?p) (\<lambda>_. v) Y Z \<and>
+    have sol: "\<exists>Y Z. rmb.ito_lsde_props_multi_md (?G ?p) (?b ?p) (?s ?p) (\<lambda>_. v) Y Z \<and>
           (AE w in M. snd ?L ?p v w = Z w \<and> (\<forall>t\<ge>0. fst ?L ?p v t w = Y t w))" if "v \<in> ?G k" for v
     proof -
       have "v \<in> ?G ?p" using that by (simp add: pp)
-      then show ?thesis using ker(1) p unfolding ito_lsde_param_flow_multi_md_def by blast
+      then show ?thesis using ker(1) p unfolding rmb.ito_lsde_param_flow_multi_md_def by blast
     qed
-    have flow: "ito_lsde_param_flow_multi_md ?U (\<lambda>_. ?G k) (\<lambda>_. ?b k) (\<lambda>_. ?s k) (\<lambda>_. fst K) (\<lambda>_. snd K)"
-      unfolding ito_lsde_param_flow_multi_md_def
+    have flow: "rmb.ito_lsde_param_flow_multi_md ?U (\<lambda>_. ?G k) (\<lambda>_. ?b k) (\<lambda>_. ?s k) (\<lambda>_. fst K) (\<lambda>_. snd K)"
+      unfolding rmb.ito_lsde_param_flow_multi_md_def
     proof (intro conjI allI impI ballI)
-      show "multi_param_progressive ?Q (\<lambda>z. fst K (snd z))" by (rule prog_a)
+      show "rmb.multi_param_progressive ?Q (\<lambda>z. fst K (snd z))" by (rule prog_a)
       show "{((u, v), w). u \<in> space ?U \<and> w \<in> space M \<and> snd K v w \<le> ennreal t}
           \<in> sets (?Q \<Otimes>\<^sub>M ito_augment M F t)" if "0 \<le> t" for t
         by (rule stop[OF Aug.space_F sa[OF that]])
       show "fst K v t w = v" "snd K v w = 0" if "v \<notin> ?G k" for v t w
         using total[OF that] by (auto simp: K)
-      show "\<exists>Y Z. ito_lsde_props_multi_md (?G k) (?b k) (?s k) (\<lambda>_. v) Y Z \<and>
+      show "\<exists>Y Z. rmb.ito_lsde_props_multi_md (?G k) (?b k) (?s k) (\<lambda>_. v) Y Z \<and>
           (AE w in M. snd K v w = Z w \<and> (\<forall>t\<ge>0. fst K v t w = Y t w))" if "v \<in> ?G k" for v
         using sol[OF that] by (simp add: K pp)
     qed
@@ -316,15 +316,15 @@ lemma sde_slice_kernel_md_natural:
   fixes k :: "'s"
   assumes x: "vwb_lens x" and co: "sde_coeffs_md x b \<sigma> H" and op: "sde_open x H"
   defines "K \<equiv> sde_slice_kernel_md x b \<sigma> H k"
-  shows "relative_brownian_motion.ito_param_progressive (W (undefined::'i)) multi_past borel (fst K)"
+  shows "relative_brownian_motion.ito_param_progressive (W (undefined::'i)) rmb.multi_past borel (fst K)"
     and "\<And>t. 0 \<le> t \<Longrightarrow> {(v, w). w \<in> space M \<and> snd K v w \<le> ennreal t}
-      \<in> sets (borel \<Otimes>\<^sub>M ito_augment M multi_past t)"
+      \<in> sets (borel \<Otimes>\<^sub>M ito_augment M rmb.multi_past t)"
     and "\<And>v. \<not> H (put\<^bsub>x\<^esub> k v) \<Longrightarrow> (\<forall>t w. fst K v t w = v) \<and> (\<forall>w. snd K v w = 0)"
 proof -
   let ?G = "\<lambda>p. {v. H (put\<^bsub>x\<^esub> p v)}" and ?b = "\<lambda>p v. b (put\<^bsub>x\<^esub> p v)" and ?s = "\<lambda>p i v. \<sigma> (put\<^bsub>x\<^esub> p v) i"
   let ?p = "put\<^bsub>x\<^esub> k 0"
-  have "relative_brownian_motion.ito_param_progressive (W (undefined::'i)) multi_past borel (fst K) \<and>
-    (\<forall>t\<ge>0. {(v, w). w \<in> space M \<and> snd K v w \<le> ennreal t} \<in> sets (borel \<Otimes>\<^sub>M ito_augment M multi_past t)) \<and>
+  have "relative_brownian_motion.ito_param_progressive (W (undefined::'i)) rmb.multi_past borel (fst K) \<and>
+    (\<forall>t\<ge>0. {(v, w). w \<in> space M \<and> snd K v w \<le> ennreal t} \<in> sets (borel \<Otimes>\<^sub>M ito_augment M rmb.multi_past t)) \<and>
     (\<forall>v. v \<notin> ?G k \<longrightarrow> (\<forall>t w. fst K v t w = v) \<and> (\<forall>w. snd K v w = 0))"
   proof (cases "sde_use_param_md x b \<sigma> H k")
     case True
@@ -341,9 +341,9 @@ proof -
     note sec = sde_kernel_md_section[OF pc p]
     show ?thesis using False sec by (auto simp: K_def sde_slice_kernel_md_def Let_def)
   qed
-  then show "relative_brownian_motion.ito_param_progressive (W (undefined::'i)) multi_past borel (fst K)"
+  then show "relative_brownian_motion.ito_param_progressive (W (undefined::'i)) rmb.multi_past borel (fst K)"
     "\<And>t. 0 \<le> t \<Longrightarrow> {(v, w). w \<in> space M \<and> snd K v w \<le> ennreal t}
-      \<in> sets (borel \<Otimes>\<^sub>M ito_augment M multi_past t)"
+      \<in> sets (borel \<Otimes>\<^sub>M ito_augment M rmb.multi_past t)"
     "\<And>v. \<not> H (put\<^bsub>x\<^esub> k v) \<Longrightarrow> (\<forall>t w. fst K v t w = v) \<and> (\<forall>w. snd K v w = 0)" by blast+
 qed
 
@@ -351,7 +351,7 @@ lemma sde_slice_kernel_md_good_AE:
   assumes x: "vwb_lens x" and co: "sde_coeffs_md x b \<sigma> H" and op: "sde_open x H"
     and v: "H (put\<^bsub>x\<^esub> k v)"
   defines "K \<equiv> sde_slice_kernel_md x b \<sigma> H k"
-  shows "\<exists>Y Z. ito_lsde_props_multi_md {u. H (put\<^bsub>x\<^esub> k u)} (\<lambda>u. b (put\<^bsub>x\<^esub> k u))
+  shows "\<exists>Y Z. rmb.ito_lsde_props_multi_md {u. H (put\<^bsub>x\<^esub> k u)} (\<lambda>u. b (put\<^bsub>x\<^esub> k u))
     (\<lambda>i u. \<sigma> (put\<^bsub>x\<^esub> k u) i) (\<lambda>_. v) Y Z \<and>
     (AE w in M. snd K v w = Z w \<and>
       pflow_good (\<lambda>_::unit. {u. H (put\<^bsub>x\<^esub> k u)}) (\<lambda>_. fst K) (\<lambda>_. snd K) () v w \<and>

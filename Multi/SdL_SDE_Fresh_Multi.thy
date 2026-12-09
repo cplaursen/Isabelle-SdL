@@ -22,13 +22,13 @@ text \<open>The reference is chosen for each fixed start. Its lifetime is a stop
 definition sde_reference_md :: "('v::euclidean_space \<Longrightarrow> 's) \<Rightarrow> ('s \<Rightarrow> 'v) \<Rightarrow>
     ('s \<Rightarrow> 'i \<Rightarrow> 'v) \<Rightarrow> ('s \<Rightarrow> bool) \<Rightarrow> 's \<Rightarrow>
     (real \<Rightarrow> 'a \<Rightarrow> 'v) \<times> ('a \<Rightarrow> ennreal)" where
-  "sde_reference_md x b \<sigma> H k = (SOME p. ito_lsde_props_multi_md {v. H (put\<^bsub>x\<^esub> k v)}
+  "sde_reference_md x b \<sigma> H k = (SOME p. rmb.ito_lsde_props_multi_md {v. H (put\<^bsub>x\<^esub> k v)}
     (\<lambda>v. b (put\<^bsub>x\<^esub> k v)) (\<lambda>i v. \<sigma> (put\<^bsub>x\<^esub> k v) i)
     (\<lambda>_. get\<^bsub>x\<^esub> k) (fst p) (snd p))"
 
 lemma sde_reference_md_props:
   assumes ok: "sde_ok_md x b \<sigma> H k"
-  shows "ito_lsde_props_multi_md {v. H (put\<^bsub>x\<^esub> k v)} (\<lambda>v. b (put\<^bsub>x\<^esub> k v))
+  shows "rmb.ito_lsde_props_multi_md {v. H (put\<^bsub>x\<^esub> k v)} (\<lambda>v. b (put\<^bsub>x\<^esub> k v))
     (\<lambda>i v. \<sigma> (put\<^bsub>x\<^esub> k v) i) (\<lambda>_. get\<^bsub>x\<^esub> k)
     (fst (sde_reference_md x b \<sigma> H k)) (snd (sde_reference_md x b \<sigma> H k))"
   unfolding sde_reference_md_def
@@ -65,7 +65,7 @@ lemma SDE_md_end_frontier:
     SHP_process (SDE_time x b \<sigma> H) k (real_of_ereal (SHP_time (SDE_time x b \<sigma> H) k w)) w = Some v \<longrightarrow>
     get\<^bsub>x\<^esub> v \<in> frontier {u. H (put\<^bsub>x\<^esub> k u)}"
 proof -
-  obtain Y \<tau> where ref: "ito_lsde_props_multi_md {v. H (put\<^bsub>x\<^esub> k v)} (\<lambda>v. b (put\<^bsub>x\<^esub> k v))
+  obtain Y \<tau> where ref: "rmb.ito_lsde_props_multi_md {v. H (put\<^bsub>x\<^esub> k v)} (\<lambda>v. b (put\<^bsub>x\<^esub> k v))
     (\<lambda>i v. \<sigma> (put\<^bsub>x\<^esub> k v) i) (\<lambda>_. get\<^bsub>x\<^esub> k) Y \<tau>"
     using sde_reference_md_exists[OF ok] by blast
   have x: "vwb_lens x" using ok by (simp add: sde_ok_md_def)
@@ -84,7 +84,7 @@ proof -
       have lim: "((\<lambda>t. Y t w) \<longlongrightarrow> Y ?t w) (at_left ?t)"
         using r et by (simp add: sde_reach_md_def)
       have "Y ?t w \<in> frontier {u. H (put\<^bsub>x\<^esub> k u)}"
-        using ref ft lim unfolding ito_lsde_props_multi_md_def by blast
+        using ref ft lim unfolding rmb.ito_lsde_props_multi_md_def by blast
       then show "get\<^bsub>x\<^esub> v \<in> frontier {u. H (put\<^bsub>x\<^esub> k u)}" using x by (simp add: veq)
     qed
   qed
@@ -123,7 +123,7 @@ proof -
   note ref = sde_reference_md_props[OF ok]
   have st: "ito_stopping_time M ?F ?\<tau>" and pr: "progressive_process M ?F 0 ?Y"
     and pos: "\<And>w. 0 < ?\<tau> w" and cont: "\<And>w. continuous_on {t. 0 \<le> t \<and> ennreal t < ?\<tau> w} (\<lambda>t. ?Y t w)"
-    using ref unfolding ito_lsde_props_multi_md_def by blast+
+    using ref unfolding rmb.ito_lsde_props_multi_md_def by blast+
   have x: "vwb_lens x" using ok by (simp add: sde_ok_md_def)
   have kS: "k \<in> space S" using measurable_space[OF put, of "get\<^bsub>x\<^esub> k"] x by simp
   have fe: "fresh_end (ito_pre_sigma M ?F ?\<tau>) (clocked \<theta> (SDE_ref_md x b \<sigma> H)) k"

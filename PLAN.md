@@ -431,8 +431,13 @@ Per the user (2026-12-03), every item here is part of the target, not optional.
           chain `SdL_Base` … `SdL_Syntax` at `a3e5f3b`, against `Ito_Integral`
           `58e078b` and `Brownian_Motion` `3986c90` (`-b -j 1 -o threads=2`, 4:48), no
           Error/SORRY/Legacy; Windows minimum 6.98 GiB. Command in AGENTS.md.
-      - [ ] Phase S (optional, design §3): the one-driver program as the `unit`
-        instance of `sdl_multi_brownian`.
+      - [ ] Phase S (user decision 2026-12-09: do it; dedup outweighs effort): the
+        one-driver program as the `unit` instance of `sdl_multi_brownian`, and the
+        `SdL_Multi` session removed. Design and steps S1–S8: `notes/ms5_design.md`,
+        Phase S (E0: mandatory qualifier `rmb:` and unprefixed sublocales).
+        - [x] S1: `sdl_multi_brownian = sdl_filtered M F S + rmb: relative_multi_brownian
+          M F W`; 108 `rmb.` qualifications in `Multi/`, no other change. IC2 `ok`
+          (example and model; planted error confirmed reprocessing).
 - Probabilistic choice `⊕` rules: first fix the known gap (independent
   randomness per choice, not one global `U`), then prove the rules.
 

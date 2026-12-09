@@ -43,16 +43,16 @@ definition sde_hit_md where
 
 lemma sde_hit_md_measurable:
   assumes "continuous_on (closure {u. H (put\<^bsub>x\<^esub> k u)}) (\<lambda>v. \<phi> (put\<^bsub>x\<^esub> k v))"
-  shows "Measurable.pred (borel \<Otimes>\<^sub>M multi_natural_future)
+  shows "Measurable.pred (borel \<Otimes>\<^sub>M rmb.multi_natural_future)
     (\<lambda>(v, w). sde_hit_md x b \<sigma> H \<phi> k c v w)"
 proof -
   note tm = sde_test_md_measurable[OF assms]
-  have c: "\<And>n. Measurable.pred (borel \<Otimes>\<^sub>M multi_natural_future)
+  have c: "\<And>n. Measurable.pred (borel \<Otimes>\<^sub>M rmb.multi_natural_future)
       (\<lambda>(v, w). sde_cross_md x b \<sigma> H k (sde_test_md x H \<phi> k) (c - 1 / real (Suc n)) v w)"
     by (rule sde_cross_md_measurable[OF tm])
-  have t: "Measurable.pred (borel \<Otimes>\<^sub>M multi_natural_future) (\<lambda>z. c \<le> sde_test_md x H \<phi> k (fst z))"
+  have t: "Measurable.pred (borel \<Otimes>\<^sub>M rmb.multi_natural_future) (\<lambda>z. c \<le> sde_test_md x H \<phi> k (fst z))"
     using tm by measurable
-  have "Measurable.pred (borel \<Otimes>\<^sub>M multi_natural_future) (\<lambda>z. c \<le> sde_test_md x H \<phi> k (fst z) \<or>
+  have "Measurable.pred (borel \<Otimes>\<^sub>M rmb.multi_natural_future) (\<lambda>z. c \<le> sde_test_md x H \<phi> k (fst z) \<or>
       (\<forall>n::nat. sde_cross_md x b \<sigma> H k (sde_test_md x H \<phi> k) (c - 1 / real (Suc n)) (fst z) (snd z)))"
     using c by (intro pred_intros_logic t pred_intros_countable(1)) (simp add: case_prod_unfold)
   then show ?thesis unfolding sde_hit_md_def case_prod_unfold .
@@ -214,15 +214,15 @@ lemma sde_kernel_md_natural_slice:
   fixes P :: "'p measure" and G :: "'p \<Rightarrow> 'v::euclidean_space set" and v0 :: 'v
   assumes co: "\<And>i. relative_brownian_motion.ito_lsde_param_coeffs P G b (\<lambda>p. \<sigma> p i)" and p: "p \<in> space P"
   defines "K \<equiv> sde_kernel_md P G b \<sigma>"
-  shows "(\<lambda>w. snd K p v0 w) \<in> borel_measurable multi_natural_future"
-    and "Measurable.pred multi_natural_future (\<lambda>w. pflow_good G (fst K) (snd K) p v0 w)"
-    and "Measurable.pred multi_natural_future
+  shows "(\<lambda>w. snd K p v0 w) \<in> borel_measurable rmb.multi_natural_future"
+    and "Measurable.pred rmb.multi_natural_future (\<lambda>w. pflow_good G (fst K) (snd K) p v0 w)"
+    and "Measurable.pred rmb.multi_natural_future
       (\<lambda>w. pflow_good G (fst K) (snd K) p v0 w \<and> pflow_has_left (fst K) (snd K) p v0 w)"
-    and "(\<lambda>(t, w). pflow_reg (fst K) p v0 (max 0 t) w) \<in> borel_measurable (borel \<Otimes>\<^sub>M multi_natural_future)"
-    and "(\<lambda>w. pflow_left (fst K) (snd K) p v0 w) \<in> borel_measurable multi_natural_future"
+    and "(\<lambda>(t, w). pflow_reg (fst K) p v0 (max 0 t) w) \<in> borel_measurable (borel \<Otimes>\<^sub>M rmb.multi_natural_future)"
+    and "(\<lambda>w. pflow_left (fst K) (snd K) p v0 w) \<in> borel_measurable rmb.multi_natural_future"
 proof -
   note N = sde_kernel_md_natural_data[where P = P and G = G and b = b and \<sigma> = \<sigma>, OF co, folded K_def]
-  let ?A = "multi_natural_future"
+  let ?A = "rmb.multi_natural_future"
   have l1: "(\<lambda>w. ((p, v0), w)) \<in> ?A \<rightarrow>\<^sub>M (P \<Otimes>\<^sub>M borel) \<Otimes>\<^sub>M ?A" using p by measurable
   have l2: "(\<lambda>(t, w). ((p, v0), t, w)) \<in> borel \<Otimes>\<^sub>M ?A \<rightarrow>\<^sub>M (P \<Otimes>\<^sub>M borel) \<Otimes>\<^sub>M borel \<Otimes>\<^sub>M ?A"
     using p by measurable
@@ -279,12 +279,12 @@ proof -
           (\<lambda>_ v. b (put\<^bsub>x\<^esub> k v)) (\<lambda>_ v. \<sigma> (put\<^bsub>x\<^esub> k v) i)"
         by (rule sde_slice_param_coeffs_md[OF co op])
       note N = sde_kernel_md_natural_slice[of _ _ _ _ "()" ?v, OF pc _, simplified]
-      have id: "(\<lambda>w. w) \<in> M \<rightarrow>\<^sub>M multi_natural_future"
-        by (rule measurable_from_subalg[OF subalgebra_multi_natural_future]) simp
-      have sm: "\<And>f. f \<in> borel_measurable multi_natural_future \<Longrightarrow> f \<in> borel_measurable M"
-        by (rule measurable_from_subalg[OF subalgebra_multi_natural_future])
-      have pm: "\<And>P. Measurable.pred multi_natural_future P \<Longrightarrow> Measurable.pred M P"
-        unfolding pred_def using subalgebra_multi_natural_future
+      have id: "(\<lambda>w. w) \<in> M \<rightarrow>\<^sub>M rmb.multi_natural_future"
+        by (rule measurable_from_subalg[OF rmb.subalgebra_multi_natural_future]) simp
+      have sm: "\<And>f. f \<in> borel_measurable rmb.multi_natural_future \<Longrightarrow> f \<in> borel_measurable M"
+        by (rule measurable_from_subalg[OF rmb.subalgebra_multi_natural_future])
+      have pm: "\<And>P. Measurable.pred rmb.multi_natural_future P \<Longrightarrow> Measurable.pred M P"
+        unfolding pred_def using rmb.subalgebra_multi_natural_future
         by (auto simp: subalgebra_def subset_eq)
       let ?rg = "\<lambda>w. pflow_good ?G (fst ?KC) (snd ?KC) () ?v w"
       have gm: "Measurable.pred M ?rg" by (rule pm) (use N(2) in simp)
@@ -310,7 +310,7 @@ proof -
           by (auto simp: fun_eq_iff sde_T_md_def ker)
         ultimately show ?thesis by simp
       qed
-      have idp: "(\<lambda>z. (fst z, snd z)) \<in> borel \<Otimes>\<^sub>M M \<rightarrow>\<^sub>M borel \<Otimes>\<^sub>M multi_natural_future"
+      have idp: "(\<lambda>z. (fst z, snd z)) \<in> borel \<Otimes>\<^sub>M M \<rightarrow>\<^sub>M borel \<Otimes>\<^sub>M rmb.multi_natural_future"
         by (intro measurable_Pair measurable_fst measurable_compose[OF measurable_snd id])
       have rm[measurable]: "(\<lambda>z. pflow_reg (fst ?KC) () ?v (max 0 (fst z)) (snd z)) \<in> borel_measurable (borel \<Otimes>\<^sub>M M)"
         using measurable_compose[OF idp N(4)] by (simp add: case_prod_unfold)
@@ -455,7 +455,7 @@ next
       show ?thesis using gen[OF H, of undefined, unfolded L] by (simp add: zero_ereal_def)
     qed
     have p: "() \<in> space ?P" by simp
-    note V = ville_natural_kernel_multi_md_random[OF sde_slice_kernel_md_unit(1)[OF x co op] sde_slice_kernel_md_unit(2)[OF x co op] p g2 gm gnn gg c R A]
+    note V = rmb.ville_natural_kernel_multi_md_random[OF sde_slice_kernel_md_unit(1)[OF x co op] sde_slice_kernel_md_unit(2)[OF x co op] p g2 gm gnn gg c R A]
     show ?thesis using V unfolding E_def sde_hit_md_def sde_cross_md_pflow[OF x co op] eq by blast
   next
     case False

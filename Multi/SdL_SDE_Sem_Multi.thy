@@ -258,7 +258,7 @@ lemma sde_ok_md_slice:
 
 lemma sde_reference_md_exists:
   assumes "sde_ok_md x b \<sigma> H k"
-  shows "\<exists>Y Z. ito_lsde_props_multi_md {v. H (put\<^bsub>x\<^esub> k v)} (\<lambda>v. b (put\<^bsub>x\<^esub> k v))
+  shows "\<exists>Y Z. rmb.ito_lsde_props_multi_md {v. H (put\<^bsub>x\<^esub> k v)} (\<lambda>v. b (put\<^bsub>x\<^esub> k v))
     (\<lambda>i v. \<sigma> (put\<^bsub>x\<^esub> k v) i) (\<lambda>_. get\<^bsub>x\<^esub> k) Y Z"
 proof -
   have sl: "open {v. H (put\<^bsub>x\<^esub> k v)}" "\<And>i. ito_lsde_coeffs {v. H (put\<^bsub>x\<^esub> k v)} (\<lambda>v. b (put\<^bsub>x\<^esub> k v))
@@ -267,13 +267,13 @@ proof -
   interpret Aug: filtered_probability_space M "ito_augment M F"
     by (rule ito_augment_filtered_probability_space)
   show ?thesis
-    by (rule ito_lsde_props_multi_md_exist[OF sl(1,2) _ compact_sing[of "get\<^bsub>x\<^esub> k"]])
+    by (rule rmb.ito_lsde_props_multi_md_exist[OF sl(1,2) _ compact_sing[of "get\<^bsub>x\<^esub> k"]])
       (use sl(3) in \<open>auto simp: measurable_const\<close>)
 qed
 
 lemma sde_run_md_good_AE:
   assumes ok: "sde_ok_md x b \<sigma> H k"
-  obtains Y Z where "ito_lsde_props_multi_md {v. H (put\<^bsub>x\<^esub> k v)} (\<lambda>v. b (put\<^bsub>x\<^esub> k v))
+  obtains Y Z where "rmb.ito_lsde_props_multi_md {v. H (put\<^bsub>x\<^esub> k v)} (\<lambda>v. b (put\<^bsub>x\<^esub> k v))
       (\<lambda>i v. \<sigma> (put\<^bsub>x\<^esub> k v) i) (\<lambda>_. get\<^bsub>x\<^esub> k) Y Z"
     and "AE w in M. sde_good_md x b \<sigma> H k w \<and> sde_T_md x b \<sigma> H k w = Z w \<and>
       (\<forall>t\<ge>0. ennreal t < Z w \<longrightarrow> sde_Y_md x b \<sigma> H k t w = Y t w)"
@@ -281,7 +281,7 @@ proof -
   let ?G = "{v. H (put\<^bsub>x\<^esub> k v)}" and ?K = "sde_slice_kernel_md x b \<sigma> H k"
   have x: "vwb_lens x" and co: "sde_coeffs_md x b \<sigma> H" and op: "sde_open x H" and v: "H (put\<^bsub>x\<^esub> k (get\<^bsub>x\<^esub> k))"
     using ok by (simp_all add: sde_ok_md_def)
-  obtain Y Z where props: "ito_lsde_props_multi_md ?G (\<lambda>v. b (put\<^bsub>x\<^esub> k v))
+  obtain Y Z where props: "rmb.ito_lsde_props_multi_md ?G (\<lambda>v. b (put\<^bsub>x\<^esub> k v))
       (\<lambda>i v. \<sigma> (put\<^bsub>x\<^esub> k v) i) (\<lambda>_. get\<^bsub>x\<^esub> k) Y Z"
     and ae: "AE w in M. snd ?K (get\<^bsub>x\<^esub> k) w = Z w \<and>
       pflow_good (\<lambda>_::unit. ?G) (\<lambda>_. fst ?K) (\<lambda>_. snd ?K) () (get\<^bsub>x\<^esub> k) w \<and>
@@ -297,12 +297,12 @@ qed
 
 lemma sde_run_md_ae_ref:
   assumes ok: "sde_ok_md x b \<sigma> H k"
-    and ref: "ito_lsde_props_multi_md {v. H (put\<^bsub>x\<^esub> k v)} (\<lambda>v. b (put\<^bsub>x\<^esub> k v))
+    and ref: "rmb.ito_lsde_props_multi_md {v. H (put\<^bsub>x\<^esub> k v)} (\<lambda>v. b (put\<^bsub>x\<^esub> k v))
       (\<lambda>i v. \<sigma> (put\<^bsub>x\<^esub> k v) i) (\<lambda>_. get\<^bsub>x\<^esub> k) Y Z"
   shows "AE w in M. sde_good_md x b \<sigma> H k w \<and> sde_T_md x b \<sigma> H k w = Z w \<and>
     (\<forall>t\<ge>0. ennreal t < Z w \<longrightarrow> sde_Y_md x b \<sigma> H k t w = Y t w)"
 proof -
-  obtain Y' Z' where props: "ito_lsde_props_multi_md {v. H (put\<^bsub>x\<^esub> k v)} (\<lambda>v. b (put\<^bsub>x\<^esub> k v))
+  obtain Y' Z' where props: "rmb.ito_lsde_props_multi_md {v. H (put\<^bsub>x\<^esub> k v)} (\<lambda>v. b (put\<^bsub>x\<^esub> k v))
       (\<lambda>i v. \<sigma> (put\<^bsub>x\<^esub> k v) i) (\<lambda>_. get\<^bsub>x\<^esub> k) Y' Z'"
     and ae: "AE w in M. sde_good_md x b \<sigma> H k w \<and> sde_T_md x b \<sigma> H k w = Z' w \<and>
       (\<forall>t\<ge>0. ennreal t < Z' w \<longrightarrow> sde_Y_md x b \<sigma> H k t w = Y' t w)"
@@ -312,7 +312,7 @@ proof -
   have L2: "integrable M (\<lambda>_. (norm (get\<^bsub>x\<^esub> k))^2)"
     using prob_space.finite_measure[OF sdl_prob_space] by (simp add: finite_measure.integrable_const)
   have "AE w in M. Z' w = Z w \<and> (\<forall>t\<ge>0. ennreal t < Z' w \<longrightarrow> Y' t w = Y t w)"
-    by (rule ito_lsde_props_multi_md_unique[OF sde_ok_md_slice(1)[OF ok] sl2 L2 props ref])
+    by (rule rmb.ito_lsde_props_multi_md_unique[OF sde_ok_md_slice(1)[OF ok] sl2 L2 props ref])
   with ae show ?thesis by eventually_elim auto
 qed
 
@@ -343,7 +343,7 @@ text \<open>The reference in this theorem is any genuine fixed-start solution. T
 
 lemma SDE_md_ae_ref:
   assumes ok: "sde_ok_md x b \<sigma> H k"
-    and ref: "ito_lsde_props_multi_md {v. H (put\<^bsub>x\<^esub> k v)} (\<lambda>v. b (put\<^bsub>x\<^esub> k v))
+    and ref: "rmb.ito_lsde_props_multi_md {v. H (put\<^bsub>x\<^esub> k v)} (\<lambda>v. b (put\<^bsub>x\<^esub> k v))
       (\<lambda>i v. \<sigma> (put\<^bsub>x\<^esub> k v) i) (\<lambda>_. get\<^bsub>x\<^esub> k) Y Z"
   shows "AE w in M. SHP_time (SDE_time x b \<sigma> H) k w = enn2ereal (Z w) \<and>
     (\<forall>t. SHP_process (SDE_time x b \<sigma> H) k t w =
@@ -355,7 +355,7 @@ proof eventually_elim
   have good: "sde_good_md x b \<sigma> H k w" and T: "?T w = Z w"
     and eq: "\<And>s. 0 \<le> s \<Longrightarrow> ennreal s < Z w \<Longrightarrow> ?Y s w = Y s w"
     using elim by blast+
-  have pos: "0 < Z w" using ref unfolding ito_lsde_props_multi_md_def by blast
+  have pos: "0 < Z w" using ref unfolding rmb.ito_lsde_props_multi_md_def by blast
   have run: "SHP_process (SDE_time x b \<sigma> H) k t w =
       (if sde_reach_md Y Z t w then Some (put\<^bsub>x\<^esub> k (Y t w)) else None)" for t
   proof (cases "0 \<le> t \<and> ennreal t = Z w")
@@ -375,7 +375,7 @@ proof eventually_elim
     have Yl: "?Y t w = l" if "((\<lambda>s. ?Y s w) \<longlongrightarrow> l) (at_left t)" for l
       by (rule sde_Y_md_left[OF good t0 et[folded T] that])
     have ref_l: "Y t w = l" if "((\<lambda>s. Y s w) \<longlongrightarrow> l) (at_left t)" for l
-      using ref fin that tz unfolding ito_lsde_props_multi_md_def by metis
+      using ref fin that tz unfolding rmb.ito_lsde_props_multi_md_def by metis
     show ?thesis
     proof (cases "((\<lambda>s. Y s w) \<longlongrightarrow> Y t w) (at_left t)")
       case True
