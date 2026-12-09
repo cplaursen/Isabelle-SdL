@@ -67,6 +67,11 @@ axiomatic development (commit `d38c2e7`) and in later designs.
       -d $D/Brownian_Motion -d $D/Ito_Integral -d $D/Isabelle-SdL -o threads=2
     # Server for work on one SdL session: use its parent session (e.g. SdL_Fresh
     # when editing Multi/) as -l, after building that heap with `build -b`.
+    # SdL Isabelle2026 release build (all sessions). The wrapper does not find the
+    # UTP sessions; Optics, Shallow_Expressions and Z_Toolkit come from afp-2026:
+    A=~/fv/toolchains/afp-2026/thys
+    EXTRA_SESSION_DIRS=$A/Optics:$A/Shallow_Expressions:$A/Z_Toolkit:$UTP \
+      ../scripts/build.sh -b -j 1 -o threads=2
     # SdL full build (all sessions; see README for the session chain):
     (cd $D/Isabelle-SdL && $ISA build -j 1 -o threads=2 -d $UTP \
       -d ../Brownian_Motion -d ../Ito_Integral -d . SdL)

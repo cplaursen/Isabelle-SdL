@@ -427,6 +427,12 @@ Per the user (2026-12-03), every item here is part of the target, not optional.
         - [x] M8–M9: `SHP_Fresh_Multi_Model` (polymorphic interpretation of
           `sdl_multi_fresh`) and `SdL_example_2noise` (two noises; `dexample_2noise`,
           `dfexample_2noise`). Full 2025-2 `SdL` build passed (2026-12-09).
+        - [x] Release pass 2026-12-09: Isabelle2026 / `afp-2026` build of the whole
+          chain `SdL_Base` … `SdL_Syntax` at `a3e5f3b`, against `Ito_Integral`
+          `58e078b` and `Brownian_Motion` `3986c90` (`-b -j 1 -o threads=2`, 4:48), no
+          Error/SORRY/Legacy; Windows minimum 6.98 GiB. Command in AGENTS.md.
+      - [ ] Phase S (optional, design §3): the one-driver program as the `unit`
+        instance of `sdl_multi_brownian`.
 - Probabilistic choice `⊕` rules: first fix the known gap (independent
   randomness per choice, not one global `U`), then prove the rules.
 
@@ -1575,7 +1581,7 @@ Total: about 15–22k lines; the scalar library is 43k.
     the coordinate trick instead. Remember to check which SdL proofs (if any) use
     flow continuity in `x` before designing MS.2.
   Then SdL Phase 6 MD-SdL (below) for Milestone A.
-- [ ] MD.7 (B) Distinct-driver cross bracket (`Ito_Multi_Covariation`): elementary
+- [x] MD.7 (B) Distinct-driver cross bracket (`Ito_Multi_Covariation`): elementary
   integrands (`cross_martingale` + conditioning as in `Ito_Isometry`), L² extension,
   localisation; cross qvar → 0. Remove the `card UNIV = 1` premises from MD.3–MD.6.
   See [MD.7a design and checkpoints](../Ito_Integral/notes/md7a_design.md) and the
@@ -1747,7 +1753,7 @@ Total: about 15–22k lines; the scalar library is 43k.
     a pointwise initial condition. Both replayed in the scratch theory; the
     actual Isabelle2026 `Ito_Integral` build then passed (4:18, no Error,
     SORRY or Legacy diagnostics). Logs: `/tmp/sdl-md7-limit-release.bGr0Iq/`.
-  - [ ] Construct the locally Lipschitz kernels, their stopping lifetimes and
+  - [x] Construct the locally Lipschitz kernels, their stopping lifetimes and
     regularisation, then use natural-to-ambient transfer.
     - [x] Measurable cut-offs and global exhaustion-stage witnesses
       (`Ito_Integral` `bb45a6f`). `ito_lsde_param_multi_cutoffs_md` builds one
@@ -1785,8 +1791,8 @@ Total: about 15–22k lines; the scalar library is 43k.
   - **Release pass 2026-12-09:** Isabelle2026 / `afp-2026` build of `Brownian_Motion`
     `3986c90` and `Ito_Integral` `58e078b` passed (`-b -j 1 -o threads=2`, Java and
     Poly/ML caps, 0:18 and 5:18), no Error/SORRY/Legacy; Windows minimum 5.17 GiB.
-    This covers MD.7 (all of `cc20dbb`, `fa66eb7`) and MD.8 A/B. Downstream SdL
-    release rebuild still pending.
+    This covers MD.7 (all of `cc20dbb`, `fa66eb7`) and MD.8 A/B. The downstream SdL
+    release rebuild passed the same day (MS.5, release pass).
 - [ ] MD.8 (B) d-dim strong Markov; d-dim Wiener space and shift (Brownian_Motion);
   d-dim fresh model (`Wiener_Shift_Markov`). Design and unit list (A1–A8, B1–B14,
   stretch C): `Ito_Integral/notes/md8_design.md`. The joint future algebra it needs
@@ -1809,7 +1815,7 @@ Total: about 15–22k lines; the scalar library is 43k.
     (needs `fin` of positive measure, as the scalar `fin_pos`). Sonnet filled
     B5–B14. Integrated 2025-2 `Ito_Integral` build passed (5:36). Phase C
     (restart for arbitrary `relative_multi_brownian`) not done; MS.5 does not
-    need it. Isabelle2026 release build pending.
+    need it. Covered by the 2026-12-09 Isabelle2026 release pass (MD.7).
 - [ ] MD.9 (later) Continuous flow in the initial value for d ≥ 2 (L^p estimates,
   Kolmogorov on cubes).
 
