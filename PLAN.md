@@ -404,7 +404,7 @@ Per the user (2026-12-03), every item here is part of the target, not optional.
         parameters and assumptions (predicate unchanged, so no SOUNDNESS entry);
         `fresh_end_clocked_run_drv` takes any relative Brownian driver. No statement
         text changed. Sonnet; full 2025-2 `SdL` build passed (2:13).
-      - [ ] Phase M: M1–M9 several-driver theories, model interpretation and a
+      - [x] Phase M: M1–M9 several-driver theories, model interpretation and a
         two-noise example.
         - [x] M1–M4: `SdL_SDE_Kernel_Multi` (locale `sdl_multi_brownian`, kernel
           selected via `natural_kernel_multi_md` in `multi_past`), `SdL_SDE_Sem_Multi`
@@ -424,6 +424,9 @@ Per the user (2026-12-03), every item here is part of the target, not optional.
           rules), `SdL_SDE_Fresh_Multi` (locale `sdl_multi_fresh`, fresh SDE and
           `dfresh_*_md` rules; run is a fresh end by `fresh_end_clocked_run_drv` at
           `W undefined`). Sonnet; IC2 2025-2 `ok`, 0 sorry.
+        - [x] M8–M9: `SHP_Fresh_Multi_Model` (polymorphic interpretation of
+          `sdl_multi_fresh`) and `SdL_example_2noise` (two noises; `dexample_2noise`,
+          `dfexample_2noise`). Full 2025-2 `SdL` build passed (2026-12-09).
 - Probabilistic choice `⊕` rules: first fix the known gap (independent
   randomness per choice, not one global `U`), then prove the rules.
 

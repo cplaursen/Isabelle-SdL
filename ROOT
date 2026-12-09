@@ -62,6 +62,7 @@ session SdL_Multi in "Multi" = SdL_Fresh +
     SdL_SDE_Ville_Multi
     SdL_SDE_Rules_Multi
     SdL_SDE_Fresh_Multi
+    SHP_Fresh_Multi_Model
 
 session SdL = SdL_Multi +
   description "Examples, thermostats and the relation to Platzer's formulation."
@@ -80,6 +81,7 @@ session SdL = SdL_Multi +
     SdL_Platzer
     SdL_Fresh_example
     SdL_Fresh_example_2D
+    SdL_example_2noise
     SdL_Fresh_thermostat
     SdL_Fresh_loop
     SdL_Fresh_horizon
