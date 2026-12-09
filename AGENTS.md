@@ -65,9 +65,16 @@ axiomatic development (commit `d38c2e7`) and in later designs.
       -d ../Brownian_Motion -d ../Ito_Integral -d . SdL_Base)
     $ISA ic2 server start --daemon -N -n sdl_check -l SdL_Base -d $UTP \
       -d $D/Brownian_Motion -d $D/Ito_Integral -d $D/Isabelle-SdL -o threads=2
-    # SdL full build:
+    # Server for work on one SdL session: use its parent session (e.g. SdL_Fresh
+    # when editing Multi/) as -l, after building that heap with `build -b`.
+    # SdL full build (all sessions; see README for the session chain):
     (cd $D/Isabelle-SdL && $ISA build -j 1 -o threads=2 -d $UTP \
       -d ../Brownian_Motion -d ../Ito_Integral -d . SdL)
+
+`ROOT` is a chain `SdL_Base < SdL_Time < SdL_Superdense < SdL_SDE < SdL_Fresh <
+SdL_Multi < SdL`, one directory per session (README, Layout). Isabelle forbids
+sharing a directory between sessions, so place a new theory in the directory of
+its session and qualify imports from earlier sessions.
 
 Pitfall: IC2 treats a theory listed in the parent session's ROOT as already
 loaded, so a check can report `ok` without processing it. Keep a library

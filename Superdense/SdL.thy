@@ -1,5 +1,5 @@
 theory SdL
-  imports SHP SdL_Time
+  imports SHP "SdL_Time.SdL_Time"
 begin
 
 section \<open> The superdense diamond \<close>

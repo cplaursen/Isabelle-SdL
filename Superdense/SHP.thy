@@ -1,5 +1,5 @@
 theory SHP
-  imports SHP_Time "HOL-Library.Extended_Nat"
+  imports "SdL_Time.SHP_Time" "HOL-Library.Extended_Nat"
 begin
 
 section \<open> Superdense time: programs as traces of segments \<close>

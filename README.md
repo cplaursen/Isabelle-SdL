@@ -15,23 +15,26 @@ isabelle build -d /path/to/AFP/thys -d /path/to/Shallow-Expressions/Z \
   -d /path/to/Brownian_Motion -d /path/to/Ito_Integral -d . SdL
 ```
 
-The session contains no `sorry` and builds without `quick_and_dirty`.
+The sessions contain no `sorry` and build without `quick_and_dirty`.
 
 ## Layout
 
-The theories are grouped into directories, declared under `directories` in
-`ROOT`, so imports use bare theory names:
+`ROOT` splits the development into a chain of sessions, one directory each:
 
-- `Time/`: the time-only core (`SHP_Time`, `SdL_Formula`, `SdL_Time`) and its
-  probability and measurability (`SdL_prob`, `SdL_Time_measurable`).
-- `Superdense/`: the superdense core (`SHP`, `SdL`, `SdL_measurable`,
-  `SdL_box`) and the projection to real time (`SdL_Projection`).
-- `SDE/`: SDE programs and their rules, scalar and Euclidean (`SdL_SDE*`).
-- `Fresh/`: fresh randomness, time-only and superdense (`SHP_Fresh*`,
-  `SHP_Time_Iteration`, `SdL_SDE_Fresh_MD`, `SdL_Fresh_SDE`).
-- `Platzer/`: the relation to Platzer's formulation.
-- `Examples/`: the examples and thermostats (`*_example*`, `*_thermostat*`),
-  including the fresh loop and horizon theories built on them.
+| Session | Directory | Contents |
+|---|---|---|
+| `SdL_Base` | `base/` | upstream dependencies only (parent heap) |
+| `SdL_Time` | `Time/` | the time-only core (`SHP_Time`, `SdL_Formula`, `SdL_Time`) and its probability and measurability (`SdL_prob`, `SdL_Time_measurable`) |
+| `SdL_Superdense` | `Superdense/` | the superdense core (`SHP`, `SdL`, `SdL_measurable`) |
+| `SdL_SDE` | `SDE/` | SDE programs with one Brownian driver, scalar and Euclidean (`SdL_SDE*`), traces and boxes (`SdL_box`) |
+| `SdL_Fresh` | `Fresh/` | fresh randomness, time-only and superdense (`SHP_Fresh*`, `SHP_Time_Iteration`, `SdL_SDE_Fresh_MD`, `SdL_Fresh_SDE`), the SDE rules (`SdL_SDE_Rules_MD`) and the projection to real time (`SdL_Projection`) |
+| `SdL_Multi` | `Multi/` | SDE programs with several drivers (`*_Multi`, `SHP_Fresh_Multi_Model`) |
+| `SdL` | `Examples/`, `Platzer/` | the examples and thermostats (`*_example*`, `*_thermostat*`, the fresh loop and horizon) and the relation to Platzer's formulation |
+
+Each session's parent is the one above it, so building `SdL` builds everything.
+Imports within a session use bare theory names; imports from an earlier session
+are qualified, e.g. `"SdL_SDE.SdL_SDE_Trace"`. A new theory goes in the
+directory of the lowest session that contains all its imports.
 
 ## Design note: superdense time
 

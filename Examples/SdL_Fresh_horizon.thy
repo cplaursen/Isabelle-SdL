@@ -1,5 +1,5 @@
 theory SdL_Fresh_horizon
-  imports SdL_Fresh_loop SdL_SDE_Rules_MD
+  imports SdL_Fresh_loop "SdL_Fresh.SdL_SDE_Rules_MD"
 begin
 
 section \<open> Time horizons for loops of fresh programs \<close>

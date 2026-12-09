@@ -1,5 +1,5 @@
 theory SdL_Projection
-  imports SdL SHP_Time_Iteration
+  imports "SdL_Superdense.SdL" SHP_Time_Iteration
 begin
 
 section \<open> Projection to the time-only semantics \<close>

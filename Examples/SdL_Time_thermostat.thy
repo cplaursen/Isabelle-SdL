@@ -1,5 +1,5 @@
 theory SdL_Time_thermostat
-  imports SdL_SDE_Scalar
+  imports "SdL_SDE.SdL_SDE_Scalar"
 begin
 
 declare [[literal_variables]]

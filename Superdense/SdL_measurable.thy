@@ -1,5 +1,5 @@
 theory SdL_measurable
-  imports SdL SdL_Time_measurable
+  imports SdL "SdL_Time.SdL_Time_measurable"
 begin
 
 section \<open> Measurability for superdense programs \<close>

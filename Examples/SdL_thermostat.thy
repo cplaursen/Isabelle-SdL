@@ -1,5 +1,5 @@
 theory SdL_thermostat
-  imports SdL_Time_thermostat SdL_SDE_Trace
+  imports SdL_Time_thermostat "SdL_SDE.SdL_SDE_Trace"
 begin
 
 section \<open> The thermostat in superdense time \<close>

@@ -1,5 +1,5 @@
 theory SdL_SDE_Fresh_MD
-  imports SHP_Fresh_Time SdL_SDE_Ville_MD
+  imports SHP_Fresh_Time "SdL_SDE.SdL_SDE_Ville_MD"
 begin
 
 section \<open>Fresh ends of Euclidean SDE runs\<close>

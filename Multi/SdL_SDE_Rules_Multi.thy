@@ -1,5 +1,5 @@
 theory SdL_SDE_Rules_Multi
-  imports SdL_SDE_Ville_Multi SdL_SDE_Trace SdL_box
+  imports SdL_SDE_Ville_Multi "SdL_SDE.SdL_SDE_Trace" "SdL_SDE.SdL_box"
 begin
 
 section \<open>Several-driver Euclidean SDE wrappers and rules\<close>

@@ -1,5 +1,5 @@
 theory SdL_Fresh_SDE
-  imports SHP_Fresh SdL_box
+  imports SHP_Fresh "SdL_SDE.SdL_box"
 begin
 
 section \<open> The differential rule after a fresh prefix \<close>

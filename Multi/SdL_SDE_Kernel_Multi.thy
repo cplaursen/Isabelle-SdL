@@ -1,5 +1,5 @@
 theory SdL_SDE_Kernel_Multi
-  imports SdL_SDE_Kernel_MD "Ito_Integral.Ito_Param_Ville_Random"
+  imports "SdL_SDE.SdL_SDE_Kernel_MD" "Ito_Integral.Ito_Param_Ville_Random"
 begin
 
 section \<open>The several-driver Euclidean SDE program\<close>

@@ -1,5 +1,5 @@
 theory SdL_Time_example
-  imports SdL_SDE_Scalar
+  imports "SdL_SDE.SdL_SDE_Scalar"
 begin
 
 dataspace SdL_Time_example =

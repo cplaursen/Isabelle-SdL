@@ -1,5 +1,5 @@
 theory SHP_Fresh_Time
-  imports SdL_SDE_Scalar "Ito_Integral.Shift_Strong_Markov"
+  imports "SdL_SDE.SdL_SDE_Scalar" "Ito_Integral.Shift_Strong_Markov"
 begin
 
 section \<open> Fresh randomness in the time-only semantics \<close>

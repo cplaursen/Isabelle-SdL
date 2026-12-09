@@ -1,5 +1,5 @@
 theory SdL_Time_example_2D
-  imports SdL_Time_example SdL_SDE_Rules_MD
+  imports SdL_Time_example "SdL_Fresh.SdL_SDE_Rules_MD"
 begin
 
 text \<open> The original two-dimensional example (MS.3): the program of the original development,

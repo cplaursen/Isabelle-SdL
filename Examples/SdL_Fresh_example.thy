@@ -1,5 +1,5 @@
 theory SdL_Fresh_example
-  imports SdL_example SdL_Fresh_SDE SdL_prob
+  imports SdL_example "SdL_Fresh.SdL_Fresh_SDE" "SdL_Time.SdL_prob"
 begin
 
 section \<open> The example on fresh programs \<close>

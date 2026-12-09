@@ -1,5 +1,5 @@
 theory SHP_Fresh
-  imports SdL_SDE_Trace SdL_SDE_Fresh_MD
+  imports "SdL_SDE.SdL_SDE_Trace" SdL_SDE_Fresh_MD
 begin
 
 section \<open> Fresh randomness for superdense programs \<close>

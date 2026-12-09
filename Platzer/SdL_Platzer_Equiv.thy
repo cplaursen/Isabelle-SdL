@@ -1,5 +1,5 @@
 theory SdL_Platzer_Equiv
-  imports SdL_Time
+  imports "SdL_Time.SdL_Time"
 begin
 
 section \<open> Equivalence with Platzer's formulation \<close>

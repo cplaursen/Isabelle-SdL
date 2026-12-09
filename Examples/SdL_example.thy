@@ -1,5 +1,5 @@
 theory SdL_example
-  imports SdL_Time_example SdL_SDE_Trace
+  imports SdL_Time_example "SdL_SDE.SdL_SDE_Trace"
 begin
 
 section \<open> The example in superdense time \<close>

@@ -1,5 +1,5 @@
 theory SdL_Platzer
-  imports SdL_Platzer_Equiv SdL_Projection SdL_Time_example SHP_Fresh
+  imports SdL_Platzer_Equiv "SdL_Fresh.SdL_Projection" SdL_Time_example "SdL_Fresh.SHP_Fresh"
 begin
 
 section \<open> Platzer's formulation and the superdense core: a projection \<close>

@@ -1,5 +1,5 @@
 theory SdL_SDE_Trace
-  imports SdL_measurable SdL_SDE_Scalar
+  imports "SdL_Superdense.SdL_measurable" SdL_SDE_Scalar
 begin
 
 section \<open> SDEs for superdense programs \<close>

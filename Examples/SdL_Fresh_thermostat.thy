@@ -1,5 +1,5 @@
 theory SdL_Fresh_thermostat
-  imports SdL_thermostat SdL_Fresh_SDE
+  imports SdL_thermostat "SdL_Fresh.SdL_Fresh_SDE"
 begin
 
 section \<open> The thermostat on fresh programs \<close>
