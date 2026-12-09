@@ -1742,7 +1742,19 @@ Total: about 15–22k lines; the scalar library is 43k.
       yet in an Isabelle2026 build. MD.7 is now complete except the release
       build. Next: MD.8 per `Ito_Integral/notes/md8_design.md` (units A1–B14).
 - [ ] MD.8 (B) d-dim strong Markov; d-dim Wiener space and shift (Brownian_Motion);
-  d-dim fresh model (`Wiener_Shift_Markov`).
+  d-dim fresh model (`Wiener_Shift_Markov`). Design and unit list (A1–A8, B1–B14,
+  stretch C): `Ito_Integral/notes/md8_design.md`. The joint future algebra it needs
+  landed in `Ito_Param_Ville_Random` (not a separate light theory).
+  - [x] Phase A, A1–A7 (`Brownian_Motion` `3986c90`, `Multi_Wiener_Shift`):
+    `multi_wiener` = finite product of `wiener`, `multi_wiener_process`,
+    `multi_wiener_brownian_motion`, `multi_wiener_indep_increments` (joint, via
+    `indep_vars_PiM_finite_family`), `multi_wiener_shift` with joint measurability
+    and `multi_wiener_shift_preserving` (via `distr_PiM_finite_prob_space'`).
+    Statements as designed; Sonnet-filled in scratch; 2025-2 builds of
+    `Brownian_Motion` and `Ito_Integral` passed. A8 skipped (not needed).
+  - [ ] Phase B: B1–B3 constructor locale `multi_borel_brownian_motion` (B2 new
+    argument), B4–B11 canonical simple Markov and multi fresh model, B12–B14
+    strong Markov wrapper and canonical restart law.
 - [ ] MD.9 (later) Continuous flow in the initial value for d ≥ 2 (L^p estimates,
   Kolmogorov on cubes).
 
