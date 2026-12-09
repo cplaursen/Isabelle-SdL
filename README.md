@@ -26,9 +26,8 @@ The sessions contain no `sorry` and build without `quick_and_dirty`.
 | `SdL_Base` | `base/` | upstream dependencies only (parent heap) |
 | `SdL_Time` | `Time/` | the time-only core (`SHP_Time`, `SdL_Formula`, `SdL_Time`) and its probability and measurability (`SdL_prob`, `SdL_Time_measurable`) |
 | `SdL_Superdense` | `Superdense/` | the superdense core (`SHP`, `SdL`, `SdL_measurable`) |
-| `SdL_SDE` | `SDE/` | SDE programs with one Brownian driver, scalar and Euclidean (`SdL_SDE*`), traces and boxes (`SdL_box`) |
-| `SdL_Fresh` | `Fresh/` | fresh randomness, time-only and superdense (`SHP_Fresh*`, `SHP_Time_Iteration`, `SdL_SDE_Fresh_MD`, `SdL_Fresh_SDE`), the SDE rules (`SdL_SDE_Rules_MD`) and the projection to real time (`SdL_Projection`) |
-| `SdL_Multi` | `Multi/` | SDE programs with several drivers (`*_Multi`, `SHP_Fresh_Multi_Model`) |
+| `SdL_SDE` | `SDE/` | SDE programs with one or several Brownian drivers, scalar and Euclidean (`SdL_SDE*`), traces and boxes (`SdL_box`) |
+| `SdL_Fresh` | `Fresh/` | fresh randomness, time-only and superdense (`SHP_Fresh*`, `SHP_Time_Iteration`, `SdL_SDE_Fresh_MD`, `SdL_Fresh_SDE`), the SDE rules (`SdL_SDE_Rules_MD`), the canonical models for one and several drivers (`SHP_Fresh_Model`, `SHP_Fresh_Multi_Model`) and the projection to real time (`SdL_Projection`) |
 | `SdL` | `Examples/`, `Platzer/` | the examples and thermostats (`*_example*`, `*_thermostat*`, the fresh loop and horizon) and the relation to Platzer's formulation |
 | `SdL_Syntax` | `Syntax/` | IsaVODEs-style syntax for programs and formulas (`SdL_Syntax`), and the examples restated in it (`SdL_Syntax_Examples`) |
 

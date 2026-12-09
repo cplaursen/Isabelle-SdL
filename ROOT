@@ -40,7 +40,7 @@ session SdL_SDE in "SDE" = SdL_Superdense +
     SdL_box
 
 session SdL_Fresh in "Fresh" = SdL_SDE +
-  description "Fresh randomness (time-only and superdense), the SDE rules and the projection to real time."
+  description "Fresh randomness (time-only and superdense), the SDE rules, the canonical models for one and several drivers and the projection to real time."
   options [document = false]
   theories
     SHP_Fresh_Time
@@ -50,15 +50,10 @@ session SdL_Fresh in "Fresh" = SdL_SDE +
     SdL_Fresh_SDE
     SdL_SDE_Rules_MD
     SHP_Fresh_Model
+    SHP_Fresh_Multi_Model
     SdL_Projection
 
-session SdL_Multi in "Multi" = SdL_Fresh +
-  description "SDE programs with several Brownian drivers, their rules and fresh-randomness model."
-  options [document = false]
-  theories
-    SHP_Fresh_Multi_Model
-
-session SdL = SdL_Multi +
+session SdL = SdL_Fresh +
   description "Examples, thermostats and the relation to Platzer's formulation."
   options [document = false]
   directories

@@ -1,5 +1,5 @@
 theory SdL_example_2noise
-  imports SdL_Fresh_example_2D "SdL_Multi.SHP_Fresh_Multi_Model"
+  imports SdL_Fresh_example_2D "SdL_Fresh.SHP_Fresh_Multi_Model"
 begin
 
 section \<open>The example with two independent noises\<close>

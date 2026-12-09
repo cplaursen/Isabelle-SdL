@@ -448,6 +448,10 @@ Per the user (2026-12-03), every item here is part of the target, not optional.
           `SDE_fresh_time` into `SHP_Fresh_Time`, `SDE_fresh` into `SHP_Fresh`, the reference
           block and `fresh_end_SDE_md` into `SdL_SDE_Fresh_MD`, the fresh rules into
           `SdL_SDE_Rules_MD`. IC2 `ok` incl. `SHP_Time_Iteration`, `SdL_Fresh_horizon`.
+        - [x] S5: session `SdL_Multi` and `Multi/` removed; `SHP_Fresh_Multi_Model` moved
+          to `Fresh/` (session `SdL_Fresh`); `SdL = SdL_Fresh +`. README/AGENTS updated.
+          Checkpoint (fallback for S6): full 2025-2 build to `SdL_Syntax` passed (3:17,
+          no Error/SORRY). The one-driver twins are still present.
 - Probabilistic choice `⊕` rules: first fix the known gap (independent
   randomness per choice, not one global `U`), then prove the rules.
 
