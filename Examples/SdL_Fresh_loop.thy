@@ -792,8 +792,8 @@ lemma dSDE_fresh_not_ok:
   shows "SHP_trace (SDE_fresh1 x b \<sigma> H) (k, \<omega>) () =
     Trace (\<lambda>j s. if j = 0 then (if s = 0 then Some (k, \<omega>) else None) else None) (\<lambda>_. 0) 0 (Some (k, \<omega>))"
 proof -
-  have "\<not> sde_ok_md x b (\<lambda>k _. \<sigma> k) H k" using n sde_ok_md_real by metis
-  then have ng: "\<not> sde_good_md x b (\<lambda>k _. \<sigma> k) H k \<omega>'" for \<omega>' by (simp add: sde_good_md_def)
+  have ng: "\<not> sde_good_md x b (\<lambda>k _. \<sigma> k) H k \<omega>'" for \<omega>'
+    using n by (simp add: sde_good_md_def sde_ok_md_real)
   show ?thesis
     unfolding dSDE_fresh_eq dflow_fields_starts[OF SDE_fresh_starts[OF x]]
     using ng by (simp add: SDE_fresh_time_def SHP_process_clocked SHP_process_SDE_md SHP_time_SDE_md sde_T_md_def \<theta>_0 fun_eq_iff

@@ -412,6 +412,12 @@ Per the user (2026-12-03), every item here is part of the target, not optional.
           (`SDE_md_measurable`, text unchanged). `sde_ok_md` moved to `SdL_SDE_MD`
           with column type generalised to `'i::finite` (type generalisation only).
           Sonnet; IC2 2025-2 `ok` for Measurable_Multi and Rules_MD, 0 sorry.
+          The generalisation left the `_` column of `\<lambda>k _. \<sigma> k` untyped in three
+          example proofs (`SdL_thermostat`, `SdL_Fresh_thermostat`, `SdL_Fresh_loop`),
+          so `sde_ok_md_real` (stated at `unit`) no longer applied and `metis` ran
+          without bound in batch builds. Fixed 2026-12-09 by proving the
+          `sde_good_md` fact directly (`simp add: sde_good_md_def sde_ok_md_real`);
+          statements unchanged.
         - [x] M5–M7: `SdL_SDE_Ville_Multi` (random-start Ville via
           `ville_natural_kernel_multi_md_random`; targets unchanged),
           `SdL_SDE_Rules_Multi` (`diff_md` … `dbox_diff_safe_md` via the `*_gen`
@@ -1064,6 +1070,11 @@ segment, right-continuity on `[0, tr_dur j)` (value ⊥ where undefined). The di
     snapshot at `d2ec5b0` was last rebuilt from `a83e907` against Ito `d996f56`.
     Multi-driver local parametric flows and their consumers remain open, as do
     MD.8, MD.9 and MS.5. The dated checkpoints sit under MD.7 in the appendix.
+18. Decided 2026-12-09 (user): split the single `SdL` session into the chain
+    `SdL_Base < SdL_Time < SdL_Superdense < SdL_SDE < SdL_Fresh < SdL_Multi < SdL`,
+    one directory per session (README, Layout); `SdL` holds the examples and
+    Platzer. Imports from earlier sessions are qualified. For interactive work,
+    use the parent of the session being edited as the IC2/jEdit logic.
 
 ## Appendix: Multidimensional Itô calculus (Ito_Integral work)
 

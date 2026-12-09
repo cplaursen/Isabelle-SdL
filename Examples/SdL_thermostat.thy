@@ -55,11 +55,7 @@ next
   from False have nok: "\<not> sde_ok temp (temp + increase_rate)\<^sub>e (0.1)\<^sub>e (temp < 25)\<^sub>e k"
     by (simp add: sde_ok_def)
   have nokm: "\<not> sde_good_md temp (temp + increase_rate)\<^sub>e (\<lambda>k _. (0.1)\<^sub>e k) (temp < 25)\<^sub>e k \<omega>"
-  proof -
-    have "\<not> sde_ok_md temp (temp + increase_rate)\<^sub>e (\<lambda>k _. (0.1)\<^sub>e k) (temp < 25)\<^sub>e k"
-      using nok sde_ok_md_real by metis
-    then show ?thesis by (simp add: sde_good_md_def)
-  qed
+    using nok by (simp add: sde_good_md_def sde_ok_md_real SEXP_def)
   show ?thesis unfolding dfdia_app dOn_SDE_def SDE_def states_dflow[OF SDE_md_starts]
   proof (rule SUP_least, safe)
     fix t v
