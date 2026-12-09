@@ -444,6 +444,10 @@ Per the user (2026-12-03), every item here is part of the target, not optional.
         - [x] S3: `Rules_Multi` split verbatim into `SdL_SDE_Ville_MD`
           (`SDE_md_rcont_c2`), `SdL_SDE_Trace` (`SDE`, `dfdia_dSDE_md`, `dSDE_md_mon`) and
           `SdL_SDE_Rules_MD` (rules), each in `context sdl_multi_brownian`. IC2 `ok`.
+        - [x] S4: `Fresh_Multi` split verbatim: `locale sdl_multi_fresh` and
+          `SDE_fresh_time` into `SHP_Fresh_Time`, `SDE_fresh` into `SHP_Fresh`, the reference
+          block and `fresh_end_SDE_md` into `SdL_SDE_Fresh_MD`, the fresh rules into
+          `SdL_SDE_Rules_MD`. IC2 `ok` incl. `SHP_Time_Iteration`, `SdL_Fresh_horizon`.
 - Probabilistic choice `⊕` rules: first fix the known gap (independent
   randomness per choice, not one global `U`), then prove the rules.
 

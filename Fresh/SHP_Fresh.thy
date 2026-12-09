@@ -314,6 +314,17 @@ lemma dconsumes_foplus: "dconsumes \<alpha> \<Longrightarrow> dconsumes \<beta> 
 
 end
 
+context sdl_multi_fresh
+begin
+
+definition SDE_fresh :: "('v::euclidean_space \<Longrightarrow> 's) \<Rightarrow> ('s \<Rightarrow> 'v) \<Rightarrow> ('s \<Rightarrow> 'i \<Rightarrow> 'v) \<Rightarrow> ('s \<Rightarrow> bool) \<Rightarrow> ('a, 's) fshp" where
+  "SDE_fresh x b \<sigma> H = dclocked \<theta> (SDE_time x b \<sigma> H)"
+
+lemma dSDE_fresh_eq: "SDE_fresh x b \<sigma> H = dflow (SDE_fresh_time x b \<sigma> H)"
+  by (simp add: SDE_fresh_def SDE_fresh_time_def dclocked_eq)
+
+end
+
 subsection \<open> The probabilistic setting \<close>
 
 context sdl_fresh

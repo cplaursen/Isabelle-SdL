@@ -456,6 +456,26 @@ locale sdl_fresh_base = sdl_filtered M F S + fresh_outcome \<theta> \<delta> U
         sets M \<subseteq> sigma_sets (space M) {f -` V \<inter> space M | f V. f \<in> \<F> \<and> V \<in> sets borel} \<and>
         (\<forall>f\<in>\<F>. \<forall>\<omega>\<in>space M. \<forall>t\<ge>0. continuous (at_right t) (\<lambda>s. f (\<theta> s \<omega>)))"
 
+locale sdl_multi_fresh = sdl_multi_brownian M F W S + sdl_fresh_base M F S \<theta> \<delta> U
+  for M :: "'a measure" and F :: "real \<Rightarrow> 'a measure"
+    and W :: "'i::finite \<Rightarrow> (real, 'a, real) stochastic_process"
+    and S :: "'s measure" and \<theta> :: "real \<Rightarrow> 'a \<Rightarrow> 'a" and \<delta> :: "'a \<Rightarrow> 'a"
+    and U :: "'a \<Rightarrow> real" +
+  assumes W_\<theta>: "\<And>i s t \<omega>. 0 \<le> s \<Longrightarrow> 0 \<le> t \<Longrightarrow> \<omega> \<in> space M \<Longrightarrow>
+        process (W i) t (\<theta> s \<omega>) = process (W i) (s + t) \<omega> - process (W i) s \<omega>"
+    and W_\<delta>: "\<And>i t \<omega>. process (W i) t (\<delta> \<omega>) = process (W i) t \<omega>"
+
+context sdl_multi_fresh
+begin
+
+definition SDE_fresh_time :: "('v::euclidean_space \<Longrightarrow> 's) \<Rightarrow> ('s \<Rightarrow> 'v) \<Rightarrow> ('s \<Rightarrow> 'i \<Rightarrow> 'v) \<Rightarrow> ('s \<Rightarrow> bool) \<Rightarrow> ('a, 's) fshp_time" where
+  "SDE_fresh_time x b \<sigma> H = clocked \<theta> (SDE_time x b \<sigma> H)"
+
+lemma SDE_fresh_md_starts: "SHP_starts_time (SDE_fresh_time x b \<sigma> H)"
+  using SDE_md_starts[of x b \<sigma> H] by (auto simp: SHP_starts_time_def SDE_fresh_time_def SHP_process_clocked \<theta>_0)
+
+end
+
 locale sdl_fresh = sdl_brownian W F S + sdl_fresh_base "proc_source W" F S \<theta> \<delta> U
   for W :: "(real, 'a, real) stochastic_process" and F :: "real \<Rightarrow> 'a measure"
     and S :: "'s measure" and \<theta> :: "real \<Rightarrow> 'a \<Rightarrow> 'a" and \<delta> :: "'a \<Rightarrow> 'a"

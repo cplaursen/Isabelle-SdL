@@ -1,5 +1,5 @@
 theory SHP_Fresh_Multi_Model
-  imports SdL_SDE_Fresh_Multi "Ito_Integral.Multi_Wiener_Shift_Markov"
+  imports "SdL_Fresh.SHP_Fresh_Time" "Ito_Integral.Multi_Wiener_Shift_Markov"
 begin
 
 section \<open>The canonical model of fresh randomness for several drivers\<close>
