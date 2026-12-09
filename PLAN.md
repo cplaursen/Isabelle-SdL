@@ -1708,6 +1708,14 @@ Total: about 15–22k lines; the scalar library is 43k.
     SORRY or Legacy diagnostics). Logs: `/tmp/sdl-md7-limit-release.bGr0Iq/`.
   - [ ] Construct the locally Lipschitz kernels, their stopping lifetimes and
     regularisation, then use natural-to-ambient transfer.
+    - The intermediary `ito_lsde_param_multi_cutoffs_md` (in
+      `relative_brownian_motion`) and `ito_lsde_param_multi_stages_md` are in
+      the uncommitted `Ito_Param_Flow_Vector.thy` at Ito `55f0c46`. The exact
+      source replayed in the development scratch theory (IC2 `ok` in 2.402 s,
+      no errors or admissions). The actual Isabelle2026 build did not start:
+      Windows available memory held near 7.2 GiB, below the guarded launch
+      threshold. Both proof servers are stopped. Validate and commit this
+      pair before starting joint hitting/gluing.
 - [ ] MD.8 (B) d-dim strong Markov; d-dim Wiener space and shift (Brownian_Motion);
   d-dim fresh model (`Wiener_Shift_Markov`).
 - [ ] MD.9 (later) Continuous flow in the initial value for d ≥ 2 (L^p estimates,
