@@ -1752,9 +1752,18 @@ Total: about 15–22k lines; the scalar library is 43k.
     and `multi_wiener_shift_preserving` (via `distr_PiM_finite_prob_space'`).
     Statements as designed; Sonnet-filled in scratch; 2025-2 builds of
     `Brownian_Motion` and `Ito_Integral` passed. A8 skipped (not needed).
-  - [ ] Phase B: B1–B3 constructor locale `multi_borel_brownian_motion` (B2 new
-    argument), B4–B11 canonical simple Markov and multi fresh model, B12–B14
-    strong Markov wrapper and canonical restart law.
+  - [x] Phase B, B1–B14 (`Ito_Integral` `58e078b`, new theory
+    `Multi_Wiener_Shift_Markov`). `multi_borel_brownian_motion` ⊆
+    `relative_multi_brownian` for `multi_natural_filtration` (B2
+    `multi_past_cylinder_increment`, drafted by Opus); canonical
+    `multi_wiener_shift_indep_past`; `multi_fresh_model`/`_W`/`_F` with
+    shift/drop/draw lemmas, `multi_fresh_shift_indep_past`,
+    `multi_fresh_model_generated`; `relative_multi_brownian.multi_shift_strong_markov`;
+    `multi_fresh_shift_strong_markov(_stopping)`; `multi_fresh_restart_law`
+    (needs `fin` of positive measure, as the scalar `fin_pos`). Sonnet filled
+    B5–B14. Integrated 2025-2 `Ito_Integral` build passed (5:36). Phase C
+    (restart for arbitrary `relative_multi_brownian`) not done; MS.5 does not
+    need it. Isabelle2026 release build pending.
 - [ ] MD.9 (later) Continuous flow in the initial value for d ≥ 2 (L^p estimates,
   Kolmogorov on cubes).
 
