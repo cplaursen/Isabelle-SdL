@@ -1078,6 +1078,11 @@ segment, right-continuity on `[0, tr_dur j)` (value ⊥ where undefined). The di
     one directory per session (README, Layout); `SdL` holds the examples and
     Platzer. Imports from earlier sessions are qualified. For interactive work,
     use the parent of the session being edited as the IC2/jEdit logic.
+19. Decided 2026-12-09 (user asked for a separate directory): IsaVODEs-style syntax goes in a separate session
+    `SdL_Syntax` (`Syntax/`, on top of `SdL`), leaving the existing theories
+    unchanged. Overloading by type selects the fresh variants; the SDE syntax
+    names the locale constant of the context. `SdL_Syntax_Examples` proves the
+    restated examples equal to the original definitions.
 
 ## Appendix: Multidimensional Itô calculus (Ito_Integral work)
 

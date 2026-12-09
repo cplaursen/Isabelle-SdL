@@ -72,9 +72,11 @@ axiomatic development (commit `d38c2e7`) and in later designs.
       -d ../Brownian_Motion -d ../Ito_Integral -d . SdL)
 
 `ROOT` is a chain `SdL_Base < SdL_Time < SdL_Superdense < SdL_SDE < SdL_Fresh <
-SdL_Multi < SdL`, one directory per session (README, Layout). Isabelle forbids
+SdL_Multi < SdL < SdL_Syntax`, one directory per session (README, Layout). Isabelle forbids
 sharing a directory between sessions, so place a new theory in the directory of
-its session and qualify imports from earlier sessions.
+its session and qualify imports from earlier sessions. A theory that uses
+`SdL_Syntax` must `unbundle sdl_syntax` after its imports: merging imports
+restores the original priority of `;`.
 
 Pitfall: IC2 treats a theory listed in the parent session's ROOT as already
 loaded, so a check can report `ok` without processing it. Keep a library

@@ -30,11 +30,43 @@ The sessions contain no `sorry` and build without `quick_and_dirty`.
 | `SdL_Fresh` | `Fresh/` | fresh randomness, time-only and superdense (`SHP_Fresh*`, `SHP_Time_Iteration`, `SdL_SDE_Fresh_MD`, `SdL_Fresh_SDE`), the SDE rules (`SdL_SDE_Rules_MD`) and the projection to real time (`SdL_Projection`) |
 | `SdL_Multi` | `Multi/` | SDE programs with several drivers (`*_Multi`, `SHP_Fresh_Multi_Model`) |
 | `SdL` | `Examples/`, `Platzer/` | the examples and thermostats (`*_example*`, `*_thermostat*`, the fresh loop and horizon) and the relation to Platzer's formulation |
+| `SdL_Syntax` | `Syntax/` | IsaVODEs-style syntax for programs and formulas (`SdL_Syntax`), and the examples restated in it (`SdL_Syntax_Examples`) |
 
-Each session's parent is the one above it, so building `SdL` builds everything.
+Each session's parent is the one above it, so building `SdL_Syntax` builds everything.
 Imports within a session use bare theory names; imports from an earlier session
 are qualified, e.g. `"SdL_SDE.SdL_SDE_Trace"`. A new theory goes in the
 directory of the lowest session that contains all its imports.
+
+## Syntax
+
+`Syntax/SdL_Syntax.thy` gives programs and formulas a concrete syntax in the style
+of IsaVODEs, with expressions lifted by Shallow Expressions. Import it, then
+`unbundle sdl_syntax`:
+
+```isabelle
+temp ::= 20 ;
+LOOP (
+  IF temp ≤ 20 THEN state ::= On ELSE state ::= Off ;
+  IF state = On
+    THEN {dtemp = temp + increase_rate dt + 0.1 dW | temp < 25}
+    ELSE {dtemp = temp - decrease_rate dt + 0.1 dW | temp > 20})
+```
+
+| Syntax | Meaning |
+|---|---|
+| `x ::= e`, `¿P?`, `IF P THEN α ELSE β`, `LOOP α`, `α ; β` | assignment, test, conditional, star, sequencing |
+| `{dx = b dt + σ dW \| H}` | the one-driver `SDE` on lens `x` (`\| H` optional) |
+| `{dx = b dt + σ dW⇩i \| H}` | several drivers; `σ` is the column map `i ↦ σᵢ` |
+| `{… }⇩F` | the fresh SDE (`SDE_fresh`) |
+| `(e)⇩S`, `[P]⇩S` | `SdL_fun (e)⇩e` and `iverson (P)⇩e` |
+| `⟨α⟩ f`, `\|α] f` | diamond and box |
+
+Assignment, test, conditional and the formula brackets are overloaded on fresh
+programs (`dfassign`, `dftest`, the conditional on the state component,
+`lift_sdl`); the type of the surrounding term selects the variant. The SDE syntax
+denotes the locale constant `SDE` or `SDE_fresh` of the current context, so it is
+used inside the SDE locales; a compound lens needs a name (`xy ≡ x +⇩L y`).
+`SdL_Syntax_Examples` restates the examples and proves them equal to the originals.
 
 ## Design note: superdense time
 

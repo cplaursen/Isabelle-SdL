@@ -86,3 +86,10 @@ session SdL = SdL_Multi +
     SdL_Fresh_loop
     SdL_Fresh_horizon
     SdL_Fresh_thermostat_clock
+
+session SdL_Syntax in "Syntax" = SdL +
+  description "IsaVODEs-style syntax for programs and formulas, with the examples restated."
+  options [document = false]
+  theories
+    SdL_Syntax
+    SdL_Syntax_Examples
