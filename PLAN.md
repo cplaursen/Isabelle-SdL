@@ -1728,10 +1728,19 @@ Total: about 15–22k lines; the scalar library is 43k.
       2025-2 heap, then the integrated `Ito_Integral` 2025-2 build passed
       (4:45, no Error/SORRY/Legacy; Poly/ML heap capped at 6656M, Windows
       minimum 4.97 GiB). Not yet in an Isabelle2026 build.
-    - [ ] Multi-driver consumer and random-start Ville: joint whole-future
-      algebra `multi_natural_future` (independent of `ito_augment M F 0`,
-      via `indep_sets_increments_filtration_gen`), multi `good_AE`,
-      natural-kernel data and `ville_natural_kernel_multi_md_random`.
+    - [x] Multi-driver consumer and random-start Ville (`Ito_Integral`
+      `fa66eb7`). `indep_sets_increments_filtration_gen` (`Ito_Strong_Markov`)
+      allows increments in any measurable space; `multi_future_indep_past`
+      gives whole-future (joint cylinder) independence from `F s`, and
+      `multi_natural_future` contains every augmented `multi_past` and is
+      independent of `ito_augment M F 0`. In `Ito_Param_Ville_Random`:
+      `ito_lsde_param_flow_multi_md_good_AE`, `pflow_reg_multi_past_progressive`,
+      `natural_kernel_multi_md_data`, `pflow_cross_multi_natural_measurable`
+      and `ville_natural_kernel_multi_md_random`. Statements drafted by Opus,
+      proofs filled by Sonnet in a scratch session; the integrated
+      `Ito_Integral` 2025-2 build passed (4:42, no Error/SORRY/Legacy). Not
+      yet in an Isabelle2026 build. MD.7 is now complete except the release
+      build. Next: MD.8 per `Ito_Integral/notes/md8_design.md` (units A1–B14).
 - [ ] MD.8 (B) d-dim strong Markov; d-dim Wiener space and shift (Brownian_Motion);
   d-dim fresh model (`Wiener_Shift_Markov`).
 - [ ] MD.9 (later) Continuous flow in the initial value for d ≥ 2 (L^p estimates,
