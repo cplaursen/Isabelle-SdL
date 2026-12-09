@@ -145,9 +145,19 @@ definition sde_reach :: "(real \<Rightarrow> 'a \<Rightarrow> real) \<Rightarrow
 "sde_reach Y \<zeta> t \<omega> \<longleftrightarrow> 0 \<le> t \<and> (ennreal t < \<zeta> \<omega> \<or>
    (ennreal t = \<zeta> \<omega> \<and> ((\<lambda>s. Y s \<omega>) \<longlongrightarrow> Y t \<omega>) (at_left t)))"
 
+end
+
+context sdl_filtered
+begin
+
 definition sde_reach_md :: "(real \<Rightarrow> 'a \<Rightarrow> 'v::euclidean_space) \<Rightarrow> ('a \<Rightarrow> ennreal) \<Rightarrow> real \<Rightarrow> 'a \<Rightarrow> bool" where
   "sde_reach_md Y T t w \<longleftrightarrow> 0 \<le> t \<and> (ennreal t < T w \<or>
     (ennreal t = T w \<and> ((\<lambda>s. Y s w) \<longlongrightarrow> Y t w) (at_left t)))"
+
+end
+
+context sdl_brownian
+begin
 
 lemma sde_reach_md_real: "sde_reach_md Y T t w \<longleftrightarrow> sde_reach Y T t w"
   by (simp only: sde_reach_md_def sde_reach_def)
@@ -185,6 +195,11 @@ lemma SHP_time_SDE_ref:
   "SHP_time (SDE_ref x b \<sigma> H) k \<omega> = (if sde_ok x b \<sigma> H k then enn2ereal (sde_exit x b \<sigma> H k \<omega>) else 0)"
   by (simp add: SHP_time.rep_eq SDE_ref_rep)
 
+end
+
+context sdl_filtered
+begin
+
 text \<open> Comparing real times with the exit time. \<close>
 
 lemma ereal_le_enn2ereal: "0 \<le> t \<Longrightarrow> ereal t \<le> enn2ereal z \<longleftrightarrow> ennreal t \<le> z"
@@ -192,6 +207,7 @@ lemma ereal_le_enn2ereal: "0 \<le> t \<Longrightarrow> ereal t \<le> enn2ereal z
 
 lemma ereal_less_enn2ereal: "0 \<le> t \<Longrightarrow> ereal t < enn2ereal z \<longleftrightarrow> ennreal t < z"
   by (simp add: less_ennreal.rep_eq)
+
 end
 
 subsection \<open> Data measurable in the state \<close>
@@ -699,6 +715,11 @@ proof -
   qed
 qed
 
+end
+
+context sdl_filtered
+begin
+
 lemma progressive_path_measurable:
   fixes Y :: "real \<Rightarrow> 'a \<Rightarrow> 'v::euclidean_space"
   assumes pr: "progressive_process M (ito_augment M F) 0 Y"
@@ -737,6 +758,11 @@ proof -
          (auto simp: min_def max_def)
   qed
 qed
+
+end
+
+context sdl_brownian
+begin
 
 
 lemma sde_path_measurable:
@@ -1503,6 +1529,11 @@ proof -
 qed
 
 
+end
+
+context sdl_filtered
+begin
+
 text \<open> The premise @{text "H \<longrightarrow>\<^sub>S L \<dots> \<le> 0"} gives the pointwise generator bound on the domain. \<close>
 
 lemma SdL_imp_L_le_0:
@@ -1538,6 +1569,11 @@ definition ville_random :: "('a, 's) shp_time \<Rightarrow> ('v::topological_spa
      (\<forall>\<omega>\<in>A. \<phi> (put\<^bsub>x\<^esub> Z (R \<omega>)) \<le> B) \<longrightarrow>
      (\<exists>E\<in>sets M. {\<omega>\<in>space M. \<omega> \<in> A \<and> ereal c \<le> (\<langle>\<beta>\<rangle>\<^sub>T (SdL_fun \<phi>)) (put\<^bsub>x\<^esub> Z (R \<omega>)) \<omega>} \<subseteq> E \<and>
         c * measure M E \<le> B * measure M A))"
+
+end
+
+context sdl_brownian
+begin
 
 text \<open> Scalar SDE: Ville's property at every state. In a state that is not admissible the
   program stops at once, and the diamond is the value of @{term \<phi>} there. \<close>
@@ -1576,6 +1612,11 @@ proof (intro allI impI)
     qed
   qed
 qed
+
+end
+
+context sdl_filtered
+begin
 
 theorem diff_gen:
   assumes va: "ville_at \<beta> \<phi> Z'"
@@ -1665,6 +1706,11 @@ proof -
     qed
   qed
 qed
+
+end
+
+context sdl_brownian
+begin
 
 
 subsection \<open> The differential rule \<close>
@@ -2017,6 +2063,11 @@ proof (intro allI impI)
   qed
 qed
 
+end
+
+context sdl_filtered
+begin
+
 theorem diff_random_gen:
   assumes vr: "ville_random \<beta> x \<phi> Z'"
     and k0: "0 < k" and bd: "\<And>\<omega>. (\<langle>\<alpha>\<rangle>\<^sub>T (SdL_fun \<phi>)) Z \<omega> \<le> ereal (k * p)" and fnn0: "0 \<le> SdL_fun \<phi>"
@@ -2104,6 +2155,11 @@ proof -
     then show ?thesis using k0 by (simp add: mult_le_cancel_left_pos)
   qed
 qed
+
+end
+
+context sdl_brownian
+begin
 
 text \<open> The differential rule when the prefix ends, on an initial event @{term A}, at a
   random point @{term "put\<^bsub>x\<^esub> Z' (R \<omega>)"} of one slice, and does not end otherwise. This

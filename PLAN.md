@@ -395,7 +395,17 @@ Per the user (2026-12-03), every item here is part of the target, not optional.
       Record the change of statement in SOUNDNESS.md, under a new entry that
       references #33.
     - [ ] MS.5 (Milestone B) matrix diffusion with several noises; d-dim fresh
-      model (Ito MD.8).
+      model (Ito MD.8). Design: `notes/ms5_design.md` (phases F, M, optional S).
+      Decision: several noises = `'i::finite` columns in a new `sdl_multi_brownian`;
+      the one-driver program stays as is (phase S would make it the `unit` instance).
+      - [x] Phase F (driver-free bases; move-only). `sdl_filtered` and
+        `sdl_fresh_base` hold the generic rules and fresh machinery; `sdl_fresh` is
+        regrouped as `sdl_brownian + sdl_fresh_base + W_θ/W_δ` with identical
+        parameters and assumptions (predicate unchanged, so no SOUNDNESS entry);
+        `fresh_end_clocked_run_drv` takes any relative Brownian driver. No statement
+        text changed. Sonnet; full 2025-2 `SdL` build passed (2:13).
+      - [ ] Phase M: M1–M9 several-driver theories, model interpretation and a
+        two-noise example.
 - Probabilistic choice `⊕` rules: first fix the known gap (independent
   randomness per choice, not one global `U`), then prove the rules.
 

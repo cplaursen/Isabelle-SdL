@@ -113,15 +113,24 @@ subsection \<open> The Brownian setting \<close>
 text \<open> The outcome space is that of a Brownian motion @{term W} relative to the filtration
   @{term F}; @{term "M = proc_source W"} is the probability space of both locales. \<close>
 
-locale sdl_brownian = relative_brownian_motion W F + sdl_space "proc_source W" S
-  for W :: "(real, 'a, real) stochastic_process" and F :: "real \<Rightarrow> 'a measure"
-    and S :: "'s measure"
+text \<open> The driver-free part of the setting: a filtered probability space together with the state
+  measure. \<close>
+
+locale sdl_filtered = filtered_probability_space M F + sdl_space M S
+  for M :: "'a measure" and F :: "real \<Rightarrow> 'a measure" and S :: "'s measure"
 begin
 
 lemma sdl_prob_space: "prob_space M"
   by (rule sdl_space.axioms[OF sdl_space_axioms])
 
 end
+
+locale sdl_brownian = relative_brownian_motion W F + sdl_space "proc_source W" S
+  for W :: "(real, 'a, real) stochastic_process" and F :: "real \<Rightarrow> 'a measure"
+    and S :: "'s measure"
+
+sublocale sdl_brownian \<subseteq> sdl_filtered "proc_source W" F S
+  by unfold_locales
 
 subsection \<open> SDE programs \<close>
 

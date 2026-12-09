@@ -18,7 +18,7 @@ subsection \<open> Pathwise rules \<close>
 
 text \<open> The diamond of a loop is bounded by the diamonds of the powers. This is the form in
   which a loop bound is reduced to iterations, each of which is fresh
-  (@{thm [source] sdl_fresh.fresh_end_pow}). It holds for the current loop, whose process at a
+  (@{thm [source] sdl_fresh_base.fresh_end_pow}). It holds for the current loop, whose process at a
   visited time is that of one of its powers. \<close>
 
 lemma fdia_le_SUP_pow_cases:
@@ -435,7 +435,7 @@ qed
 
 subsection \<open> Fresh ends of the loop \<close>
 
-context sdl_fresh
+context sdl_fresh_base
 begin
 
 text \<open> Blocking reads only the state. A test of the state followed by a body that does not

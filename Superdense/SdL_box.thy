@@ -181,7 +181,7 @@ text \<open> Safety statements. The premises are those of @{text ddiff}, plus th
   box of @{text "- \<phi>"} is the negated diamond of @{text \<phi>}, so its value exceeds @{text "- k"}
   exactly when no visited state reaches @{text k}. \<close>
 
-context sdl_brownian
+context sdl_filtered
 begin
 
 text \<open> Generic versions, for any program started in its initial state whose Ville property holds at the
@@ -240,6 +240,11 @@ proof -
     by (rule dbox_diff_gen[OF st va k0 bd fnn0 de ev])
   ultimately show ?thesis by linarith
 qed
+
+end
+
+context sdl_brownian
+begin
 
 theorem dbox_diff:
   assumes "vwb_lens x" "sde_coeffs x b \<sigma> H" "sde_open x H" "sde_c2 x H \<phi>"

@@ -129,6 +129,11 @@ proof -
   show ?thesis using SDE1_ville_random_aux[OF x co op c2 c nn gen R A AH bnd] unfolding dfdia_dSDE[OF x nn'] by simp
 qed
 
+end
+
+context sdl_filtered
+begin
+
 theorem ddiff_gen:
   assumes st: "SHP_starts_time \<beta>" and va: "ville_at \<beta> \<phi> Z'"
     and k0: "0 < k" and bd: "\<And>\<omega>. app_sdl (SdL_fdia \<alpha> (SdL_fun \<phi>)) Z \<omega> \<le> ereal (k * p)" and fnn0: "0 \<le> SdL_fun \<phi>"
@@ -202,6 +207,16 @@ proof -
     qed
   qed
 qed
+
+end
+
+context sdl_brownian
+begin
+
+end
+
+context sdl_filtered
+begin
 
 text \<open> Generic version of @{text ddiff_random}, from Ville's property at a random start. \<close>
 
@@ -278,6 +293,11 @@ proof -
     then show ?thesis using k0 by (simp add: mult_le_cancel_left_pos)
   qed
 qed
+
+end
+
+context sdl_brownian
+begin
 
 subsection \<open> The differential rule \<close>
 

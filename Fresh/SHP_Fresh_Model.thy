@@ -115,7 +115,7 @@ qed
 
 theorem fresh_model_sdl_fresh:
   "sdl_fresh fresh_W fresh_F fresh_shift fresh_drop fresh_draw"
-proof (intro sdl_fresh.intro sdl_brownian.intro fresh_outcome.intro sdl_fresh_axioms.intro)
+proof (intro sdl_fresh.intro sdl_brownian.intro sdl_fresh_base.intro sdl_filtered.intro fresh_outcome.intro sdl_fresh_base_axioms.intro sdl_fresh_axioms.intro)
   show "relative_brownian_motion fresh_W fresh_F" by (rule fresh_relative_brownian_motion)
   show "sdl_space (proc_source fresh_W)"
     unfolding fresh_W_source sdl_space_def by (rule prob_space_fresh_model)
@@ -157,6 +157,10 @@ proof (intro sdl_fresh.intro sdl_brownian.intro fresh_outcome.intro sdl_fresh_ax
        {f -` V \<inter> space (proc_source fresh_W) | f V. f \<in> \<F> \<and> V \<in> sets borel} \<and>
      (\<forall>f\<in>\<F>. \<forall>\<omega>\<in>space (proc_source fresh_W). \<forall>t\<ge>0. continuous (at_right t) (\<lambda>s. f (fresh_shift s \<omega>)))"
     unfolding fresh_W_source by (rule fresh_model_generated)
+  interpret rbm: relative_brownian_motion fresh_W fresh_F by (rule fresh_relative_brownian_motion)
+  show "filtered_probability_space (proc_source fresh_W) fresh_F" by (rule rbm.filtered_probability_space_axioms)
+  show "sdl_space (proc_source fresh_W)"
+    unfolding fresh_W_source sdl_space_def by (rule prob_space_fresh_model)
 qed
 
 interpretation fresh_model: sdl_fresh fresh_W fresh_F S fresh_shift fresh_drop fresh_draw

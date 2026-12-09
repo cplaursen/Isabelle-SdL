@@ -38,7 +38,7 @@ text \<open> PLAN.md, step 6F.5, on the superdense core. The prefix @{term \<alp
   measurable in the start state and the outcome, which the restart needs (SOUNDNESS.md, entry
   29). The prefix bound is only needed at outcomes in the space. \<close>
 
-context sdl_fresh
+context sdl_fresh_base
 begin
 
 subsection \<open> Restarting at a fresh end, for events \<close>
@@ -155,6 +155,10 @@ proof -
     by (rule measurable_cong[THEN iffD1, rotated]) (simp add: indicator_def)
 qed
 
+end
+
+context sdl_fresh
+begin
 subsection \<open> Ville's inequality for the SDE from every state \<close>
 
 text \<open> If the data are not admissible at @{term k}, the SDE stops at once and the diamond is
@@ -198,6 +202,11 @@ proof -
     qed
   qed
 qed
+
+end
+
+context sdl_fresh_base
+begin
 
 subsection \<open> The differential rule after a fresh prefix \<close>
 
@@ -252,10 +261,19 @@ proof -
   then show ?thesis by measurable
 qed
 
+end
+
+context sdl_fresh
+begin
 lemma SDE_rcont_c2:
   assumes c2: "sde_c2 x H \<phi>"
   shows "shp_time_rcont (SDE1_time x b \<sigma> H) (SdL_fun \<phi>)"
   by (rule SDE_md_rcont_c2[OF sde_c2_md_real[THEN iffD2, OF c2]])
+
+end
+
+context sdl_fresh_base
+begin
 
 lemma dshp_rcont_dclocked:
   assumes rc: "shp_time_rcont \<beta> (SdL_fun \<phi>)"
@@ -274,11 +292,20 @@ proof (rule dshp_rcont_dflow)
     using dbs[of s "fst k" "snd k"] that by (cases k) (simp add: SHP_process_clocked)
 qed
 
+end
+
+context sdl_fresh
+begin
 lemma dshp_rcont_dSDE_fresh:
   assumes x: "vwb_lens x" and c2: "sde_c2 x H \<phi>"
   shows "shp_rcont (SDE_fresh1 x b \<sigma> H) (lift_sdl (SdL_fun \<phi>))"
   unfolding SDE_fresh_def
   by (rule dshp_rcont_dclocked[OF SDE_rcont_c2[OF c2] SDE_defined_before_stop])
+
+end
+
+context sdl_fresh_base
+begin
 
 text \<open> The two diamond events of the rules below: for a jointly measurable prefix that is
   right-continuous for the certificate, both are events. \<close>
@@ -307,6 +334,10 @@ proof -
     by (rule dfresh_dfdia_sets[OF dfresh_meas_seq[OF \<alpha> s] f dshp_rcont_seq[OF r dshp_rcont_dclocked[OF rc dbs]] Z])
 qed
 
+end
+
+context sdl_fresh
+begin
 lemma dfresh_diff_events:
   assumes x: "vwb_lens x" and c2: "sde_c2 x H \<phi>" and sm: "sde_meas S x b \<sigma> H"
     and \<phi>m: "\<phi> \<in> borel_measurable S" and \<alpha>: "dfresh_meas \<alpha>"
@@ -318,6 +349,11 @@ lemma dfresh_diff_events:
         SDE_defined_before_stop \<phi>m \<alpha> r Z],
       (assumption | rule dfresh_diff_events_gen(2)[OF SDE_md_starts SDE_md_measurable[OF sde_meas_md_real[THEN iffD2, OF sm]]
         SDE_rcont_c2[OF c2] SDE_defined_before_stop \<phi>m \<alpha> r Z])+)
+
+end
+
+context sdl_fresh_base
+begin
 
 text \<open> Generic versions of the rules of this section, for a program @{term \<beta>} started in its
   initial state, jointly measurable and right-continuous for @{term "SdL_fun \<phi>"}, defined up
@@ -474,6 +510,10 @@ proof -
   finally show ?thesis using mB by simp
 qed
 
+end
+
+context sdl_fresh
+begin
 text \<open> The general form. The fresh prefix @{term \<alpha>} ends (if at all) in a random state, and the
   SDE that follows is driven by the noise after the end of @{term \<alpha>}. The event that the composite
   reaches @{term c} lies in the event that the prefix reaches @{term c} together with an event
@@ -554,6 +594,11 @@ proof -
   finally show ?thesis using mB by simp
 qed
 
+end
+
+context sdl_fresh_base
+begin
+
 text \<open> A pointwise bound @{term "k * p"} on the diamond of the prefix bounds the certificate at its
   end state, and (for @{term "p < 1"}) the prefix never reaches @{term k}. \<close>
 
@@ -605,6 +650,10 @@ proof -
       \<le> ennreal (k * p)" .
 qed
 
+end
+
+context sdl_fresh
+begin
 text \<open> The form of @{thm [source] ddiff}: a bound @{term "k * p"} on the prefix, which now ends in a
   random state (no deterministic end state is assumed), followed by the SDE on fresh noise. \<close>
 
@@ -627,6 +676,11 @@ next
        (use False e in \<open>simp only: not_le sets.empty_sets\<close>)
   then show ?thesis using False e by simp
 qed
+
+end
+
+context sdl_fresh_base
+begin
 
 theorem dfresh_diff_gen:
   assumes st: "SHP_starts_time \<beta>" and bm: "shp_time_measurable \<beta>" and rc: "shp_time_rcont \<beta> (SdL_fun \<phi>)"
@@ -666,6 +720,10 @@ proof -
   finally show ?thesis .
 qed
 
+end
+
+context sdl_fresh
+begin
 text \<open> Safety in the general form: with probability at least @{term "1 - (P(pre) + q)"} every state
   that the composite visits is safe, where @{term "P(pre)"} is the probability that the prefix
   reaches @{term c} and @{term "c * q"} bounds the expected certificate at the prefix's end. \<close>
@@ -754,6 +812,11 @@ proof -
   ultimately show ?thesis
     using prob_space.prob_compl[OF sdl_prob_space ev] by (simp add: not_le)
 qed
+
+end
+
+context sdl_fresh_base
+begin
 
 theorem dfresh_box_diff_safe_prob_gen:
   assumes st: "SHP_starts_time \<beta>" and bm: "shp_time_measurable \<beta>" and rc: "shp_time_rcont \<beta> (SdL_fun \<phi>)"

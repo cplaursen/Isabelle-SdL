@@ -334,6 +334,11 @@ lemma dSDE_fresh_eq: "SDE_fresh x b \<sigma> H = dflow (SDE_fresh_time x b \<sig
 lemma dconsumes_dSDE_fresh: "dconsumes (SDE_fresh1 x b \<sigma> H)"
   by (simp add: SDE_fresh_def dconsumes_dclocked)
 
+end
+
+context sdl_fresh_base
+begin
+
 subsubsection \<open> Fresh ends \<close>
 
 text \<open> Whether and where a run from @{term "(k, \<omega>)"} ends: read from @{const tr_fin}. \<close>
@@ -570,6 +575,10 @@ proof -
     using sub E len dur pos fin sp ms ind by (simp add: ends eo)
 qed
 
+end
+
+context sdl_fresh
+begin
 text \<open> The fresh SDE has a fresh end: the strong Markov property of the shift at the exit
   time (@{text fresh_end_SDE}), transferred. Premises unchanged. \<close>
 
@@ -581,6 +590,11 @@ proof -
   have "SHP_starts_time (SDE_fresh1_time x b \<sigma> H)" by (rule SDE_fresh_md_starts)
   then show ?thesis unfolding dSDE_fresh_eq using dfresh_end_dflow P by blast
 qed
+
+end
+
+context sdl_fresh_base
+begin
 
 subsubsection \<open> Elimination and introduction for fresh ends \<close>
 
@@ -1863,6 +1877,11 @@ lemma dfdia_dclocked:
   shows "SdL_fdia (dclocked \<theta> \<alpha>) (lift_sdl f) = lift_sdl (\<langle>\<alpha>\<rangle>\<^sub>T f)"
   using dfdia_dflow[OF SHP_starts_clocked[where \<theta>=\<theta>, OF st \<theta>_0] lift_sdl_nonneg[OF f0]] fdia_clocked[OF oi]
   by (simp add: dclocked_eq)
+
+end
+
+context sdl_fresh
+begin
 
 text \<open> As @{text fdia_SDE_fresh}: without a prefix, the fresh SDE is the SDE of
   @{text SdL_SDE_Trace} for outcome-independent formulas, so @{text dSDE_ville} and @{text ddiff}

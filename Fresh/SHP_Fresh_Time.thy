@@ -437,19 +437,16 @@ text \<open> The Brownian setting extended by the outcome shifts. The assumption
   (@{thm [source] ito_strong_markov.shift_strong_markov}). They hold in the canonical model (Wiener
   measure times the uniform stream, with the natural filtration of the path). \<close>
 
-locale sdl_fresh = sdl_brownian W F S + fresh_outcome \<theta> \<delta> U
-  for W :: "(real, 'a, real) stochastic_process" and F :: "real \<Rightarrow> 'a measure"
+locale sdl_fresh_base = sdl_filtered M F S + fresh_outcome \<theta> \<delta> U
+  for M :: "'a measure" and F :: "real \<Rightarrow> 'a measure"
     and S :: "'s measure" and \<theta> :: "real \<Rightarrow> 'a \<Rightarrow> 'a" and \<delta> :: "'a \<Rightarrow> 'a"
     and U :: "'a \<Rightarrow> real" +
   assumes \<theta>_measurable: "(\<lambda>p. \<theta> (fst p) (snd p)) \<in> (borel :: real measure) \<Otimes>\<^sub>M M \<rightarrow>\<^sub>M M"
     and \<theta>_preserving: "0 \<le> t \<Longrightarrow> distr M M (\<theta> t) = M"
-    and W_\<theta>: "0 \<le> s \<Longrightarrow> 0 \<le> t \<Longrightarrow> \<omega> \<in> space M \<Longrightarrow>
-        process W t (\<theta> s \<omega>) = process W (s + t) \<omega> - process W s \<omega>"
     and \<theta>_indep_past: "0 \<le> s \<Longrightarrow>
         prob_space.indep_set M (sets (F s)) (sets (vimage_algebra (space M) (\<theta> s) M))"
     and \<delta>_measurable: "\<delta> \<in> M \<rightarrow>\<^sub>M M"
     and \<delta>_preserving: "distr M M \<delta> = M"
-    and W_\<delta>: "process W t (\<delta> \<omega>) = process W t \<omega>"
     and U_measurable: "U \<in> borel_measurable M"
     and U_uniform: "distr M borel U = uniform_measure lborel {0..1}"
     and U_\<theta>: "U (\<theta> t \<omega>) = U \<omega>"
@@ -458,6 +455,14 @@ locale sdl_fresh = sdl_brownian W F S + fresh_outcome \<theta> \<delta> U
     and \<theta>_generated: "\<exists>\<F> :: ('a \<Rightarrow> real) set. (\<forall>f\<in>\<F>. f \<in> borel_measurable M) \<and>
         sets M \<subseteq> sigma_sets (space M) {f -` V \<inter> space M | f V. f \<in> \<F> \<and> V \<in> sets borel} \<and>
         (\<forall>f\<in>\<F>. \<forall>\<omega>\<in>space M. \<forall>t\<ge>0. continuous (at_right t) (\<lambda>s. f (\<theta> s \<omega>)))"
+
+locale sdl_fresh = sdl_brownian W F S + sdl_fresh_base "proc_source W" F S \<theta> \<delta> U
+  for W :: "(real, 'a, real) stochastic_process" and F :: "real \<Rightarrow> 'a measure"
+    and S :: "'s measure" and \<theta> :: "real \<Rightarrow> 'a \<Rightarrow> 'a" and \<delta> :: "'a \<Rightarrow> 'a"
+    and U :: "'a \<Rightarrow> real" +
+  assumes W_\<theta>: "0 \<le> s \<Longrightarrow> 0 \<le> t \<Longrightarrow> \<omega> \<in> space M \<Longrightarrow>
+        process W t (\<theta> s \<omega>) = process W (s + t) \<omega> - process W s \<omega>"
+    and W_\<delta>: "process W t (\<delta> \<omega>) = process W t \<omega>"
 begin
 
 text \<open> The fresh SDE: the Euclidean SDE of @{text SdL_SDE_Sem_MD}, run under the remaining outcome,
@@ -512,6 +517,11 @@ text \<open> The fresh semantics on SDEs without a prefix is the current one, fo
 lemma fdia_SDE_fresh:
   "outcome_indep f \<Longrightarrow> \<langle>SDE_fresh1_time x b \<sigma> H\<rangle>\<^sub>T (lift_sdl f) = lift_sdl (\<langle>SDE1_time x b \<sigma> H\<rangle>\<^sub>T f)"
   by (simp add: SDE_fresh_time_def fdia_clocked)
+
+end
+
+context sdl_fresh_base
+begin
 
 subsubsection \<open> Fresh restarts \<close>
 
@@ -790,9 +800,18 @@ proof -
     using T P by (simp add: PM_def)
 qed
 
+end
+
+context sdl_fresh
+begin
 lemma fresh_meas_SDE_fresh: "sde_meas S x b \<sigma> H \<Longrightarrow> fresh_meas (SDE_fresh1_time x b \<sigma> H)"
   unfolding SDE_fresh_time_def
   by (rule fresh_meas_clocked[OF SDE_md_measurable[OF sde_meas_md_real[THEN iffD2]]])
+
+end
+
+context sdl_fresh_base
+begin
 
 text \<open> The end point (state and outcome) of a jointly measurable program. \<close>
 
@@ -1722,11 +1741,18 @@ proof -
     unfolding fresh_end_def using sub endsB timeB endB trajB spB setsB indB by blast
 qed
 
+end
+
+context sdl_fresh_base
+begin
+
 subsubsection \<open> The lifetime of a continuous run as a fresh end \<close>
 
-lemma fresh_end_clocked_run:
+lemma fresh_end_clocked_run_drv:
   fixes Y :: "real \<Rightarrow> 'a \<Rightarrow> 'v::euclidean_space" and \<tau> :: "'a \<Rightarrow> ennreal" and u :: "'v \<Rightarrow> 's"
-  assumes st: "ito_stopping_time M (ito_augment M F) \<tau>"
+    and V :: "(real, 'a, real) stochastic_process"
+  assumes V: "relative_brownian_motion V (ito_augment M F)" "proc_source V = M"
+    and st: "ito_stopping_time M (ito_augment M F) \<tau>"
     and pr: "progressive_process M (ito_augment M F) 0 Y"
     and pos: "\<And>\<omega>. 0 < \<tau> \<omega>"
     and cont: "\<And>\<omega>. continuous_on {t. 0 \<le> t \<and> ennreal t < \<tau> \<omega>} (\<lambda>t. Y t \<omega>)"
@@ -1736,10 +1762,10 @@ lemma fresh_end_clocked_run:
   shows "fresh_end (ito_pre_sigma M (ito_augment M F) \<tau>) (clocked \<theta> \<beta>) k"
 proof -
   let ?\<alpha> = "clocked \<theta> \<beta>" and ?F = "ito_augment M F"
-  interpret A: relative_brownian_motion W ?F by (rule relative_brownian_motion_ito_augment)
-  interpret SM: ito_strong_markov W ?F \<tau>
-    by (intro ito_strong_markov.intro A.relative_brownian_motion_axioms ito_strong_markov_axioms.intro
-        A.ito_stopping_time_optional[OF st])
+  interpret A: relative_brownian_motion V ?F rewrites "proc_source V = M" by (rule V)+
+  interpret SM: ito_strong_markov V ?F \<tau>
+    by (intro ito_strong_markov.intro A.relative_brownian_motion_axioms ito_strong_markov_axioms.intro)
+       (use A.ito_stopping_time_optional[OF st] V(2) in simp)
   obtain \<F> :: "('a \<Rightarrow> real) set" where FF: "(\<forall>f\<in>\<F>. f \<in> borel_measurable M) \<and>
         sets M \<subseteq> sigma_sets (space M) {f -` V \<inter> space M | f V. f \<in> \<F> \<and> V \<in> sets borel} \<and>
         (\<forall>f\<in>\<F>. \<forall>\<omega>\<in>space M. \<forall>t\<ge>0. continuous (at_right t) (\<lambda>s. f (\<theta> s \<omega>)))"
@@ -1979,7 +2005,7 @@ proof -
     have A'P: "?A' \<in> sets P" using A endsP_set by blast
     have A'plus: "?A' \<in> sets (ito_pre_sigma_plus M ?F \<tau>)"
       using A'P A.sets_ito_pre_sigma_subset_plus[OF st] unfolding P_def by blast
-    have A'fin: "?A' \<subseteq> SM.fin"
+    have A'fin: "?A' \<subseteq> {w \<in> space M. \<tau> w < \<top>}"
       by (auto simp: ends_eq top.not_eq_extremum)
     have "measure M (?A' \<inter> {w \<in> space M. \<theta> (enn2real (\<tau> w)) w \<in> B}) = measure M ?A' * measure M B"
       by (rule SM.shift_strong_markov[OF \<theta>_measurable \<theta>_preserving \<theta>_indep_augment Fm gen rc A'plus A'fin B])
@@ -1992,6 +2018,23 @@ proof -
     unfolding fresh_end_def P_def[symmetric]
     using subP endsP_set timeP endP trajP outcome_sp outcome_sets indep by blast
 qed
+
+end
+
+context sdl_fresh
+begin
+
+lemma fresh_end_clocked_run:
+  fixes Y :: "real \<Rightarrow> 'a \<Rightarrow> 'v::euclidean_space" and \<tau> :: "'a \<Rightarrow> ennreal" and u :: "'v \<Rightarrow> 's"
+  assumes st: "ito_stopping_time M (ito_augment M F) \<tau>"
+    and pr: "progressive_process M (ito_augment M F) 0 Y"
+    and pos: "\<And>\<omega>. 0 < \<tau> \<omega>"
+    and cont: "\<And>\<omega>. continuous_on {t. 0 \<le> t \<and> ennreal t < \<tau> \<omega>} (\<lambda>t. Y t \<omega>)"
+    and um: "u \<in> borel \<rightarrow>\<^sub>M S"
+    and time_run: "\<And>\<omega>. SHP_time \<beta> k \<omega> = enn2ereal (\<tau> \<omega>)"
+    and proc_run: "\<And>\<omega> t. SHP_process \<beta> k t \<omega> = (if sde_reach_md Y \<tau> t \<omega> then Some (u (Y t \<omega>)) else None)"
+  shows "fresh_end (ito_pre_sigma M (ito_augment M F) \<tau>) (clocked \<theta> \<beta>) k"
+  by (rule fresh_end_clocked_run_drv[OF relative_brownian_motion_ito_augment refl st pr pos cont um time_run proc_run])
 
 text \<open> For the reference SDE the state update must be measurable into the state space
   (SOUNDNESS.md, entry 23). \<close>
