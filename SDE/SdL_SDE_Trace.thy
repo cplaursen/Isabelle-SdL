@@ -46,6 +46,30 @@ proof -
   then show ?thesis by (cases "tr_fin (SHP_trace \<alpha> Z \<omega>)") (auto simp: dfend_app bot_ereal_def)
 qed
 
+context sdl_multi_brownian
+begin
+
+definition SDE :: "('v::euclidean_space \<Longrightarrow> 's) \<Rightarrow> ('s \<Rightarrow> 'v) \<Rightarrow> ('s \<Rightarrow> 'i \<Rightarrow> 'v) \<Rightarrow> ('s \<Rightarrow> bool) \<Rightarrow> ('a, 's) shp" where
+  "SDE x b \<sigma> H = dflow (SDE_time x b \<sigma> H)"
+
+lemma dfdia_dSDE_md: "0 \<le> f \<Longrightarrow> SdL_fdia (SDE x b \<sigma> H) f = \<langle>SDE_time x b \<sigma> H\<rangle>\<^sub>T f"
+  unfolding SDE_def by (rule dfdia_dflow[OF SDE_md_starts])
+
+lemma dSDE_md_mon:
+  assumes x: "vwb_lens x" and Hk: "H k"
+    and f: "\<And>v. v \<in> closure {v. H (put\<^bsub>x\<^esub> k v)} \<Longrightarrow> app_sdl f (put\<^bsub>x\<^esub> k v) \<omega> \<le> l"
+  shows "app_sdl (SdL_fdia (SDE x b \<sigma> H) f) k \<omega> \<le> l"
+  unfolding dfdia_app SDE_def states_dflow[OF SDE_md_starts]
+proof (rule SUP_least, safe)
+  fix t v
+  assume t: "0 \<le> t" "SHP_process (SDE_time x b \<sigma> H) k t \<omega> = Some v"
+  obtain u where "u \<in> closure {v. H (put\<^bsub>x\<^esub> k v)}" "v = put\<^bsub>x\<^esub> k u"
+    using SDE_md_process_closure[OF x Hk t(2)] by blast
+  then show "app_sdl f v \<omega> \<le> l" using f by simp
+qed
+
+end
+
 context sdl_brownian
 begin
 

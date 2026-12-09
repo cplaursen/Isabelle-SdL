@@ -1,5 +1,5 @@
 theory SdL_SDE_Fresh_Multi
-  imports SdL_SDE_Rules_Multi "SdL_Fresh.SdL_Fresh_SDE" "SdL_Fresh.SdL_SDE_Rules_MD"
+  imports "SdL_Fresh.SdL_Fresh_SDE" "SdL_Fresh.SdL_SDE_Rules_MD"
 begin
 
 section \<open>Fresh ends of several-driver Euclidean SDE runs\<close>

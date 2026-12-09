@@ -441,6 +441,9 @@ Per the user (2026-12-03), every item here is part of the target, not optional.
         - [x] S2: generic Kernel/Sem/Measurable/Ville moved verbatim into
           `SDE/SdL_SDE_*_MD.thy` (before the one-driver blocks); four `Multi/` theories
           removed. Move-only diff verified; IC2 `ok`, 0 errors and 0 sorry.
+        - [x] S3: `Rules_Multi` split verbatim into `SdL_SDE_Ville_MD`
+          (`SDE_md_rcont_c2`), `SdL_SDE_Trace` (`SDE`, `dfdia_dSDE_md`, `dSDE_md_mon`) and
+          `SdL_SDE_Rules_MD` (rules), each in `context sdl_multi_brownian`. IC2 `ok`.
 - Probabilistic choice `⊕` rules: first fix the known gap (independent
   randomness per choice, not one global `U`), then prove the rules.
 
