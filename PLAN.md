@@ -1741,6 +1741,11 @@ Total: about 15–22k lines; the scalar library is 43k.
       `Ito_Integral` 2025-2 build passed (4:42, no Error/SORRY/Legacy). Not
       yet in an Isabelle2026 build. MD.7 is now complete except the release
       build. Next: MD.8 per `Ito_Integral/notes/md8_design.md` (units A1–B14).
+  - **Release pass 2026-12-09:** Isabelle2026 / `afp-2026` build of `Brownian_Motion`
+    `3986c90` and `Ito_Integral` `58e078b` passed (`-b -j 1 -o threads=2`, Java and
+    Poly/ML caps, 0:18 and 5:18), no Error/SORRY/Legacy; Windows minimum 5.17 GiB.
+    This covers MD.7 (all of `cc20dbb`, `fa66eb7`) and MD.8 A/B. Downstream SdL
+    release rebuild still pending.
 - [ ] MD.8 (B) d-dim strong Markov; d-dim Wiener space and shift (Brownian_Motion);
   d-dim fresh model (`Wiener_Shift_Markov`). Design and unit list (A1–A8, B1–B14,
   stretch C): `Ito_Integral/notes/md8_design.md`. The joint future algebra it needs
