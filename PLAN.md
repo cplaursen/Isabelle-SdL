@@ -406,6 +406,12 @@ Per the user (2026-12-03), every item here is part of the target, not optional.
         text changed. Sonnet; full 2025-2 `SdL` build passed (2:13).
       - [ ] Phase M: M1–M9 several-driver theories, model interpretation and a
         two-noise example.
+        - [x] M1–M4: `SdL_SDE_Kernel_Multi` (locale `sdl_multi_brownian`, kernel
+          selected via `natural_kernel_multi_md` in `multi_past`), `SdL_SDE_Sem_Multi`
+          (whole Sem_MD chain; `SDE1_time` omitted), `SdL_SDE_Measurable_Multi`
+          (`SDE_md_measurable`, text unchanged). `sde_ok_md` moved to `SdL_SDE_MD`
+          with column type generalised to `'i::finite` (type generalisation only).
+          Sonnet; IC2 2025-2 `ok` for Measurable_Multi and Rules_MD, 0 sorry.
 - Probabilistic choice `⊕` rules: first fix the known gap (independent
   randomness per choice, not one global `U`), then prove the rules.
 

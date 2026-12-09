@@ -30,6 +30,9 @@ session SdL = SdL_Base +
     SdL_SDE_Kernel_MD
     SdL_SDE_Sem_MD
     SdL_SDE_Measurable_MD
+    SdL_SDE_Kernel_Multi
+    SdL_SDE_Sem_Multi
+    SdL_SDE_Measurable_Multi
     SdL_SDE_Ville_MD
     SdL_SDE_Scalar
     SHP_Fresh_Time

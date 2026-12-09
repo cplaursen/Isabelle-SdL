@@ -14,10 +14,6 @@ text \<open>This is the program @{text SDE} of the logic, after the switch to th
   immediately in the initial state. A positive finite lifetime is reached only when
   the trajectory has a left limit there.\<close>
 
-definition sde_ok_md :: "('v::euclidean_space \<Longrightarrow> 's) \<Rightarrow> ('s \<Rightarrow> 'v) \<Rightarrow>
-    ('s \<Rightarrow> unit \<Rightarrow> 'v) \<Rightarrow> ('s \<Rightarrow> bool) \<Rightarrow> 's \<Rightarrow> bool" where
-  "sde_ok_md x b \<sigma> H k \<longleftrightarrow> vwb_lens x \<and> sde_coeffs_md x b \<sigma> H \<and> sde_open x H \<and> H k"
-
 context sdl_brownian
 begin
 

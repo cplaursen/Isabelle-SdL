@@ -18,6 +18,10 @@ definition sde_coeffs_md ::
       (\<exists>L. L-lipschitz_on C (\<lambda>v. b (put\<^bsub>x\<^esub> k v)) \<and>
         (\<forall>i. L-lipschitz_on C (\<lambda>v. \<sigma> (put\<^bsub>x\<^esub> k v) i)))))"
 
+definition sde_ok_md :: "('v::euclidean_space \<Longrightarrow> 's) \<Rightarrow> ('s \<Rightarrow> 'v) \<Rightarrow>
+    ('s \<Rightarrow> 'i::finite \<Rightarrow> 'v) \<Rightarrow> ('s \<Rightarrow> bool) \<Rightarrow> 's \<Rightarrow> bool" where
+  "sde_ok_md x b \<sigma> H k \<longleftrightarrow> vwb_lens x \<and> sde_coeffs_md x b \<sigma> H \<and> sde_open x H \<and> H k"
+
 lemma sde_coeffs_md_global:
   assumes b: "\<And>k. K-lipschitz_on UNIV (\<lambda>v. b (put\<^bsub>x\<^esub> k v))"
     and s: "\<And>k i. K-lipschitz_on UNIV (\<lambda>v. \<sigma> (put\<^bsub>x\<^esub> k v) i)"
