@@ -1038,10 +1038,10 @@ segment, right-continuity on `[0, tr_dur j)` (value ⊥ where undefined). The di
     MS.3, MS.4, 7.6, then Milestone B (Ito MD.7, MD.8, then MS.5), then MD.9.
     Follow `../MECHANISATION_WORKFLOW.md`.
     Status 2026-12-08: T12, MS.3, MS.4 and 7.6 are done; Milestone B is in MD.7.
-    The Isabelle2026 release gate now covers `Ito_Integral` through `d996f56`
-    and the `SdL` theory snapshot at `d2ec5b0` rebuilt against it from `a83e907`.
-    Multi-driver parametric flows and their consumers remain open, as do MD.8,
-    MD.9 and MS.5. The dated checkpoints sit under MD.7 in the appendix.
+    Isabelle2026 verified `Ito_Integral` through `55f0c46`. The `SdL` theory
+    snapshot at `d2ec5b0` was last rebuilt from `a83e907` against Ito `d996f56`.
+    Multi-driver local parametric flows and their consumers remain open, as do
+    MD.8, MD.9 and MS.5. The dated checkpoints sit under MD.7 in the appendix.
 
 ## Appendix: Multidimensional Itô calculus (Ito_Integral work)
 
@@ -1698,9 +1698,14 @@ Total: about 15–22k lines; the scalar library is 43k.
     `/tmp/sdl-md7-iter-release.RT13CP/`. The downstream Isabelle2026 rebuild
     from `a83e907` also passed (`SdL_Base` 2:05, `SdL` 5:51), with no Error,
     SORRY or Legacy diagnostics and a 4.28 GiB Windows memory minimum.
-  - [ ] Prove per-parameter Picard convergence and take a jointly measurable
-    limit to obtain the Lipschitz solution. The Volterra coefficient must use
-    the sum of squared column Lipschitz constants.
+  - [x] Multi-driver parametric Lipschitz solution (`Ito_Integral` `55f0c46`).
+    `brownian_multi_picard_md_iterates_domination` bounds the compact-path error
+    by using the multi-driver Volterra coefficient and factorial recurrence.
+    `ito_lipschitz_solution_param_multi_md` assembles the joint version from
+    coordinatewise parametric limits, with per-parameter strong solutions and
+    a pointwise initial condition. Both replayed in the scratch theory; the
+    actual Isabelle2026 `Ito_Integral` build then passed (4:18, no Error,
+    SORRY or Legacy diagnostics). Logs: `/tmp/sdl-md7-limit-release.bGr0Iq/`.
   - [ ] Construct the locally Lipschitz kernels, their stopping lifetimes and
     regularisation, then use natural-to-ambient transfer.
 - [ ] MD.8 (B) d-dim strong Markov; d-dim Wiener space and shift (Brownian_Motion);
