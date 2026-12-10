@@ -161,8 +161,7 @@ proof -
     using dfexample_fresh_end[OF Z] by blast
   have "\<P>(\<omega> in M. ereal 1 \<le> app_sdl (SdL_fdia dfSHP_example (lift_sdl ?f)) (Z, \<omega>) ()) \<le> 1/3"
     unfolding dfSHP_example_def
-  proof (rule dfresh_diff[OF _ example_c2 example_sde_meas example_phi_meas _ dexample_generator _ fe])
-    show "vwb_lens x" by simp
+  proof (rule dfresh_diff[OF example_c2 example_sde_meas example_phi_meas _ dexample_generator _ fe])
     show "\<And>s. 0 \<le> (x\<^sup>2 + y\<^sup>2)\<^sub>e s" by simp
     show "0 < (1::real)" by simp
     fix \<omega> assume "\<omega> \<in> space M"

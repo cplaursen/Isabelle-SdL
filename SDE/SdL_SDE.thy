@@ -150,7 +150,7 @@ locale sdl_sde = sdl_brownian W F S
              \<Rightarrow> ('s \<Rightarrow> bool) \<comment> \<open> Domain \<close>
              \<Rightarrow> ('a, 's) shp_time"
   assumes SDE_starts: "SHP_starts_time (SDE_time x b \<sigma> H)"
-    and mon': "\<lbrakk>vwb_lens x; sde_open x H;
+    and mon': "\<lbrakk>vwb_lens x;
                \<And>v. v \<in> closure {v. H (put\<^bsub>x\<^esub> k v)} \<Longrightarrow> app_sdl f (put\<^bsub>x\<^esub> k v) \<omega> \<le> l;
                H k; 0 \<le> l\<rbrakk>
        \<Longrightarrow> (\<langle>SDE_time x b \<sigma> H\<rangle>\<^sub>T f) k \<omega> \<le> l"

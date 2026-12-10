@@ -1142,7 +1142,7 @@ segment, right-continuity on `[0, tr_dur j)` (value ⊥ where undefined). The di
     `notes/loop_fresh_end_ae_design.md`, SOUNDNESS #45] the loop fresh-end rule with blocking
     and idling decided by the state almost surely (`dae_by_state`; old form
     `dfresh_end_star_by_state`; example `dfresh_end_star_rejection`);
-    (4) drop the unused premises listed in SOUNDNESS #39.
+    (4) [done 2026-12-10, SOUNDNESS #46] drop the unused premises listed in SOUNDNESS #39.
 23. Decided 2026-12-10 (user: finish the outstanding items): loops also end at a fixpoint. An
     iteration that ends in its start state in zero time ends the loop; in the fresh skew
     product this means the iteration also consumed no randomness. The loop keeps the idle

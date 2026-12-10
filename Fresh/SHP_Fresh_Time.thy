@@ -499,7 +499,7 @@ text \<open> The fresh SDE: the one-driver instance of the Euclidean SDE of @{te
 abbreviation SDE_fresh1_time :: "(real \<Longrightarrow> 's) \<Rightarrow> ('s \<Rightarrow> real) \<Rightarrow> ('s \<Rightarrow> real) \<Rightarrow> ('s \<Rightarrow> bool) \<Rightarrow> ('a, 's) fshp_time" where
   "SDE_fresh1_time x b \<sigma> H \<equiv> SDE_fresh_time x b (\<lambda>k _. \<sigma> k) H"
 
-lemma SDE_fresh_starts: "vwb_lens x \<Longrightarrow> SHP_starts_time (SDE_fresh1_time x b \<sigma> H)"
+lemma SDE_fresh_starts: "SHP_starts_time (SDE_fresh1_time x b \<sigma> H)"
   by (rule SDE_fresh_md_starts)
 
 lemma consumes_SDE_fresh: "consumes (SDE_fresh1_time x b \<sigma> H)"
@@ -510,7 +510,7 @@ text \<open> @{text "mon'"} for the fresh SDE. The bound must now hold at every 
   the current statement. \<close>
 
 lemma SDE_fresh_mon:
-  assumes "vwb_lens x" "sde_open x H" "H k" "0 \<le> l"
+  assumes "vwb_lens x" "H k" "0 \<le> l"
     and f: "\<And>v \<omega>'. v \<in> closure {v. H (put\<^bsub>x\<^esub> k v)} \<Longrightarrow> app_sdl f (put\<^bsub>x\<^esub> k v, \<omega>') () \<le> l"
   shows "app_sdl (\<langle>SDE_fresh1_time x b \<sigma> H\<rangle>\<^sub>T f) (k, \<omega>) () \<le> l"
   unfolding fdia_app
@@ -525,9 +525,9 @@ proof (rule Sup_least, safe)
   proof (cases "SHP_process (SDE1_time x b \<sigma> H) k t \<omega>")
     case (Some v)
     then obtain u where "u \<in> closure {v. H (put\<^bsub>x\<^esub> k v)}" "v = put\<^bsub>x\<^esub> k u"
-      using SDE_md_process_closure[OF assms(1,3) Some] by blast
+      using SDE_md_process_closure[OF assms(1,2) Some] by blast
     then show ?thesis using Some f[of u "\<theta> t \<omega>"] by (simp add: p)
-  qed (use assms(4) in \<open>simp add: p\<close>)
+  qed (use assms(3) in \<open>simp add: p\<close>)
 qed
 
 text \<open> The fresh semantics on SDEs without a prefix is the current one, for

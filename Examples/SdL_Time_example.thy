@@ -96,9 +96,6 @@ proof -
   have "\<P>(\<omega> in M. ereal 1 \<le> SdL_fdia_time ((SHP_test_time (x\<^sup>2 + y\<^sup>2 \<le> 1/3)\<^sub>e
           ;\<^sub>T SHP_assign_time [x \<leadsto> x/2]) ;\<^sub>T example_SDE) ?f Z \<omega>) \<le> 1/3"
   proof (rule diff)
-    show "vwb_lens x" by simp
-    show "sde_coeffs x (- $x / 2)\<^sub>e ($x)\<^sub>e H" by (rule example_coeffs)
-    show "sde_open x H" by (rule example_open)
     show "sde_c2 x H (x\<^sup>2 + y\<^sup>2)\<^sub>e" by (rule example_c2)
     show "SHP_det_end (SHP_test_time (x\<^sup>2 + y\<^sup>2 \<le> 1/3)\<^sub>e ;\<^sub>T SHP_assign_time [x \<leadsto> x/2]) Z ([x \<leadsto> x/2] Z)"
       by (rule example_det_end)

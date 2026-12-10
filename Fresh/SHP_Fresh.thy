@@ -2373,16 +2373,16 @@ text \<open> As @{text fdia_SDE_fresh}: without a prefix, the fresh SDE is the S
   transfer verbatim when it runs first. Non-negativity is added, as for @{thm [source] dfdia_dSDE}. \<close>
 
 lemma dfdia_dSDE_fresh:
-  assumes x: "vwb_lens x" and oi: "outcome_indep f" and f0: "0 \<le> f"
+  assumes oi: "outcome_indep f" and f0: "0 \<le> f"
   shows "SdL_fdia (SDE_fresh1 x b \<sigma> H) (lift_sdl f) = lift_sdl (SdL_fdia (SDE1 x b \<sigma> H) f)"
-  using dfdia_dclocked[OF SDE_md_starts oi f0] dfdia_dSDE[OF x f0]
+  using dfdia_dclocked[OF SDE_md_starts oi f0] dfdia_dSDE[OF f0]
   by (simp add: SDE_fresh_def)
 
 text \<open> @{text mon'} for the fresh SDE (as @{text SDE_fresh_mon}); the sign condition on the
   bound is dropped, as in @{thm [source] dSDE_mon}. \<close>
 
 lemma dSDE_fresh_mon:
-  assumes x: "vwb_lens x" and "sde_open x H" and Hk: "H k"
+  assumes x: "vwb_lens x" and Hk: "H k"
     and f: "\<And>v \<omega>'. v \<in> closure {v. H (put\<^bsub>x\<^esub> k v)} \<Longrightarrow> app_sdl f (put\<^bsub>x\<^esub> k v, \<omega>') () \<le> l"
   shows "app_sdl (SdL_fdia (SDE_fresh1 x b \<sigma> H) f) (k, \<omega>) () \<le> l"
   unfolding dfdia_app dSDE_fresh_eq states_dflow[OF SDE_fresh_md_starts]

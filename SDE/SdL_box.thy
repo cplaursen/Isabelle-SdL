@@ -304,7 +304,7 @@ context sdl_brownian
 begin
 
 theorem dbox_diff:
-  assumes "vwb_lens x" "sde_coeffs x b \<sigma> H" "sde_open x H" "sde_c2 x H \<phi>"
+  assumes "sde_c2 x H \<phi>"
     and "0 < k" "\<And>\<omega>. app_sdl (SdL_fdia \<alpha> (SdL_fun \<phi>)) Z \<omega> \<le> ereal (k * p)" "0 \<le> SdL_fun \<phi>"
     and "H \<longrightarrow>\<^sub>S L x b \<sigma> (SdL_fun \<phi>) \<le> 0"
     and "\<And>\<omega> Z''. tr_fin (SHP_trace \<alpha> Z \<omega>) = Some Z'' \<Longrightarrow> Z'' = Z'"
@@ -313,7 +313,7 @@ theorem dbox_diff:
 proof -
   have h: "(ereal (- k) < - a) = (a < ereal k)" for a by (cases a) simp_all
   have "\<P>(\<omega> in M. ereal k \<le> app_sdl (SdL_fdia (\<alpha> ; SDE1 x b \<sigma> H) (SdL_fun \<phi>)) Z \<omega>) \<le> p"
-    by (rule ddiff[OF assms(1-9)])
+    by (rule ddiff[OF assms(1-6)])
   moreover have "{\<omega>\<in>space M. - ereal k < app_sdl (dfbox (\<alpha> ; SDE1 x b \<sigma> H) (- SdL_fun \<phi>)) Z \<omega>}
       = space M - {\<omega>\<in>space M. ereal k \<le> app_sdl (SdL_fdia (\<alpha> ; SDE1 x b \<sigma> H) (SdL_fun \<phi>)) Z \<omega>}"
     by (auto simp: dfbox_def uminus_app h not_le)
@@ -322,7 +322,7 @@ proof -
 qed
 
 theorem dbox_diff_inner:
-  assumes "vwb_lens x" "sde_coeffs x b \<sigma> H" "sde_open x H" "sde_c2 x H \<phi>"
+  assumes "sde_c2 x H \<phi>"
     and "0 < k" "\<And>\<omega>. app_sdl (SdL_fdia \<alpha> (SdL_fun \<phi>)) Z \<omega> \<le> ereal (k * p)" "0 \<le> SdL_fun \<phi>"
     and "H \<longrightarrow>\<^sub>S L x b \<sigma> (SdL_fun \<phi>) \<le> 0"
     and "\<And>\<omega> Z''. tr_fin (SHP_trace \<alpha> Z \<omega>) = Some Z'' \<Longrightarrow> Z'' = Z'"
@@ -330,17 +330,17 @@ theorem dbox_diff_inner:
     (\<forall>\<omega>\<in>A. - ereal k < app_sdl (dfbox (\<alpha> ; SDE1 x b \<sigma> H) (- SdL_fun \<phi>)) Z \<omega>)"
 proof -
   have nn': "\<And>s. 0 \<le> \<phi> s"
-    using assms(7) by (auto simp add: less_eq_sdl.rep_eq zero_sdl.rep_eq le_fun_def SdL_fun.rep_eq)
+    using assms(4) by (auto simp add: less_eq_sdl.rep_eq zero_sdl.rep_eq le_fun_def SdL_fun.rep_eq)
   show ?thesis unfolding SDE_def
-    by (rule dbox_diff_gen_inner[OF SDE_md_starts SDE1_ville_at[OF assms(4) nn' SdL_imp_L_le_0[OF assms(8)]]
-          assms(5,6,7,9)])
+    by (rule dbox_diff_gen_inner[OF SDE_md_starts SDE1_ville_at[OF assms(1) nn' SdL_imp_L_le_0[OF assms(5)]]
+          assms(2,3,4,6)])
 qed
 
 text \<open> Safety: if every state with @{text "\<not> safe"} has @{text "\<phi> \<ge> k"}, then with probability at
   least @{text "1 - p"} every state the run visits is safe. \<close>
 
 theorem dbox_diff_safe_inner:
-  assumes "vwb_lens x" "sde_coeffs x b \<sigma> H" "sde_open x H" "sde_c2 x H \<phi>"
+  assumes "sde_c2 x H \<phi>"
     and "0 < k" "\<And>\<omega>. app_sdl (SdL_fdia \<alpha> (SdL_fun \<phi>)) Z \<omega> \<le> ereal (k * p)" "0 \<le> SdL_fun \<phi>"
     and "H \<longrightarrow>\<^sub>S L x b \<sigma> (SdL_fun \<phi>) \<le> 0"
     and "\<And>\<omega> Z''. tr_fin (SHP_trace \<alpha> Z \<omega>) = Some Z'' \<Longrightarrow> Z'' = Z'"
@@ -349,14 +349,14 @@ theorem dbox_diff_safe_inner:
     (\<forall>\<omega>\<in>A. \<forall>v \<in> tr_states (SHP_trace (\<alpha> ; SDE1 x b \<sigma> H) Z \<omega>). safe v)"
 proof -
   have nn': "\<And>s. 0 \<le> \<phi> s"
-    using assms(7) by (auto simp add: less_eq_sdl.rep_eq zero_sdl.rep_eq le_fun_def SdL_fun.rep_eq)
+    using assms(4) by (auto simp add: less_eq_sdl.rep_eq zero_sdl.rep_eq le_fun_def SdL_fun.rep_eq)
   show ?thesis unfolding SDE_def
-    by (rule dbox_diff_safe_gen_inner[OF SDE_md_starts SDE1_ville_at[OF assms(4) nn' SdL_imp_L_le_0[OF assms(8)]]
-          assms(5,6,7,9) unsafe])
+    by (rule dbox_diff_safe_gen_inner[OF SDE_md_starts SDE1_ville_at[OF assms(1) nn' SdL_imp_L_le_0[OF assms(5)]]
+          assms(2,3,4,6) unsafe])
 qed
 
 theorem dbox_diff_safe:
-  assumes "vwb_lens x" "sde_coeffs x b \<sigma> H" "sde_open x H" "sde_c2 x H \<phi>"
+  assumes "sde_c2 x H \<phi>"
     and "0 < k" "\<And>\<omega>. app_sdl (SdL_fdia \<alpha> (SdL_fun \<phi>)) Z \<omega> \<le> ereal (k * p)" "0 \<le> SdL_fun \<phi>"
     and "H \<longrightarrow>\<^sub>S L x b \<sigma> (SdL_fun \<phi>) \<le> 0"
     and "\<And>\<omega> Z''. tr_fin (SHP_trace \<alpha> Z \<omega>) = Some Z'' \<Longrightarrow> Z'' = Z'"
@@ -366,7 +366,7 @@ theorem dbox_diff_safe:
 proof -
   have "\<exists>A\<in>sets M. 1 - p \<le> measure M A \<and>
       (\<forall>\<omega>\<in>A. \<forall>v \<in> tr_states (SHP_trace (\<alpha> ; SDE1 x b \<sigma> H) Z \<omega>). safe v)"
-    by (rule dbox_diff_safe_inner[OF assms(1-9) unsafe])
+    by (rule dbox_diff_safe_inner[OF assms(1-6) unsafe])
   then obtain A where A: "A \<in> sets M" "1 - p \<le> measure M A"
     "\<forall>\<omega>\<in>A. \<forall>v \<in> tr_states (SHP_trace (\<alpha> ; SDE1 x b \<sigma> H) Z \<omega>). safe v"
     by blast

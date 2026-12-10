@@ -80,7 +80,7 @@ text \<open> The SDE is the embedding of the one-driver instance of the Euclidea
 abbreviation SDE1 :: "(real \<Longrightarrow> 's) \<Rightarrow> ('s \<Rightarrow> real) \<Rightarrow> ('s \<Rightarrow> real) \<Rightarrow> ('s \<Rightarrow> bool) \<Rightarrow> ('a, 's) shp" where
   "SDE1 x b \<sigma> H \<equiv> SDE x b (\<lambda>k _. \<sigma> k) H"
 
-lemma dfdia_dSDE: "vwb_lens x \<Longrightarrow> 0 \<le> f \<Longrightarrow> SdL_fdia (SDE1 x b \<sigma> H) f = \<langle>SDE1_time x b \<sigma> H\<rangle>\<^sub>T f"
+lemma dfdia_dSDE: "0 \<le> f \<Longrightarrow> SdL_fdia (SDE1 x b \<sigma> H) f = \<langle>SDE1_time x b \<sigma> H\<rangle>\<^sub>T f"
   by (rule dfdia_dSDE_md)
 
 text \<open> @{text "mon'"} without the condition on the sign of the bound: undefined times no
@@ -89,10 +89,10 @@ text \<open> @{text "mon'"} without the condition on the sign of the bound: unde
   @{thm [source] SDE_md_mon}); a start outside the domain is the only state. \<close>
 
 lemma dSDE_mon:
-  assumes "vwb_lens x" "sde_open x H" "H k"
+  assumes "vwb_lens x" "H k"
     and f: "\<And>v. v \<in> closure {v. H (put\<^bsub>x\<^esub> k v)} \<Longrightarrow> app_sdl f (put\<^bsub>x\<^esub> k v) \<omega> \<le> l"
   shows "app_sdl (SdL_fdia (SDE1 x b \<sigma> H) f) k \<omega> \<le> l"
-  by (rule dSDE_md_mon[where x = x and H = H and k = k, OF assms(1,3)]) (rule f)
+  by (rule dSDE_md_mon[where x = x and H = H and k = k, OF assms(1,2)]) (rule f)
 
 text \<open> The differential rule @{text ddiff} and its random-end version follow below. \<close>
 
@@ -100,29 +100,29 @@ subsection \<open> Ville's inequality for the embedded SDE \<close>
 
 lemma dSDE_ville_aux:
   assumes ok: "sde_ok x b \<sigma> H Z" and c2: "sde_c2 x H \<phi>" and c: "0 < c"
-    and nn: "\<And>k. 0 \<le> \<phi> k" and vw: "vwb_lens x"
+    and nn: "\<And>k. 0 \<le> \<phi> k"
     and gen: "\<And>v \<omega>. H (put\<^bsub>x\<^esub> Z v) \<Longrightarrow>
        app_sdl (L x b \<sigma> (SdL_fun \<phi>)) (put\<^bsub>x\<^esub> Z v) \<omega> \<le> 0"
   shows "\<exists>B\<in>sets M. {\<omega>\<in>space M. ereal c \<le> app_sdl (SdL_fdia (SDE1 x b \<sigma> H) (SdL_fun \<phi>)) Z \<omega>} \<subseteq> B
       \<and> c * measure M B \<le> \<phi> Z"
 proof -
   have nn': "0 \<le> (SdL_fun \<phi> :: ('a, 's) sdl)" using nn by (simp add: less_eq_sdl.rep_eq zero_sdl.rep_eq le_fun_def SdL_fun.rep_eq)
-  show ?thesis using SDE1_ville_aux[OF ok c2 c nn gen] unfolding dfdia_dSDE[OF vw nn'] by simp
+  show ?thesis using SDE1_ville_aux[OF ok c2 c nn gen] unfolding dfdia_dSDE[OF nn'] by simp
 qed
 
 lemma dSDE_ville:
   assumes ok: "sde_ok x b \<sigma> H Z" and c2: "sde_c2 x H \<phi>" and c: "0 < c"
-    and nn: "\<And>k. 0 \<le> \<phi> k" and vw: "vwb_lens x"
+    and nn: "\<And>k. 0 \<le> \<phi> k"
     and gen: "\<And>v \<omega>. H (put\<^bsub>x\<^esub> Z v) \<Longrightarrow>
        app_sdl (L x b \<sigma> (SdL_fun \<phi>)) (put\<^bsub>x\<^esub> Z v) \<omega> \<le> 0"
   shows "c * \<P>(\<omega> in M. ereal c \<le> app_sdl (SdL_fdia (SDE1 x b \<sigma> H) (SdL_fun \<phi>)) Z \<omega>) \<le> \<phi> Z"
 proof -
   have nn': "0 \<le> (SdL_fun \<phi> :: ('a, 's) sdl)" using nn by (simp add: less_eq_sdl.rep_eq zero_sdl.rep_eq le_fun_def SdL_fun.rep_eq)
-  show ?thesis using SDE1_ville[OF ok c2 c nn gen] unfolding dfdia_dSDE[OF vw nn'] by simp
+  show ?thesis using SDE1_ville[OF ok c2 c nn gen] unfolding dfdia_dSDE[OF nn'] by simp
 qed
 
 lemma dSDE_ville_random_aux:
-  assumes x: "vwb_lens x" and co: "sde_coeffs x b \<sigma> H" and op: "sde_open x H"
+  assumes x: "vwb_lens x" and op: "sde_open x H"
     and c2: "sde_c2 x H \<phi>" and c: "0 < c" and nn: "\<And>k. 0 \<le> \<phi> k"
     and gen: "\<And>v \<omega>. H (put\<^bsub>x\<^esub> Z v) \<Longrightarrow> app_sdl (L x b \<sigma> (SdL_fun \<phi>)) (put\<^bsub>x\<^esub> Z v) \<omega> \<le> 0"
     and R: "R \<in> borel_measurable (ito_augment M F 0)"
@@ -132,7 +132,7 @@ lemma dSDE_ville_random_aux:
     \<and> c * measure M E \<le> (\<integral>\<omega>. indicator A \<omega> * \<phi> (put\<^bsub>x\<^esub> Z (R \<omega>)) \<partial>M)"
 proof -
   have nn': "0 \<le> (SdL_fun \<phi> :: ('a, 's) sdl)" using nn by (simp add: less_eq_sdl.rep_eq zero_sdl.rep_eq le_fun_def SdL_fun.rep_eq)
-  show ?thesis using SDE1_ville_random_aux[OF x co op c2 c nn gen R A AH bnd] unfolding dfdia_dSDE[OF x nn'] by simp
+  show ?thesis using SDE1_ville_random_aux[OF x op c2 c nn gen R A AH bnd] unfolding dfdia_dSDE[OF nn'] by simp
 qed
 
 end
@@ -382,16 +382,16 @@ text \<open> The differential rule after a prefix with a deterministic end state
   the initial and the zero-time states. \<close>
 
 theorem ddiff:
-  assumes "vwb_lens x" "sde_coeffs x b \<sigma> H" "sde_open x H" "sde_c2 x H \<phi>"
+  assumes "sde_c2 x H \<phi>"
     and "0 < k" "\<And>\<omega>. app_sdl (SdL_fdia \<alpha> (SdL_fun \<phi>)) Z \<omega> \<le> ereal (k * p)" "0 \<le> SdL_fun \<phi>"
     and "H \<longrightarrow>\<^sub>S L x b \<sigma> (SdL_fun \<phi>) \<le> 0"
     and "\<And>\<omega> Z''. tr_fin (SHP_trace \<alpha> Z \<omega>) = Some Z'' \<Longrightarrow> Z'' = Z'"
   shows "\<P>(\<omega> in M. ereal k \<le> app_sdl (SdL_fdia (\<alpha> ; SDE1 x b \<sigma> H) (SdL_fun \<phi>)) Z \<omega>) \<le> p"
 proof -
   have nn': "\<And>s. 0 \<le> \<phi> s"
-    using assms(7) by (auto simp add: less_eq_sdl.rep_eq zero_sdl.rep_eq le_fun_def SdL_fun.rep_eq)
+    using assms(4) by (auto simp add: less_eq_sdl.rep_eq zero_sdl.rep_eq le_fun_def SdL_fun.rep_eq)
   show ?thesis unfolding SDE_def
-    by (rule ddiff_gen[OF SDE_md_starts SDE1_ville_at[OF assms(4) nn' SdL_imp_L_le_0[OF assms(8)]] assms(5,6,7,9)])
+    by (rule ddiff_gen[OF SDE_md_starts SDE1_ville_at[OF assms(1) nn' SdL_imp_L_le_0[OF assms(5)]] assms(2,3,4,6)])
 qed
 
 text \<open> The differential rule when the prefix ends, on an initial event @{term A}, at a
@@ -399,7 +399,7 @@ text \<open> The differential rule when the prefix ends, on an initial event @{t
   from @{thm [source] seq_eq}, as @{thm [source] ddiff}. \<close>
 
 theorem ddiff_random:
-  assumes "vwb_lens x" "sde_coeffs x b \<sigma> H" "sde_open x H" "sde_c2 x H \<phi>"
+  assumes "vwb_lens x" "sde_open x H" "sde_c2 x H \<phi>"
     and "0 < k" "\<And>\<omega>. app_sdl (SdL_fdia \<alpha> (SdL_fun \<phi>)) Z \<omega> \<le> ereal (k * p)" "0 \<le> SdL_fun \<phi>"
     and "H \<longrightarrow>\<^sub>S L x b \<sigma> (SdL_fun \<phi>) \<le> 0"
     and R: "R \<in> borel_measurable (ito_augment M F 0)" and A: "A \<in> sets (ito_augment M F 0)"
@@ -407,9 +407,9 @@ theorem ddiff_random:
   shows "\<P>(\<omega> in M. ereal k \<le> app_sdl (SdL_fdia (\<alpha> ; SDE1 x b \<sigma> H) (SdL_fun \<phi>)) Z \<omega>) \<le> p"
 proof -
   have nn': "\<And>s. 0 \<le> \<phi> s"
-    using assms(7) by (auto simp add: less_eq_sdl.rep_eq zero_sdl.rep_eq le_fun_def SdL_fun.rep_eq)
+    using assms(6) by (auto simp add: less_eq_sdl.rep_eq zero_sdl.rep_eq le_fun_def SdL_fun.rep_eq)
   show ?thesis unfolding SDE_def
-    by (rule ddiff_random_gen[OF SDE_md_starts SDE1_ville_random[OF assms(1,3,4) nn' SdL_imp_L_le_0[OF assms(8)]] assms(5,6,7) R A ends])
+    by (rule ddiff_random_gen[OF SDE_md_starts SDE1_ville_random[OF assms(1,2,3) nn' SdL_imp_L_le_0[OF assms(7)]] assms(4,5,6) R A ends])
 qed
 
 subsection \<open> Right-continuity and measurability of the embedded SDE \<close>
@@ -432,14 +432,14 @@ text \<open> The embedding of a jointly measurable SDE is measurable. With data 
   (@{thm [source] SDE_md_measurable}). \<close>
 
 lemma dshp_measurable_dSDE:
-  assumes "vwb_lens x" "shp_time_measurable (SDE1_time x b \<sigma> H)"
+  assumes "shp_time_measurable (SDE1_time x b \<sigma> H)"
   shows "shp_measurable (SDE1 x b \<sigma> H)"
-  unfolding SDE_def by (rule dshp_measurable_dflow[OF SDE_md_starts assms(2)])
+  unfolding SDE_def by (rule dshp_measurable_dflow[OF SDE_md_starts assms(1)])
 
 lemma dshp_measurable_dSDE_meas:
-  assumes "vwb_lens x" "sde_meas S x b \<sigma> H"
+  assumes "sde_meas S x b \<sigma> H"
   shows "shp_measurable (SDE1 x b \<sigma> H)"
-  by (rule dshp_measurable_dSDE[OF assms(1) SDE_md_measurable[OF sde_meas_md_real[THEN iffD2, OF assms(2)]]])
+  by (rule dshp_measurable_dSDE[OF SDE_md_measurable[OF sde_meas_md_real[THEN iffD2, OF assms(1)]]])
 
 end
 

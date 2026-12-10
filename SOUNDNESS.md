@@ -865,3 +865,32 @@ the old `x`, and the draw stream is constant.
 - Worked example: `dfresh_end_star_rejection`, which uses `drej_body` and `U_eq_null`.
 - Limitation: the idle set must still be measurable (#44). An almost-sure version would need the
   loop's measurability (`dfresh_meas_star`) up to null sets.
+
+### 46. Unused premises dropped (PLAN Decision 22, item 4; follows up #39)
+No soundness defect. The rules below were strengthened: their conclusions are unchanged and
+they have fewer premises. The premises dropped were no longer used by any proof. Most became
+unused when the scalar rules were derived from the vector rules (#39).
+- `vwb_lens x`, `sde_coeffs` and `sde_open` dropped from: `diff` (`SdL_SDE_Scalar`); `ddiff`
+  (`SdL_SDE_Trace`); `dbox_diff`, `dbox_diff_inner`, `dbox_diff_safe`, `dbox_diff_safe_inner`
+  (`SdL_box`).
+- `sde_coeffs` dropped from: `SDE1_ville_random_aux`, `diff_random` (`SdL_SDE_Scalar`);
+  `dSDE_ville_random_aux`, `ddiff_random` (`SdL_SDE_Trace`). These keep `vwb_lens x` and
+  `sde_open`, which `L_md_real` uses.
+- `sde_open` dropped from: `dSDE_mon` (`SdL_SDE_Trace`), `SDE_fresh_mon` (`SHP_Fresh_Time`),
+  `dSDE_fresh_mon` (`SHP_Fresh`). They keep `vwb_lens x`, which `SDE_md_process_closure` uses
+  in the non-admissible case. `SDE1_mon` keeps it for the same reason.
+- Locale `sdl_sde`, assumption `mon'`: the premise `sde_open x H` dropped. This makes the
+  assumption stronger. Its only interpretation, `SdL_SDE_Scalar`, still discharges it, and
+  nothing uses the weaker form.
+- `vwb_lens x` dropped from:
+  - `SdL_SDE_Trace`: `dfdia_dSDE`, `dSDE_ville_aux`, `dSDE_ville`, `dshp_measurable_dSDE`,
+    `dshp_measurable_dSDE_meas`.
+  - `SHP_Fresh_Time`: `SDE_fresh_starts`.
+  - `SHP_Fresh`: `dfdia_dSDE_fresh`.
+  - `SdL_Fresh_SDE`: `dSDE_ville_all`, `dfresh_diff_events`, `dfresh_diff_split`,
+    `dfresh_diff_split_q`, `dfresh_diff_prob`, `dfresh_diff`, `dfresh_box_diff`,
+    `dfresh_box_diff_inner`, `dfresh_box_diff_safe(_prob)`,
+    `dfresh_box_diff_safe(_prob)_inner`, `dshp_rcont_dSDE_fresh`.
+- Callers in Examples drop the corresponding subgoals and `OF` arguments. Some example-local
+  lemmas in `SdL_Fresh_loop` (`dSDE_fresh_fin`, `dSDE_fresh_not_ok`, …) still state
+  `vwb_lens x`; they are examples, not rules.

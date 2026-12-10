@@ -18,7 +18,7 @@ proof
   show "SHP_starts_time (SDE_time x b \<sigma> H)" for x :: "'v::euclidean_space \<Longrightarrow> 's" and b \<sigma> H
     by (rule SDE_md_starts)
   show "(\<langle>SDE_time x b \<sigma> H\<rangle>\<^sub>T f) k \<omega> \<le> l"
-    if "vwb_lens x" "sde_open x H"
+    if "vwb_lens x"
        "\<And>v. v \<in> closure {v. H (put\<^bsub>x\<^esub> k v)} \<Longrightarrow> app_sdl f (put\<^bsub>x\<^esub> k v) \<omega> \<le> l"
        "H k" "0 \<le> l"
     for x :: "'v::euclidean_space \<Longrightarrow> 's" and H k f \<omega> l and b \<sigma>
@@ -90,7 +90,7 @@ text \<open>Ville's inequality on the Euclidean program for the scalar side cond
   and @{text SDE_ville_random_aux}.\<close>
 
 lemma SDE1_ville_random_aux:
-  assumes x: "vwb_lens x" and co: "sde_coeffs x b \<sigma> H" and op: "sde_open x H"
+  assumes x: "vwb_lens x" and op: "sde_open x H"
     and c2: "sde_c2 x H \<phi>" and c: "0 < c" and nn: "\<And>k. 0 \<le> \<phi> k"
     and gen: "\<And>v \<omega>. H (put\<^bsub>x\<^esub> Z v) \<Longrightarrow> app_sdl (L x b \<sigma> (SdL_fun \<phi>)) (put\<^bsub>x\<^esub> Z v) (\<omega>::'o) \<le> 0"
     and R: "R \<in> borel_measurable (ito_augment M F 0)"
@@ -123,7 +123,7 @@ proof -
   have R: "(\<lambda>_. get\<^bsub>x\<^esub> Z) \<in> borel_measurable (ito_augment M F 0)" by measurable
   have AH: "H (put\<^bsub>x\<^esub> Z ((\<lambda>_. get\<^bsub>x\<^esub> Z) w))" if "w \<in> space M" for w by (simp add: put_get HZ)
   have bnd: "\<phi> (put\<^bsub>x\<^esub> Z ((\<lambda>_. get\<^bsub>x\<^esub> Z) w)) \<le> \<phi> Z" if "w \<in> space M" for w by (simp add: put_get)
-  show ?thesis using SDE1_ville_random_aux[OF vwb co Hop c2 c nn gen R AM AH bnd] by (simp add: put_get m1)
+  show ?thesis using SDE1_ville_random_aux[OF vwb Hop c2 c nn gen R AM AH bnd] by (simp add: put_get m1)
 qed
 
 lemma SDE1_ville:
@@ -142,20 +142,20 @@ proof -
 qed
 
 theorem diff:
-  assumes "vwb_lens x" "sde_coeffs x b \<sigma> H" "sde_open x H" "sde_c2 x H \<phi>"
+  assumes "sde_c2 x H \<phi>"
     and "0 < k" "\<And>\<omega>. (\<langle>\<alpha>\<rangle>\<^sub>T (SdL_fun \<phi>)) Z \<omega> \<le> ereal (k * p)" "0 \<le> SdL_fun \<phi>"
     and "H \<longrightarrow>\<^sub>S L x b \<sigma> (SdL_fun \<phi>) \<le> 0"
     and "SHP_det_end \<alpha> Z Z'"
   shows "\<P>(\<omega> in M. ereal k \<le> (\<langle>\<alpha> ;\<^sub>T SDE1_time x b \<sigma> H\<rangle>\<^sub>T (SdL_fun \<phi>)) Z \<omega>) \<le> p"
 proof -
   have nn': "\<And>s. 0 \<le> \<phi> s"
-    using assms(7) by (auto simp add: less_eq_sdl.rep_eq zero_sdl.rep_eq le_fun_def SdL_fun.rep_eq)
+    using assms(4) by (auto simp add: less_eq_sdl.rep_eq zero_sdl.rep_eq le_fun_def SdL_fun.rep_eq)
   show ?thesis
-    by (rule diff_gen[OF SDE1_ville_at[OF assms(4) nn' SdL_imp_L_le_0[OF assms(8)]] assms(5,6,7,9)])
+    by (rule diff_gen[OF SDE1_ville_at[OF assms(1) nn' SdL_imp_L_le_0[OF assms(5)]] assms(2,3,4,6)])
 qed
 
 theorem diff_random:
-  assumes "vwb_lens x" "sde_coeffs x b \<sigma> H" "sde_open x H" "sde_c2 x H \<phi>"
+  assumes "vwb_lens x" "sde_open x H" "sde_c2 x H \<phi>"
     and "0 < k" "\<And>\<omega>. (\<langle>\<alpha>\<rangle>\<^sub>T (SdL_fun \<phi>)) Z \<omega> \<le> ereal (k * p)" "0 \<le> SdL_fun \<phi>"
     and "H \<longrightarrow>\<^sub>S L x b \<sigma> (SdL_fun \<phi>) \<le> 0"
     and R: "R \<in> borel_measurable (ito_augment M F 0)" and A: "A \<in> sets (ito_augment M F 0)"
@@ -163,9 +163,9 @@ theorem diff_random:
   shows "\<P>(\<omega> in M. ereal k \<le> (\<langle>\<alpha> ;\<^sub>T SDE1_time x b \<sigma> H\<rangle>\<^sub>T (SdL_fun \<phi>)) Z \<omega>) \<le> p"
 proof -
   have nn': "\<And>s. 0 \<le> \<phi> s"
-    using assms(7) by (auto simp add: less_eq_sdl.rep_eq zero_sdl.rep_eq le_fun_def SdL_fun.rep_eq)
+    using assms(6) by (auto simp add: less_eq_sdl.rep_eq zero_sdl.rep_eq le_fun_def SdL_fun.rep_eq)
   show ?thesis
-    by (rule diff_random_gen[OF SDE1_ville_random[OF assms(1,3,4) nn' SdL_imp_L_le_0[OF assms(8)]] assms(5,6,7) R A ends])
+    by (rule diff_random_gen[OF SDE1_ville_random[OF assms(1,2,3) nn' SdL_imp_L_le_0[OF assms(7)]] assms(4,5,6) R A ends])
 qed
 
 end

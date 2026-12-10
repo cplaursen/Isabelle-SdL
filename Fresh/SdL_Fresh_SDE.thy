@@ -169,7 +169,7 @@ text \<open> If the data are not admissible at @{term k}, the SDE stops at once 
   on the whole domain. \<close>
 
 lemma dSDE_ville_all:
-  assumes x: "vwb_lens x" and c2: "sde_c2 x H \<phi>" and c: "0 < c" and nn: "\<And>s. 0 \<le> \<phi> s"
+  assumes c2: "sde_c2 x H \<phi>" and c: "0 < c" and nn: "\<And>s. 0 \<le> \<phi> s"
     and gen: "\<And>s \<omega>. H s \<Longrightarrow> app_sdl (L x b \<sigma> (SdL_fun \<phi>)) s \<omega> \<le> 0"
   shows "ennreal c * emeasure M {\<omega>\<in>space M. ereal c \<le> app_sdl (SdL_fdia (SDE1 x b \<sigma> H) (SdL_fun \<phi>)) k \<omega>}
     \<le> ennreal (\<phi> k)"
@@ -180,7 +180,7 @@ proof -
   proof (cases "sde_ok x b \<sigma> H k")
     case True
     have "c * measure M ?E \<le> \<phi> k"
-      by (rule dSDE_ville[OF True c2 c nn x gen])
+      by (rule dSDE_ville[OF True c2 c nn gen])
     then have "ennreal (c * measure M ?E) \<le> ennreal (\<phi> k)" by (rule ennreal_leI)
     then show ?thesis
       using c by (simp add: finite_measure.emeasure_eq_measure[OF fm] ennreal_mult)
@@ -189,7 +189,7 @@ proof -
     have fnn: "0 \<le> (SdL_fun \<phi> :: ('a, 's) sdl)"
       using nn by (simp add: less_eq_sdl.rep_eq zero_sdl.rep_eq le_fun_def SdL_fun.rep_eq)
     have v: "app_sdl (SdL_fdia (SDE1 x b \<sigma> H) (SdL_fun \<phi>)) k \<omega> = ereal (\<phi> k)" for \<omega>
-      using SDE1_not_ok_fdia[OF False] by (simp add: dfdia_dSDE[OF x fnn] SdL_fun.rep_eq)
+      using SDE1_not_ok_fdia[OF False] by (simp add: dfdia_dSDE[OF fnn] SdL_fun.rep_eq)
     show ?thesis
     proof (cases "c \<le> \<phi> k")
       case True
@@ -303,7 +303,7 @@ end
 context sdl_fresh
 begin
 lemma dshp_rcont_dSDE_fresh:
-  assumes x: "vwb_lens x" and c2: "sde_c2 x H \<phi>"
+  assumes c2: "sde_c2 x H \<phi>"
   shows "shp_rcont (SDE_fresh1 x b \<sigma> H) (lift_sdl (SdL_fun \<phi>))"
   unfolding SDE_fresh_def
   by (rule dshp_rcont_dclocked[OF SDE_rcont_c2[OF c2] SDE_defined_before_stop])
@@ -345,7 +345,7 @@ end
 context sdl_fresh
 begin
 lemma dfresh_diff_events:
-  assumes x: "vwb_lens x" and c2: "sde_c2 x H \<phi>" and sm: "sde_meas S x b \<sigma> H"
+  assumes c2: "sde_c2 x H \<phi>" and sm: "sde_meas S x b \<sigma> H"
     and \<phi>m: "\<phi> \<in> borel_measurable S" and \<alpha>: "dfresh_meas \<alpha>"
     and r: "shp_rcont \<alpha> (lift_sdl (SdL_fun \<phi>))" and Z: "Z \<in> space S"
   shows "{\<omega>\<in>space M. c \<le> app_sdl (SdL_fdia \<alpha> (lift_sdl (SdL_fun \<phi>))) (Z, \<omega>) ()} \<in> sets M"
@@ -527,7 +527,7 @@ text \<open> The general form. The fresh prefix @{term \<alpha>} ends (if at all
   @{term \<phi>} at the end state of @{term \<alpha>}. \<close>
 
 theorem dfresh_diff_split:
-  assumes x: "vwb_lens x" and c2: "sde_c2 x H \<phi>" and sm: "sde_meas S x b \<sigma> H"
+  assumes c2: "sde_c2 x H \<phi>" and sm: "sde_meas S x b \<sigma> H"
     and \<phi>m: "\<phi> \<in> borel_measurable S" and nn: "\<And>s. 0 \<le> \<phi> s"
     and gen: "H \<longrightarrow>\<^sub>S L x b \<sigma> (SdL_fun \<phi>) \<le> 0"
     and c: "0 < c" and fe: "dfresh_end P \<alpha> Z"
@@ -549,7 +549,7 @@ text \<open> The split with the probability of the second part bounded by @{term
   expected certificate at the end of the prefix. \<close>
 
 lemma dfresh_diff_split_q:
-  assumes x: "vwb_lens x" and c2: "sde_c2 x H \<phi>" and sm: "sde_meas S x b \<sigma> H"
+  assumes c2: "sde_c2 x H \<phi>" and sm: "sde_meas S x b \<sigma> H"
     and \<phi>m: "\<phi> \<in> borel_measurable S" and nn: "\<And>s. 0 \<le> \<phi> s"
     and gen: "H \<longrightarrow>\<^sub>S L x b \<sigma> (SdL_fun \<phi>) \<le> 0"
     and c: "0 < c" and fe: "dfresh_end P \<alpha> Z" and q: "0 \<le> q"
@@ -564,7 +564,7 @@ proof -
     "{\<omega>\<in>space M. ereal c \<le> app_sdl (SdL_fdia (\<alpha> ; SDE_fresh1 x b \<sigma> H) (lift_sdl (SdL_fun \<phi>))) (Z, \<omega>) ()}
         \<subseteq> {\<omega>\<in>space M. ereal c \<le> app_sdl (SdL_fdia \<alpha> (lift_sdl (SdL_fun \<phi>))) (Z, \<omega>) ()} \<union> B"
     "ennreal c * emeasure M B \<le> (\<integral>\<^sup>+\<omega>. indicator {\<omega>\<in>space M. dends \<alpha> Z \<omega>} \<omega> * ennreal (\<phi> (dend_state \<alpha> Z \<omega>)) \<partial>M)"
-    using dfresh_diff_split[OF x c2 sm \<phi>m nn gen c fe] by blast
+    using dfresh_diff_split[OF c2 sm \<phi>m nn gen c fe] by blast
   have "ennreal c * emeasure M B \<le> ennreal (c * q)" using B(3) exp by (rule order_trans)
   then have "ennreal (c * measure M B) \<le> ennreal (c * q)"
     using c by (simp add: finite_measure.emeasure_eq_measure[OF fm] ennreal_mult)
@@ -578,7 +578,7 @@ text \<open> The bound in probabilities: if the expected certificate at the end 
   the prefix does, plus @{term q}. \<close>
 
 theorem dfresh_diff_prob:
-  assumes x: "vwb_lens x" and c2: "sde_c2 x H \<phi>" and sm: "sde_meas S x b \<sigma> H"
+  assumes c2: "sde_c2 x H \<phi>" and sm: "sde_meas S x b \<sigma> H"
     and \<phi>m: "\<phi> \<in> borel_measurable S" and nn: "\<And>s. 0 \<le> \<phi> s"
     and gen: "H \<longrightarrow>\<^sub>S L x b \<sigma> (SdL_fun \<phi>) \<le> 0"
     and c: "0 < c" and fe: "dfresh_end P \<alpha> Z"
@@ -592,7 +592,7 @@ proof -
   let ?Pre = "{\<omega>\<in>space M. ereal c \<le> app_sdl (SdL_fdia \<alpha> (lift_sdl (SdL_fun \<phi>))) (Z, \<omega>) ()}"
   have fm: "finite_measure M" by (rule prob_space.finite_measure[OF sdl_prob_space])
   obtain B where B: "B \<in> sets M" "?Ev \<subseteq> ?Pre \<union> B" and mB: "measure M B \<le> q"
-    using dfresh_diff_split_q[OF x c2 sm \<phi>m nn gen c fe q exp] by blast
+    using dfresh_diff_split_q[OF c2 sm \<phi>m nn gen c fe q exp] by blast
   have "measure M ?Ev \<le> measure M (?Pre \<union> B)"
     by (rule finite_measure.finite_measure_mono[OF fm B(2)]) (use pre B(1) in blast)
   also have "\<dots> \<le> measure M ?Pre + measure M B"
@@ -664,7 +664,7 @@ text \<open> The form of @{thm [source] ddiff}: a bound @{term "k * p"} on the p
   random state (no deterministic end state is assumed), followed by the SDE on fresh noise. \<close>
 
 theorem dfresh_diff:
-  assumes x: "vwb_lens x" and c2: "sde_c2 x H \<phi>" and sm: "sde_meas S x b \<sigma> H"
+  assumes c2: "sde_c2 x H \<phi>" and sm: "sde_meas S x b \<sigma> H"
     and \<phi>m: "\<phi> \<in> borel_measurable S" and nn: "\<And>s. 0 \<le> \<phi> s"
     and gen: "H \<longrightarrow>\<^sub>S L x b \<sigma> (SdL_fun \<phi>) \<le> 0"
     and k: "0 < k" and fe: "dfresh_end P \<alpha> Z"
@@ -678,7 +678,7 @@ next
   note e = dfresh_prefix_empty[OF nn k pre]
   have "\<P>(\<omega> in M. ereal k \<le> app_sdl (SdL_fdia (\<alpha> ; SDE_fresh1 x b \<sigma> H) (lift_sdl (SdL_fun \<phi>))) (Z, \<omega>) ())
       \<le> \<P>(\<omega> in M. ereal k \<le> app_sdl (SdL_fdia \<alpha> (lift_sdl (SdL_fun \<phi>))) (Z, \<omega>) ()) + p"
-    by (rule dfresh_diff_prob[OF x c2 sm \<phi>m nn gen k fe _ dfresh_prefix_p0[OF nn k pre] dfresh_prefix_exp[OF nn k pre]])
+    by (rule dfresh_diff_prob[OF c2 sm \<phi>m nn gen k fe _ dfresh_prefix_p0[OF nn k pre] dfresh_prefix_exp[OF nn k pre]])
        (use False e in \<open>simp only: not_le sets.empty_sets\<close>)
   then show ?thesis using False e by simp
 qed
@@ -790,7 +790,7 @@ end
 context sdl_fresh
 begin
 theorem dfresh_box_diff_safe_prob_inner:
-  assumes x: "vwb_lens x" and c2: "sde_c2 x H \<phi>" and sm: "sde_meas S x b \<sigma> H"
+  assumes c2: "sde_c2 x H \<phi>" and sm: "sde_meas S x b \<sigma> H"
     and \<phi>m: "\<phi> \<in> borel_measurable S" and nn: "\<And>s. 0 \<le> \<phi> s"
     and gen: "H \<longrightarrow>\<^sub>S L x b \<sigma> (SdL_fun \<phi>) \<le> 0"
     and c: "0 < c" and fe: "dfresh_end P \<alpha> Z"
@@ -805,7 +805,7 @@ proof -
     "{\<omega>\<in>space M. ereal c \<le> app_sdl (SdL_fdia (\<alpha> ; SDE_fresh1 x b \<sigma> H) (lift_sdl (SdL_fun \<phi>))) (Z, \<omega>) ()}
         \<subseteq> {\<omega>\<in>space M. ereal c \<le> app_sdl (SdL_fdia \<alpha> (lift_sdl (SdL_fun \<phi>))) (Z, \<omega>) ()} \<union> B"
     and mB: "measure M B \<le> q"
-    using dfresh_diff_split_q[OF x c2 sm \<phi>m nn gen c fe q exp] by blast
+    using dfresh_diff_split_q[OF c2 sm \<phi>m nn gen c fe q exp] by blast
   have CB: "C \<union> B \<in> sets M" using C B(1) by blast
   have "measure M (C \<union> B) \<le> measure M C + q" using measure_Un_le[OF C B(1)] mB by linarith
   then have "1 - (measure M C + q) \<le> measure M (space M - (C \<union> B))"
@@ -820,7 +820,7 @@ proof -
 qed
 
 theorem dfresh_box_diff_safe_inner:
-  assumes x: "vwb_lens x" and c2: "sde_c2 x H \<phi>" and sm: "sde_meas S x b \<sigma> H"
+  assumes c2: "sde_c2 x H \<phi>" and sm: "sde_meas S x b \<sigma> H"
     and \<phi>m: "\<phi> \<in> borel_measurable S" and nn: "\<And>s. 0 \<le> \<phi> s"
     and gen: "H \<longrightarrow>\<^sub>S L x b \<sigma> (SdL_fun \<phi>) \<le> 0"
     and k: "0 < k" and fe: "dfresh_end P \<alpha> Z"
@@ -836,7 +836,7 @@ next
   note e = dfresh_prefix_empty[OF nn k pre]
   have "{\<omega>\<in>space M. ereal k \<le> app_sdl (SdL_fdia \<alpha> (lift_sdl (SdL_fun \<phi>))) (Z, \<omega>) ()} \<subseteq> {}"
     using False e by (simp only: not_le)
-  from dfresh_box_diff_safe_prob_inner[OF x c2 sm \<phi>m nn gen k fe sets.empty_sets this
+  from dfresh_box_diff_safe_prob_inner[OF c2 sm \<phi>m nn gen k fe sets.empty_sets this
       dfresh_prefix_p0[OF nn k pre] dfresh_prefix_exp[OF nn k pre] unsafe]
   show ?thesis by simp
 qed
@@ -846,7 +846,7 @@ text \<open> Safety in the general form: with probability at least @{term "1 - (
   reaches @{term c} and @{term "c * q"} bounds the expected certificate at the prefix's end. \<close>
 
 theorem dfresh_box_diff_safe_prob:
-  assumes x: "vwb_lens x" and c2: "sde_c2 x H \<phi>" and sm: "sde_meas S x b \<sigma> H"
+  assumes c2: "sde_c2 x H \<phi>" and sm: "sde_meas S x b \<sigma> H"
     and \<phi>m: "\<phi> \<in> borel_measurable S" and nn: "\<And>s. 0 \<le> \<phi> s"
     and gen: "H \<longrightarrow>\<^sub>S L x b \<sigma> (SdL_fun \<phi>) \<le> 0"
     and c: "0 < c" and fe: "dfresh_end P \<alpha> Z"
@@ -861,7 +861,7 @@ proof -
   obtain A where A: "A \<in> sets M"
     "1 - (\<P>(\<omega> in M. ereal c \<le> app_sdl (SdL_fdia \<alpha> (lift_sdl (SdL_fun \<phi>))) (Z, \<omega>) ()) + q) \<le> measure M A"
     "\<forall>\<omega>\<in>A. \<forall>v \<in> tr_states (SHP_trace (\<alpha> ; SDE_fresh1 x b \<sigma> H) (Z, \<omega>) ()). safe (fst v)"
-    using dfresh_box_diff_safe_prob_inner[OF x c2 sm \<phi>m nn gen c fe pre order_refl q exp unsafe] by blast
+    using dfresh_box_diff_safe_prob_inner[OF c2 sm \<phi>m nn gen c fe pre order_refl q exp unsafe] by blast
   show ?thesis using A(2) prob_space.prob_inner_le[OF sdl_prob_space A(1) _ evs] A(3) by fastforce
 qed
 
@@ -870,7 +870,7 @@ text \<open> Safety in the form of @{thm [source] dbox_diff_safe}, after a fresh
   premise; this form follows when the safe event is measurable. \<close>
 
 theorem dfresh_box_diff_safe:
-  assumes x: "vwb_lens x" and c2: "sde_c2 x H \<phi>" and sm: "sde_meas S x b \<sigma> H"
+  assumes c2: "sde_c2 x H \<phi>" and sm: "sde_meas S x b \<sigma> H"
     and \<phi>m: "\<phi> \<in> borel_measurable S" and nn: "\<And>s. 0 \<le> \<phi> s"
     and gen: "H \<longrightarrow>\<^sub>S L x b \<sigma> (SdL_fun \<phi>) \<le> 0"
     and k: "0 < k" and fe: "dfresh_end P \<alpha> Z"
@@ -882,12 +882,12 @@ proof -
   obtain A where A: "A \<in> sets M"
     "1 - p \<le> measure M A"
     "\<forall>\<omega>\<in>A. \<forall>v \<in> tr_states (SHP_trace (\<alpha> ; SDE_fresh1 x b \<sigma> H) (Z, \<omega>) ()). safe (fst v)"
-    using dfresh_box_diff_safe_inner[OF x c2 sm \<phi>m nn gen k fe pre unsafe] by blast
+    using dfresh_box_diff_safe_inner[OF c2 sm \<phi>m nn gen k fe pre unsafe] by blast
   show ?thesis using A(2) prob_space.prob_inner_le[OF sdl_prob_space A(1) _ evs] A(3) by fastforce
 qed
 
 theorem dfresh_box_diff_inner:
-  assumes x: "vwb_lens x" and c2: "sde_c2 x H \<phi>" and sm: "sde_meas S x b \<sigma> H"
+  assumes c2: "sde_c2 x H \<phi>" and sm: "sde_meas S x b \<sigma> H"
     and \<phi>m: "\<phi> \<in> borel_measurable S" and nn: "\<And>s. 0 \<le> \<phi> s"
     and gen: "H \<longrightarrow>\<^sub>S L x b \<sigma> (SdL_fun \<phi>) \<le> 0"
     and k: "0 < k" and fe: "dfresh_end P \<alpha> Z"
@@ -906,7 +906,7 @@ next
     "{\<omega>\<in>space M. ereal k \<le> app_sdl (SdL_fdia (\<alpha> ; SDE_fresh1 x b \<sigma> H) (lift_sdl (SdL_fun \<phi>))) (Z, \<omega>) ()}
         \<subseteq> {\<omega>\<in>space M. ereal k \<le> app_sdl (SdL_fdia \<alpha> (lift_sdl (SdL_fun \<phi>))) (Z, \<omega>) ()} \<union> B"
     and mB: "measure M B \<le> p"
-    using dfresh_diff_split_q[OF x c2 sm \<phi>m nn gen k fe dfresh_prefix_p0[OF nn k pre] dfresh_prefix_exp[OF nn k pre]] by blast
+    using dfresh_diff_split_q[OF c2 sm \<phi>m nn gen k fe dfresh_prefix_p0[OF nn k pre] dfresh_prefix_exp[OF nn k pre]] by blast
   have h: "(ereal (- k) < - a) = (a < ereal k)" for a by (cases a) simp_all
   have "1 - p \<le> measure M (space M - B)"
     using prob_space.prob_compl[OF sdl_prob_space B(1)] mB by simp
@@ -924,7 +924,7 @@ text \<open> The box of the composite, as @{thm [source] dbox_diff}: with probab
   @{term "1 - p"}, the box of the negated certificate stays above @{term "-k"}. \<close>
 
 theorem dfresh_box_diff:
-  assumes x: "vwb_lens x" and c2: "sde_c2 x H \<phi>" and sm: "sde_meas S x b \<sigma> H"
+  assumes c2: "sde_c2 x H \<phi>" and sm: "sde_meas S x b \<sigma> H"
     and \<phi>m: "\<phi> \<in> borel_measurable S" and nn: "\<And>s. 0 \<le> \<phi> s"
     and gen: "H \<longrightarrow>\<^sub>S L x b \<sigma> (SdL_fun \<phi>) \<le> 0"
     and k: "0 < k" and fe: "dfresh_end P \<alpha> Z"
@@ -934,7 +934,7 @@ theorem dfresh_box_diff:
 proof -
   have h: "(ereal (- k) < - a) = (a < ereal k)" for a by (cases a) simp_all
   have "\<P>(\<omega> in M. ereal k \<le> app_sdl (SdL_fdia (\<alpha> ; SDE_fresh1 x b \<sigma> H) (lift_sdl (SdL_fun \<phi>))) (Z, \<omega>) ()) \<le> p"
-    by (rule dfresh_diff[OF x c2 sm \<phi>m nn gen k fe pre])
+    by (rule dfresh_diff[OF c2 sm \<phi>m nn gen k fe pre])
   moreover have "{\<omega>\<in>space M. - ereal k < app_sdl (dfbox (\<alpha> ; SDE_fresh1 x b \<sigma> H) (- lift_sdl (SdL_fun \<phi>))) (Z, \<omega>) ()}
       = space M - {\<omega>\<in>space M. ereal k \<le> app_sdl (SdL_fdia (\<alpha> ; SDE_fresh1 x b \<sigma> H) (lift_sdl (SdL_fun \<phi>))) (Z, \<omega>) ()}"
     by (auto simp: dfbox_def uminus_app h not_le)

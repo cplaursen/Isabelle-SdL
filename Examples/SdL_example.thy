@@ -99,9 +99,6 @@ proof -
   have "\<P>(\<omega> in M. ereal 1 \<le> app_sdl (SdL_fdia (dSHP_example) ?f) Z \<omega>) \<le> 1/3"
     unfolding dSHP_example_def
   proof (rule ddiff[where Z' = "[x \<leadsto> x/2] Z"])
-    show "vwb_lens x" by simp
-    show "sde_coeffs x (- $x / 2)\<^sub>e ($x)\<^sub>e H" by (rule example_coeffs)
-    show "sde_open x H" by (rule example_open)
     show "sde_c2 x H (x\<^sup>2 + y\<^sup>2)\<^sub>e" by (rule example_c2)
     show "0 < (1::real)" by simp
     show "0 \<le> ?f"

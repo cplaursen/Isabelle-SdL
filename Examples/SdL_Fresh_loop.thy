@@ -768,7 +768,7 @@ lemma dSDE_fresh_fin:
   shows "tr_fin (SHP_trace (SDE_fresh1 x b \<sigma> H) (k, \<omega>) ()) = (if SHP_time (SDE1_time x b \<sigma> H) k \<omega> = \<infinity> then None else
      map_option (\<lambda>k'. (k', \<theta> (real_of_ereal (SHP_time (SDE1_time x b \<sigma> H) k \<omega>)) \<omega>))
        (SHP_process (SDE1_time x b \<sigma> H) k (real_of_ereal (SHP_time (SDE1_time x b \<sigma> H) k \<omega>)) \<omega>))"
-  unfolding dSDE_fresh_eq dflow_fields_starts[OF SDE_fresh_starts[OF x]]
+  unfolding dSDE_fresh_eq dflow_fields_starts[OF SDE_fresh_starts]
   by (simp add: SDE_fresh_time_def SHP_process_clocked)
 
 text \<open> Almost surely, the fresh SDE ends (if at all) on the frontier of the slice of its domain. \<close>
@@ -795,7 +795,7 @@ proof -
   have ng: "\<not> sde_good_md x b (\<lambda>k _. \<sigma> k) H k \<omega>'" for \<omega>'
     using n by (simp add: sde_good_md_def sde_ok_md_real)
   show ?thesis
-    unfolding dSDE_fresh_eq dflow_fields_starts[OF SDE_fresh_starts[OF x]]
+    unfolding dSDE_fresh_eq dflow_fields_starts[OF SDE_fresh_starts]
     using ng by (simp add: SDE_fresh_time_def SHP_process_clocked SHP_process_SDE_md SHP_time_SDE_md sde_T_md_def \<theta>_0 fun_eq_iff
         zero_ereal_def zero_ennreal.rep_eq)
 qed
@@ -1088,7 +1088,7 @@ qed
 
 lemma dshp_rcont_body: "shp_rcont dfbody ftemp"
   unfolding dfbody_def dfupdate_state_def dfassign_def dfOn_SDE_def dfOff_SDE_def
-  by (intro dshp_rcont_seq dshp_rcont_cond dshp_rcont_assign dshp_rcont_dSDE_fresh temp_c2) simp_all
+  by (intro dshp_rcont_seq dshp_rcont_cond dshp_rcont_assign dshp_rcont_dSDE_fresh temp_c2)
 
 lemma body_event_sets:
   "{z \<in> space (S \<Otimes>\<^sub>M M). ereal c < app_sdl (SdL_fdia dfbody ftemp) z ()} \<in> sets (S \<Otimes>\<^sub>M M)"
@@ -1165,10 +1165,10 @@ proof -
   have P: "\<P>(\<omega> in M. ereal (sOff c) \<le> app_sdl (SdL_fdia (dfassign id ; dfOff_SDE) ?g) (k, \<omega>) ())
       \<le> sOff 25 / sOff c"
     unfolding dfOff_SDE_def
-    by (rule dfresh_diff[OF _ Off_scale_c2 Off_meas \<phi>m nn Off_scale_gen sc fe pre]) simp
+    by (rule dfresh_diff[OF Off_scale_c2 Off_meas \<phi>m nn Off_scale_gen sc fe pre])
   have E': "{\<omega>\<in>space M. ereal (sOff c) \<le> app_sdl (SdL_fdia (dfassign id ; dfOff_SDE) ?g) (k, \<omega>) ()} \<in> sets M"
     by (rule dfresh_dfdia_sets[OF dfresh_meas_seq[OF dfresh_meas_assign dfresh_meas_Off] lift_fun_meas[OF \<phi>m] _ k])
-      (simp_all add: dfassign_def dfOff_SDE_def dshp_rcont_seq dshp_rcont_assign dshp_rcont_dSDE_fresh[OF _ Off_scale_c2])
+      (simp_all add: dfassign_def dfOff_SDE_def dshp_rcont_seq dshp_rcont_assign dshp_rcont_dSDE_fresh[OF Off_scale_c2])
   have incl: "{\<omega>\<in>space M. ereal c < app_sdl (SdL_fdia dfOff_SDE ftemp) (k, \<omega>) ()}
       \<subseteq> {\<omega>\<in>space M. ereal (sOff c) \<le> app_sdl (SdL_fdia (dfassign id ; dfOff_SDE) ?g) (k, \<omega>) ()}"
   proof safe
