@@ -394,7 +394,7 @@ Per the user (2026-12-03), every item here is part of the target, not optional.
       `P(c < ⟨system⟩ temp) ≤ p(T)` with a true time horizon (Decision 11).
       Record the change of statement in SOUNDNESS.md, under a new entry that
       references #33.
-    - [ ] MS.5 (Milestone B) matrix diffusion with several noises; d-dim fresh
+    - [x] MS.5 (Milestone B) matrix diffusion with several noises; d-dim fresh
       model (Ito MD.8). Design: `notes/ms5_design.md` (phases F, M, optional S).
       Decision: several noises = `'i::finite` columns in a new `sdl_multi_brownian`;
       the one-driver program stays as is (phase S would make it the `unit` instance).
@@ -431,7 +431,7 @@ Per the user (2026-12-03), every item here is part of the target, not optional.
           chain `SdL_Base` … `SdL_Syntax` at `a3e5f3b`, against `Ito_Integral`
           `58e078b` and `Brownian_Motion` `3986c90` (`-b -j 1 -o threads=2`, 4:48), no
           Error/SORRY/Legacy; Windows minimum 6.98 GiB. Command in AGENTS.md.
-      - [ ] Phase S (user decision 2026-12-09: do it; dedup outweighs effort): the
+      - [x] Phase S (user decision 2026-12-09: do it; dedup outweighs effort): the
         one-driver program as the `unit` instance of `sdl_multi_brownian`, and the
         `SdL_Multi` session removed. Design and steps S1–S8: `notes/ms5_design.md`,
         Phase S (E0: mandatory qualifier `rmb:` and unprefixed sublocales).
@@ -463,6 +463,10 @@ Per the user (2026-12-03), every item here is part of the target, not optional.
           `SDE_md_ae_ref`, cited by SOUNDNESS #36–38) proved from the generic lemma via
           `rmb.ito_lsde_props_multi_md_single`; prose of the SDE/fresh theories updated.
           IC2 `ok` to `SdL_Syntax_Examples`.
+        - [x] S8: SOUNDNESS #42, Decisions 20–21, README. Builds 2026-12-10: Isabelle2025-2
+          to `SdL_Syntax` (3:05) and the Isabelle2026 / `afp-2026` release build of the
+          chain (3:18; base sessions unchanged and reused), no Error/SORRY/Legacy; Windows
+          minimum 8.0 GiB. Net change of phase S: about −2.1k lines, one session fewer.
 - Probabilistic choice `⊕` rules: first fix the known gap (independent
   randomness per choice, not one global `U`), then prove the rules.
 
@@ -1119,6 +1123,14 @@ segment, right-continuity on `[0, tr_dur j)` (value ⊥ where undefined). The di
     unchanged. Overloading by type selects the fresh variants; the SDE syntax
     names the locale constant of the context. `SdL_Syntax_Examples` proves the
     restated examples equal to the original definitions.
+20. Decided 2026-12-09 (MS.5): several noises are `'i::finite` columns in the locale
+    `sdl_multi_brownian` (fresh: `sdl_multi_fresh`). The one-driver program is the
+    `'i = unit` instance: `sdl_brownian`/`sdl_fresh` are unprefixed sublocales, and there is
+    no duplicated one-driver chain (SOUNDNESS #42).
+21. Decided 2026-12-09 (user: deduplication outweighs effort): the `SdL_Multi` session is
+    removed. The generic chain lives in `SDE/`/`Fresh/` under the `_MD` theory names, and
+    `SdL = SdL_Fresh +`. Decision 18's chain is now `SdL_Base < SdL_Time < SdL_Superdense <
+    SdL_SDE < SdL_Fresh < SdL < SdL_Syntax`.
 
 ## Appendix: Multidimensional Itô calculus (Ito_Integral work)
 

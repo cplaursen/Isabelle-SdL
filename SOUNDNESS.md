@@ -722,3 +722,43 @@ outcome. A positive finite endpoint is still observed only at a left limit.
     `dSDE_fresh_md_end_frontier`.
   - In Ito_Integral `Ito_Dynkin_Vector_Extras`: `ito_c2_on_md_blinfun_affine` and
     `ito_c2_on_md_compose_real_on`.
+
+### 42. Several drivers; the one-driver program is the `unit` instance (MS.5; PLAN Decisions 20–21)
+No soundness defect. This entry records how the MS.5 restructuring changed locales and
+internal statements (phases F and S of `notes/ms5_design.md`).
+- (i) Phase F: `sdl_fresh` is regrouped as `sdl_brownian + sdl_fresh_base + W_θ/W_δ`. The
+  parameters and assumptions are identical, so the predicate is unchanged. Only
+  `sdl_fresh_axioms`/`.intro` changed, and `fresh_model_sdl_fresh` was adapted. `W_θ`/`W_δ`
+  remain unused.
+- (ii) Phase F: the generic rules and the fresh machinery live in the driver-free locales
+  `sdl_filtered`/`sdl_fresh_base`. Their statements are unchanged.
+- (iii) Phase S: `sdl_brownian` and `sdl_fresh` are unprefixed sublocales of
+  `sdl_multi_brownian`/`sdl_multi_fresh` at `'i = unit` (`SdL_SDE_Kernel_MD`,
+  `SHP_Fresh_Time`), and the one-driver program is that instance. Every user-facing name
+  keeps its text. This was checked by restating the 55 API statements verbatim in a scratch
+  theory before and after the cut; Examples, Platzer and Syntax are unchanged.
+  - Semantics: the kernel is selected progressive in `multi_past (λ_. W)` instead of in the
+    natural filtration of `W`. That gives a different version for each start, but an
+    a.s.-equal one, so no user-facing statement changes and #36–38 still apply.
+    `SDE_md_ae_ref_single` keeps the old text of `SDE_md_ae_ref` and is proved from the
+    generic lemma.
+  - Internal lemmas that now exist only in the generic form: `sde_param_coeffs_md`,
+    `sde_slice_param_coeffs_md`, `sde_kernel_md` (definition and lemma),
+    `sde_kernel_md_left_measurable`, `sde_kernel_md_section`,
+    `sde_kernel_md_section_good_AE`, `sde_slice_kernel_md` (column form),
+    `sde_slice_kernel_md_unit`, `sde_slice_kernel_md_natural`,
+    `sde_slice_kernel_md_good_AE`, `sde_ok_md_slice`, `sde_reference_md_exists`,
+    `sde_run_md_good_AE`, `sde_run_md_ae_ref`, `SDE_md_ae_ref`,
+    `sde_kernel_md_natural_data`, `sde_cross_md_measurable`, `sde_cross_md_event`,
+    `sde_hit_md_measurable`, `sde_kernel_md_natural_slice`, `sde_reference_md`
+    (definition) and `sde_reference_md_props`. None was used outside the deleted one-driver
+    blocks.
+  - What changed in their text: the reference premise `ito_lsde_props_md … (λv. σ (put k v) ())`
+    became `rmb.ito_lsde_props_multi_md … (λi v. σ (put k v) i)`, which is equivalent at
+    unit by `ito_lsde_props_multi_md_single`. The filtrations `past`/`ito_natural_future`
+    became `rmb.multi_past`/`rmb.multi_natural_future`. `sde_unit_column` is deleted.
+  - Naming: `sdl_multi_brownian` imports `relative_multi_brownian` under the mandatory
+    qualifier `rmb`, because unqualified its abbreviation `X` clashes with
+    `borel_brownian_motion.X` (experiment E0). The assumptions of `sdl_multi_fresh` are named
+    `W_θ_multi`/`W_δ_multi`, with unchanged text: under the global interpretation
+    `fresh_model: sdl_fresh`, equal names gave a duplicate-fact error.

@@ -73,7 +73,8 @@ SdL uses superdense time (PLAN.md, Decisions 13 and 14, Phase 7). `SHP` defines
 `shp`, the type of traces of segments, and `SdL` defines their diamond `⟨α⟩f`.
 Use `α ; β` for trace sequencing. `SdL_measurable`, `SdL_box`, and `SHP_Fresh`
 provide measurability, boxes, and fresh randomness. `SdL_SDE_Trace` provides
-`SDE` (Euclidean state, one Brownian driver) and its scalar abbreviation `SDE1`;
+`SDE` (Euclidean state, one diffusion column per Brownian driver; the one-driver
+program is the `'i = unit` instance) and its scalar abbreviation `SDE1`;
 `SHP_Fresh` provides the corresponding fresh programs.
 
 The underlying time-only theory uses `shp_time` (`SHP_Time`), `;ₜ` and `⟨α⟩ₜ f`
