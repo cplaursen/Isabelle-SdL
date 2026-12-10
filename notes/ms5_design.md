@@ -514,8 +514,10 @@ with `--command-timeout 120`.
       `()` in `pflow_reg (λ_::unit. …) ()` is unrelated to the noise index).
     - `@{const SDE_fresh_time}`-style antiquotations in text that no longer resolve: write
       `@{term …}`.
-    - `W_θ`/`W_δ` of `sdl_multi_fresh` are shadowed by `sdl_fresh`'s own: intended, since they are
-      textually equal at unit.
+    - `W_θ`/`W_δ` of `sdl_multi_fresh` are shadowed by `sdl_fresh`'s own inside the locale, but the
+      global interpretation `fresh_model: sdl_fresh` rejects them (`Duplicate fact declaration
+      fresh_model.W_θ`). Done in S6: the `sdl_multi_fresh` assumptions are named `W_θ_multi` and
+      `W_δ_multi` (text unchanged); `sdl_fresh` keeps `W_θ`/`W_δ`.
   - Why O: the step is mechanical, but a failure needs a judgement on whether a fix keeps the
     statement text. If the cut cannot be closed, revert to the S5 commit.
 
@@ -579,8 +581,8 @@ with `--command-timeout 120`.
    declared in a `context sdl_brownian`/`context sdl_fresh` block, or in the `sdl_fresh` locale,
    may also be declared in a `sdl_multi_brownian`/`sdl_multi_fresh` block. Extract the pairs
    (context, name) with a small awk/python pass over `context X begin … end` blocks in
-   `SDE/ Fresh/`, and intersect. The only allowed overlap is the locale assumptions `W_θ` and
-   `W_δ`.
+   `SDE/ Fresh/`, and intersect. No overlap is allowed (after S6 the locale assumptions
+   of `sdl_multi_fresh` are `W_θ_multi`/`W_δ_multi`).
 3. **Move-only diffs (S2–S5).** The added lines must be the removed lines, apart from theory
    headers, `begin`/`end`, imports and blank lines:
    `diff <(git diff HEAD -- Multi | grep '^-[^-]' | cut -c2- | grep -v '^\(theory\|  imports\|begin\|end\)' | sort) <(git diff HEAD -- SDE Fresh | grep '^+[^+]' | cut -c2- | grep -v '^\(  imports\|begin\|end\)' | sort)`

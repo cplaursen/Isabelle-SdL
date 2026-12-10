@@ -76,14 +76,8 @@ begin
 text \<open> The SDE is the embedding of the Euclidean SDE of @{text SdL_SDE_Sem_MD}: one segment, which
   ends at the exit time when the path has a left limit there. \<close>
 
-definition SDE :: "('v::euclidean_space \<Longrightarrow> 's) \<Rightarrow> ('s \<Rightarrow> 'v) \<Rightarrow> ('s \<Rightarrow> unit \<Rightarrow> 'v) \<Rightarrow> ('s \<Rightarrow> bool) \<Rightarrow> ('a, 's) shp" where
-"SDE x b \<sigma> H = dflow (SDE_time x b \<sigma> H)"
-
 abbreviation SDE1 :: "(real \<Longrightarrow> 's) \<Rightarrow> ('s \<Rightarrow> real) \<Rightarrow> ('s \<Rightarrow> real) \<Rightarrow> ('s \<Rightarrow> bool) \<Rightarrow> ('a, 's) shp" where
   "SDE1 x b \<sigma> H \<equiv> SDE x b (\<lambda>k _. \<sigma> k) H"
-
-lemma dfdia_dSDE_md: "0 \<le> f \<Longrightarrow> SdL_fdia (SDE x b \<sigma> H) f = \<langle>SDE_time x b \<sigma> H\<rangle>\<^sub>T f"
-  unfolding SDE_def by (rule dfdia_dflow[OF SDE_md_starts])
 
 lemma dfdia_dSDE: "vwb_lens x \<Longrightarrow> 0 \<le> f \<Longrightarrow> SdL_fdia (SDE1 x b \<sigma> H) f = \<langle>SDE1_time x b \<sigma> H\<rangle>\<^sub>T f"
   by (rule dfdia_dSDE_md)
@@ -92,19 +86,6 @@ text \<open> @{text "mon'"} without the condition on the sign of the bound: unde
   longer contribute 0. The states are those of the SDE path up to the exit
   (@{thm [source] states_dflow}), all in the closure of the slice (as in
   @{thm [source] SDE_md_mon}); a start outside the domain is the only state. \<close>
-
-lemma dSDE_md_mon:
-  assumes x: "vwb_lens x" and Hk: "H k"
-    and f: "\<And>v. v \<in> closure {v. H (put\<^bsub>x\<^esub> k v)} \<Longrightarrow> app_sdl f (put\<^bsub>x\<^esub> k v) \<omega> \<le> l"
-  shows "app_sdl (SdL_fdia (SDE x b \<sigma> H) f) k \<omega> \<le> l"
-  unfolding dfdia_app SDE_def states_dflow[OF SDE_md_starts]
-proof (rule SUP_least, safe)
-  fix t v
-  assume t: "0 \<le> t" "SHP_process (SDE_time x b \<sigma> H) k t \<omega> = Some v"
-  obtain u where "u \<in> closure {v. H (put\<^bsub>x\<^esub> k v)}" "v = put\<^bsub>x\<^esub> k u"
-    using SDE_md_process_closure[OF x Hk t(2)] by blast
-  then show "app_sdl f v \<omega> \<le> l" using f by simp
-qed
 
 lemma dSDE_mon:
   assumes "vwb_lens x" "sde_open x H" "H k"

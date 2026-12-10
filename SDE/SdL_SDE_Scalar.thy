@@ -83,19 +83,6 @@ lemma SDE1_not_ok_fdia:
   "\<not> sde_ok x b \<sigma> H k \<Longrightarrow> (\<langle>SDE1_time x b \<sigma> H\<rangle>\<^sub>T f) k \<omega> = app_sdl f k \<omega>"
   by (rule SDE_md_not_ok_fdia) (simp add: sde_ok_md_real)
 
-lemma SDE_md_rcont_c2:
-  assumes c2: "sde_c2_md x H \<phi>"
-  shows "shp_time_rcont (SDE_time x b \<sigma> H) (SdL_fun \<phi>)"
-proof (rule SDE_md_rcont)
-  fix k \<omega> assume Hk: "H k"
-  have "continuous_on (closure {v. H (put\<^bsub>x\<^esub> k v)}) (\<lambda>v. \<phi> (put\<^bsub>x\<^esub> k v))"
-    using c2 Hk by (simp add: sde_c2_md_def)
-  then have "continuous_on {v. H (put\<^bsub>x\<^esub> k v)} (\<lambda>v. \<phi> (put\<^bsub>x\<^esub> k v))"
-    by (rule continuous_on_subset) (rule closure_subset)
-  then show "continuous_on {v. H (put\<^bsub>x\<^esub> k v)} (\<lambda>v. app_sdl (SdL_fun \<phi>) (put\<^bsub>x\<^esub> k v) \<omega>)"
-    by (simp add: SdL_fun.rep_eq continuous_on_ereal)
-qed
-
 text \<open>Ville's inequality on the Euclidean program for the scalar side conditions, with the generator
   bound only on the slice through the start state, as for the scalar @{text SDE_ville_aux}
   and @{text SDE_ville_random_aux}.\<close>

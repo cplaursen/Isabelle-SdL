@@ -333,14 +333,8 @@ begin
 text \<open> The fresh SDE: the embedding of @{const SDE_fresh_time}, one segment along which the
   outcome is shifted by the elapsed time. \<close>
 
-definition SDE_fresh :: "('v::euclidean_space \<Longrightarrow> 's) \<Rightarrow> ('s \<Rightarrow> 'v) \<Rightarrow> ('s \<Rightarrow> unit \<Rightarrow> 'v) \<Rightarrow> ('s \<Rightarrow> bool) \<Rightarrow> ('a, 's) fshp" where
-"SDE_fresh x b \<sigma> H = dclocked \<theta> (SDE_time x b \<sigma> H)"
-
 abbreviation SDE_fresh1 :: "(real \<Longrightarrow> 's) \<Rightarrow> ('s \<Rightarrow> real) \<Rightarrow> ('s \<Rightarrow> real) \<Rightarrow> ('s \<Rightarrow> bool) \<Rightarrow> ('a, 's) fshp" where
   "SDE_fresh1 x b \<sigma> H \<equiv> SDE_fresh x b (\<lambda>k _. \<sigma> k) H"
-
-lemma dSDE_fresh_eq: "SDE_fresh x b \<sigma> H = dflow (SDE_fresh_time x b \<sigma> H)"
-  by (simp add: SDE_fresh_def SDE_fresh_time_def dclocked_eq)
 
 lemma dconsumes_dSDE_fresh: "dconsumes (SDE_fresh1 x b \<sigma> H)"
   by (simp add: SDE_fresh_def dconsumes_dclocked)

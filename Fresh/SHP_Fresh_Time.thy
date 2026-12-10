@@ -461,9 +461,9 @@ locale sdl_multi_fresh = sdl_multi_brownian M F W S + sdl_fresh_base M F S \<the
     and W :: "'i::finite \<Rightarrow> (real, 'a, real) stochastic_process"
     and S :: "'s measure" and \<theta> :: "real \<Rightarrow> 'a \<Rightarrow> 'a" and \<delta> :: "'a \<Rightarrow> 'a"
     and U :: "'a \<Rightarrow> real" +
-  assumes W_\<theta>: "\<And>i s t \<omega>. 0 \<le> s \<Longrightarrow> 0 \<le> t \<Longrightarrow> \<omega> \<in> space M \<Longrightarrow>
+  assumes W_\<theta>_multi: "\<And>i s t \<omega>. 0 \<le> s \<Longrightarrow> 0 \<le> t \<Longrightarrow> \<omega> \<in> space M \<Longrightarrow>
         process (W i) t (\<theta> s \<omega>) = process (W i) (s + t) \<omega> - process (W i) s \<omega>"
-    and W_\<delta>: "\<And>i t \<omega>. process (W i) t (\<delta> \<omega>) = process (W i) t \<omega>"
+    and W_\<delta>_multi: "\<And>i t \<omega>. process (W i) t (\<delta> \<omega>) = process (W i) t \<omega>"
 
 context sdl_multi_fresh
 begin
@@ -483,6 +483,12 @@ locale sdl_fresh = sdl_brownian W F S + sdl_fresh_base "proc_source W" F S \<the
   assumes W_\<theta>: "0 \<le> s \<Longrightarrow> 0 \<le> t \<Longrightarrow> \<omega> \<in> space M \<Longrightarrow>
         process W t (\<theta> s \<omega>) = process W (s + t) \<omega> - process W s \<omega>"
     and W_\<delta>: "process W t (\<delta> \<omega>) = process W t \<omega>"
+
+sublocale sdl_fresh \<subseteq> sdl_multi_fresh "proc_source W" F "\<lambda>_::unit. W" S \<theta> \<delta> U
+  by (intro sdl_multi_fresh.intro sdl_multi_fresh_axioms.intro sdl_multi_brownian_axioms
+      sdl_fresh_base_axioms) (simp_all add: W_\<theta> W_\<delta>)
+
+context sdl_fresh
 begin
 
 text \<open> The fresh SDE: the Euclidean SDE of @{text SdL_SDE_Sem_MD}, run under the remaining outcome,
@@ -490,14 +496,8 @@ text \<open> The fresh SDE: the Euclidean SDE of @{text SdL_SDE_Sem_MD}, run und
   outcome @{term "\<theta> s \<omega>"}, it is driven by @{term "\<lambda>t. process W t (\<theta> s \<omega>)"}, the
   increments of @{term W} after @{term s} (@{thm W_\<theta>}). \<close>
 
-definition SDE_fresh_time :: "('v::euclidean_space \<Longrightarrow> 's) \<Rightarrow> ('s \<Rightarrow> 'v) \<Rightarrow> ('s \<Rightarrow> unit \<Rightarrow> 'v) \<Rightarrow> ('s \<Rightarrow> bool) \<Rightarrow> ('a, 's) fshp_time" where
-"SDE_fresh_time x b \<sigma> H = clocked \<theta> (SDE_time x b \<sigma> H)"
-
 abbreviation SDE_fresh1_time :: "(real \<Longrightarrow> 's) \<Rightarrow> ('s \<Rightarrow> real) \<Rightarrow> ('s \<Rightarrow> real) \<Rightarrow> ('s \<Rightarrow> bool) \<Rightarrow> ('a, 's) fshp_time" where
   "SDE_fresh1_time x b \<sigma> H \<equiv> SDE_fresh_time x b (\<lambda>k _. \<sigma> k) H"
-
-lemma SDE_fresh_md_starts: "SHP_starts_time (SDE_fresh_time x b \<sigma> H)"
-  using SDE_md_starts[of x b \<sigma> H] by (auto simp: SHP_starts_time_def SDE_fresh_time_def SHP_process_clocked \<theta>_0)
 
 lemma SDE_fresh_starts: "vwb_lens x \<Longrightarrow> SHP_starts_time (SDE_fresh1_time x b \<sigma> H)"
   by (rule SDE_fresh_md_starts)

@@ -452,6 +452,13 @@ Per the user (2026-12-03), every item here is part of the target, not optional.
           to `Fresh/` (session `SdL_Fresh`); `SdL = SdL_Fresh +`. README/AGENTS updated.
           Checkpoint (fallback for S6): full 2025-2 build to `SdL_Syntax` passed (3:17,
           no Error/SORRY). The one-driver twins are still present.
+        - [x] S6 (Opus): unprefixed `sublocale sdl_brownian ⊆ sdl_multi_brownian` and
+          `sdl_fresh ⊆ sdl_multi_fresh` at `'i = unit`; every one-driver twin deleted
+          (+12/−2078 lines). Deviation: the `sdl_multi_fresh` assumptions are renamed
+          `W_θ_multi`/`W_δ_multi` (text unchanged), because the global interpretation
+          `fresh_model: sdl_fresh` rejected duplicate facts `W_θ`/`W_δ`. The 55 API
+          statements restate verbatim (scratch theory); consumers untouched; full 2025-2
+          build to `SdL_Syntax` passed (3:05, no Error/SORRY).
 - Probabilistic choice `⊕` rules: first fix the known gap (independent
   randomness per choice, not one global `U`), then prove the rules.
 
