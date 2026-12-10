@@ -693,16 +693,16 @@ Migration steps:
   - `dfresh_diff`: the `ddiff` form (`⟨α⟩φ ≤ k·p` on `space M` ⟹ `P(k ≤ ⟨α;SDE⟩φ) ≤ p`), via
     `dfresh_prefix_bound` (`dfresh_prefix_p0`, `dfresh_prefix_exp`, `dfresh_prefix_empty`).
   - Boxes: `dfresh_box_diff` (`1 − p ≤ P(−k < [α;SDE](−φ))`, event premise as `dbox_diff`),
-    `dfresh_box_diff_safe` (`1 − p ≤ P(every visited state safe)`; only the safe event must be
-    measurable, unlike `dbox_diff_safe`), general `dfresh_box_diff_safe_prob`
+    `dfresh_box_diff_safe` (`1 − p ≤ P(every visited state safe)`; since #43 the `_inner`
+    forms need no measurability premise), general `dfresh_box_diff_safe_prob`
     (`1 − (P(prefix ≥ c) + q) ≤ P(always safe)`), pathwise `dfresh_unsafe_reaches`.
   - Measurability: `dfresh_dfdia_sets`, `dshp_rcont_dSDE_fresh`, `dfresh_diff_events` (both diamond
     events are events for `dfresh_meas α`, `dshp_rcont α (lift φ)`, `Z ∈ space S`).
   - Premises vs `ddiff` (SOUNDNESS.md #29): `SHP_det_end` replaced by `dfresh_end`; `sde_coeffs`,
     `sde_open` dropped; added `sde_meas S x b σ H` and `φ ∈ borel_measurable S`; prefix bound only
     on `space M`.
-  - Open: the safe event of `dfresh_box_diff_safe(_prob)` stays a premise (no right-continuity
-    lemma for indicator formulas). Prefixes that themselves end with an SDE are covered through
+  - Closed 2026-12-10 (Decision 22.1, SOUNDNESS #43): the `_inner` rules need no safe-event
+    premise, and the old rules are corollaries. Prefixes that themselves end with an SDE are covered through
     `dfresh_end_seq`/`dfresh_end_dSDE`.
 - [x] 6F.6 Port `SdL_example` and `SdL_thermostat` to fresh programs. Delete
   `consts U`/`SHP_oplus`/`P_oplus`. Add `freeze` lemmas to `SdL_Platzer_Equiv`.
@@ -1133,7 +1133,7 @@ segment, right-continuity on `[0, tr_dur j)` (value ⊥ where undefined). The di
     SdL_SDE < SdL_Fresh < SdL < SdL_Syntax`.
 22. Decided 2026-12-10 (user): after MD.1 steps 11–12, SdL-facing work comes before the
     remaining library milestones (rest of MD.1, the exact MD.2 stopping form, MD.8 C, MD.9),
-    none of which any SdL theorem uses. Order: (1) remove the safe-event premise of
+    none of which any SdL theorem uses. Order: (1) [done 2026-12-10, SOUNDNESS #43] remove the safe-event premise of
     `dfresh_box_diff_safe(_prob)` (right-continuity for indicator formulas); (2) idle loops
     `skip*` (SOUNDNESS #22); (3) the loop fresh-end rule without state-only blocking;
     (4) drop the unused premises listed in SOUNDNESS #39.

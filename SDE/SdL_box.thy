@@ -171,6 +171,21 @@ lemma dfbox_borel_measurable:
   shows "(\<lambda>\<omega>. app_sdl (dfbox \<alpha> f) k \<omega>) \<in> borel_measurable M"
   unfolding dfbox_def using dfdia_borel_measurable[OF assms] by (simp add: uminus_app)
 
+text \<open> A safe set that is a sublevel set @{text "f \<le> c"} of a measurable formula that is right-continuous
+  along the program is a measurable event. \<close>
+
+lemma dfdia_sublevel_sets:
+  assumes "shp_measurable \<alpha>" "sdl_measurable f" "shp_rcont \<alpha> f" "k \<in> space S"
+  shows "{\<omega>\<in>space M. \<forall>v \<in> tr_states (SHP_trace \<alpha> k \<omega>). app_sdl f v \<omega> \<le> c} \<in> sets M"
+proof -
+  have "{\<omega>\<in>space M. \<forall>v \<in> tr_states (SHP_trace \<alpha> k \<omega>). app_sdl f v \<omega> \<le> c}
+      = {\<omega>\<in>space M. app_sdl (SdL_fdia \<alpha> f) k \<omega> \<le> c}"
+    by (auto simp: dfdia_app SUP_le_iff)
+  also have "\<dots> \<in> sets M"
+    using dfdia_borel_measurable[OF assms] by measurable
+  finally show ?thesis .
+qed
+
 end
 
 subsection \<open> The box form of the differential rule \<close>
@@ -179,7 +194,19 @@ text \<open> Safety statements. The premises are those of @{text ddiff}, plus th
   bad event (for a measurable run it follows from @{text dfbox_borel_measurable}),
   which turns the upper bound on the bad event into a lower bound on its complement. The
   box of @{text "- \<phi>"} is the negated diamond of @{text \<phi>}, so its value exceeds @{text "- k"}
-  exactly when no visited state reaches @{text k}. \<close>
+  exactly when no visited state reaches @{text k}.
+
+  The @{text "_inner"} forms need no measurability premise at all: they give a measurable event of
+  probability at least @{text "1 - p"} on which the statement holds, taking the complement of the
+  measurable cover of the bad event from @{text ddiff_gen_cover}. The probability forms follow
+  from them when the event itself is measurable, by monotonicity (@{text prob_inner_le}). The
+  safety rules (@{text dbox_diff_safe_gen} and @{text dbox_diff_safe}) need only the measurability
+  of the event that every visited state is safe. \<close>
+
+lemma (in prob_space) prob_inner_le:
+  assumes A: "A \<in> sets M" and AQ: "\<And>\<omega>. \<omega> \<in> A \<Longrightarrow> Q \<omega>" and Q: "{\<omega>\<in>space M. Q \<omega>} \<in> sets M"
+  shows "measure M A \<le> \<P>(\<omega> in M. Q \<omega>)"
+  by (rule finite_measure_mono[OF _ Q]) (use AQ sets.sets_into_space[OF A] in blast)
 
 context sdl_filtered
 begin
@@ -204,41 +231,71 @@ proof -
     using prob_space.prob_compl[OF sdl_prob_space ev] by (simp add: not_le)
 qed
 
+theorem dbox_diff_safe_gen_inner:
+  assumes st: "SHP_starts_time \<beta>" and va: "ville_at \<beta> \<phi> Z'"
+    and k0: "0 < k" and bd: "\<And>\<omega>. app_sdl (SdL_fdia \<alpha> (SdL_fun \<phi>)) Z \<omega> \<le> ereal (k * p)" and fnn0: "0 \<le> SdL_fun \<phi>"
+    and de: "\<And>\<omega> Z''. tr_fin (SHP_trace \<alpha> Z \<omega>) = Some Z'' \<Longrightarrow> Z'' = Z'"
+    and unsafe: "\<And>s. \<not> safe s \<Longrightarrow> k \<le> \<phi> s"
+  shows "\<exists>A\<in>sets M. 1 - p \<le> measure M A \<and>
+    (\<forall>\<omega>\<in>A. \<forall>v \<in> tr_states (SHP_trace (\<alpha> ; dflow \<beta>) Z \<omega>). safe v)"
+proof -
+  obtain B where B: "B \<in> sets M"
+    "{\<omega>\<in>space M. ereal k \<le> app_sdl (SdL_fdia (\<alpha> ; dflow \<beta>) (SdL_fun \<phi>)) Z \<omega>} \<subseteq> B"
+    "measure M B \<le> p"
+    using ddiff_gen_cover[OF st va k0 bd fnn0] de by (metis (no_types, lifting))
+  have "1 - p \<le> measure M (space M - B)"
+    using prob_space.prob_compl[OF sdl_prob_space B(1)] B(3) by simp
+  moreover have "\<forall>v \<in> tr_states (SHP_trace (\<alpha> ; dflow \<beta>) Z \<omega>). safe v" if \<omega>: "\<omega> \<in> space M - B" for \<omega>
+  proof (rule ballI, rule ccontr)
+    fix v assume v: "v \<in> tr_states (SHP_trace (\<alpha> ; dflow \<beta>) Z \<omega>)" "\<not> safe v"
+    have "ereal k \<le> ereal (\<phi> v)" using unsafe[OF v(2)] by simp
+    also have "\<dots> \<le> app_sdl (SdL_fdia (\<alpha> ; dflow \<beta>) (SdL_fun \<phi>)) Z \<omega>"
+      unfolding dfdia_app using SUP_upper[OF v(1), of "\<lambda>v. app_sdl (SdL_fun \<phi>) v \<omega>"]
+      by (simp add: SdL_fun.rep_eq)
+    finally show False using \<omega> B(2) by blast
+  qed
+  ultimately show ?thesis using B(1) by (intro bexI[of _ "space M - B"]) auto
+qed
+
+theorem dbox_diff_gen_inner:
+  assumes st: "SHP_starts_time \<beta>" and va: "ville_at \<beta> \<phi> Z'"
+    and k0: "0 < k" and bd: "\<And>\<omega>. app_sdl (SdL_fdia \<alpha> (SdL_fun \<phi>)) Z \<omega> \<le> ereal (k * p)" and fnn0: "0 \<le> SdL_fun \<phi>"
+    and de: "\<And>\<omega> Z''. tr_fin (SHP_trace \<alpha> Z \<omega>) = Some Z'' \<Longrightarrow> Z'' = Z'"
+  shows "\<exists>A\<in>sets M. 1 - p \<le> measure M A \<and>
+    (\<forall>\<omega>\<in>A. - ereal k < app_sdl (dfbox (\<alpha> ; dflow \<beta>) (- SdL_fun \<phi>)) Z \<omega>)"
+proof -
+  obtain B where B: "B \<in> sets M"
+    "{\<omega>\<in>space M. ereal k \<le> app_sdl (SdL_fdia (\<alpha> ; dflow \<beta>) (SdL_fun \<phi>)) Z \<omega>} \<subseteq> B"
+    "measure M B \<le> p"
+    using ddiff_gen_cover[OF st va k0 bd fnn0] de by (metis (no_types, lifting))
+  have h: "(ereal (- k) < - a) = (a < ereal k)" for a by (cases a) simp_all
+  have "1 - p \<le> measure M (space M - B)"
+    using prob_space.prob_compl[OF sdl_prob_space B(1)] B(3) by simp
+  moreover have "- ereal k < app_sdl (dfbox (\<alpha> ; dflow \<beta>) (- SdL_fun \<phi>)) Z \<omega>" if \<omega>: "\<omega> \<in> space M - B" for \<omega>
+  proof -
+    have "\<not> ereal k \<le> app_sdl (SdL_fdia (\<alpha> ; dflow \<beta>) (SdL_fun \<phi>)) Z \<omega>" using \<omega> B(2) by blast
+    then show ?thesis by (simp add: dfbox_def uminus_app h not_le)
+  qed
+  ultimately show ?thesis using B(1) by (intro bexI[of _ "space M - B"]) auto
+qed
+
+text \<open> The safety rule is the inner form under the measurability of the safe event. \<close>
+
 theorem dbox_diff_safe_gen:
   assumes st: "SHP_starts_time \<beta>" and va: "ville_at \<beta> \<phi> Z'"
     and k0: "0 < k" and bd: "\<And>\<omega>. app_sdl (SdL_fdia \<alpha> (SdL_fun \<phi>)) Z \<omega> \<le> ereal (k * p)" and fnn0: "0 \<le> SdL_fun \<phi>"
     and de: "\<And>\<omega> Z''. tr_fin (SHP_trace \<alpha> Z \<omega>) = Some Z'' \<Longrightarrow> Z'' = Z'"
-    and ev: "{\<omega>\<in>space M. ereal k \<le> app_sdl (SdL_fdia (\<alpha> ; dflow \<beta>) (SdL_fun \<phi>)) Z \<omega>} \<in> sets M"
     and unsafe: "\<And>s. \<not> safe s \<Longrightarrow> k \<le> \<phi> s"
     and evs: "{\<omega>\<in>space M. \<forall>v \<in> tr_states (SHP_trace (\<alpha> ; dflow \<beta>) Z \<omega>). safe v} \<in> sets M"
   shows "1 - p \<le> \<P>(\<omega> in M. \<forall>v \<in> tr_states (SHP_trace (\<alpha> ; dflow \<beta>) Z \<omega>). safe v)"
 proof -
-  have sub: "{\<omega>\<in>space M. - ereal k < app_sdl (dfbox (\<alpha> ; dflow \<beta>) (- SdL_fun \<phi>)) Z \<omega>}
-      \<subseteq> {\<omega>\<in>space M. \<forall>v \<in> tr_states (SHP_trace (\<alpha> ; dflow \<beta>) Z \<omega>). safe v}"
-  proof
-    fix \<omega> assume om: "\<omega> \<in> {\<omega>\<in>space M. - ereal k < app_sdl (dfbox (\<alpha> ; dflow \<beta>) (- SdL_fun \<phi>)) Z \<omega>}"
-    then have oM: "\<omega> \<in> space M"
-      and w: "- ereal k < app_sdl (dfbox (\<alpha> ; dflow \<beta>) (- SdL_fun \<phi>)) Z \<omega>" by simp_all
-    have "\<forall>v \<in> tr_states (SHP_trace (\<alpha> ; dflow \<beta>) Z \<omega>). safe v"
-    proof (rule ballI, rule ccontr)
-      fix v assume v: "v \<in> tr_states (SHP_trace (\<alpha> ; dflow \<beta>) Z \<omega>)" "\<not> safe v"
-      have "app_sdl (dfbox (\<alpha> ; dflow \<beta>) (- SdL_fun \<phi>)) Z \<omega> \<le> - ereal (\<phi> v)"
-      proof -
-        have e: "app_sdl (- SdL_fun \<phi>) v \<omega> = - ereal (\<phi> v)" by (simp add: uminus_app SdL_fun.rep_eq)
-        show ?thesis unfolding dfbox_app using INF_lower[OF v(1), of "\<lambda>v. app_sdl (- SdL_fun \<phi>) v \<omega>"] e by simp
-      qed
-      then have "ereal (- k) < ereal (- \<phi> v)" using w by (metis less_le_trans uminus_ereal.simps(1))
-      with unsafe[OF v(2)] show False by simp
-    qed
-    then show "\<omega> \<in> {\<omega>\<in>space M. \<forall>v \<in> tr_states (SHP_trace (\<alpha> ; dflow \<beta>) Z \<omega>). safe v}" using oM by simp
-  qed
-  have fm: "finite_measure M" by (rule prob_space.finite_measure[OF sdl_prob_space])
-  have "\<P>(\<omega> in M. - ereal k < app_sdl (dfbox (\<alpha> ; dflow \<beta>) (- SdL_fun \<phi>)) Z \<omega>)
-      \<le> \<P>(\<omega> in M. \<forall>v \<in> tr_states (SHP_trace (\<alpha> ; dflow \<beta>) Z \<omega>). safe v)"
-    by (rule finite_measure.finite_measure_mono[OF fm sub evs])
-  moreover have "1 - p \<le> \<P>(\<omega> in M. - ereal k < app_sdl (dfbox (\<alpha> ; dflow \<beta>) (- SdL_fun \<phi>)) Z \<omega>)"
-    by (rule dbox_diff_gen[OF st va k0 bd fnn0 de ev])
-  ultimately show ?thesis by linarith
+  have "\<exists>A\<in>sets M. 1 - p \<le> measure M A \<and>
+      (\<forall>\<omega>\<in>A. \<forall>v \<in> tr_states (SHP_trace (\<alpha> ; dflow \<beta>) Z \<omega>). safe v)"
+    by (rule dbox_diff_safe_gen_inner[OF st va k0 bd fnn0 de unsafe])
+  then obtain A where A: "A \<in> sets M" "1 - p \<le> measure M A"
+    "\<forall>\<omega>\<in>A. \<forall>v \<in> tr_states (SHP_trace (\<alpha> ; dflow \<beta>) Z \<omega>). safe v"
+    by blast
+  show ?thesis using A(2) prob_space.prob_inner_le[OF sdl_prob_space A(1) _ evs] A(3) by fastforce
 qed
 
 end
@@ -264,45 +321,56 @@ proof -
     using prob_space.prob_compl[OF sdl_prob_space ev] by (simp add: not_le)
 qed
 
+theorem dbox_diff_inner:
+  assumes "vwb_lens x" "sde_coeffs x b \<sigma> H" "sde_open x H" "sde_c2 x H \<phi>"
+    and "0 < k" "\<And>\<omega>. app_sdl (SdL_fdia \<alpha> (SdL_fun \<phi>)) Z \<omega> \<le> ereal (k * p)" "0 \<le> SdL_fun \<phi>"
+    and "H \<longrightarrow>\<^sub>S L x b \<sigma> (SdL_fun \<phi>) \<le> 0"
+    and "\<And>\<omega> Z''. tr_fin (SHP_trace \<alpha> Z \<omega>) = Some Z'' \<Longrightarrow> Z'' = Z'"
+  shows "\<exists>A\<in>sets M. 1 - p \<le> measure M A \<and>
+    (\<forall>\<omega>\<in>A. - ereal k < app_sdl (dfbox (\<alpha> ; SDE1 x b \<sigma> H) (- SdL_fun \<phi>)) Z \<omega>)"
+proof -
+  have nn': "\<And>s. 0 \<le> \<phi> s"
+    using assms(7) by (auto simp add: less_eq_sdl.rep_eq zero_sdl.rep_eq le_fun_def SdL_fun.rep_eq)
+  show ?thesis unfolding SDE_def
+    by (rule dbox_diff_gen_inner[OF SDE_md_starts SDE1_ville_at[OF assms(4) nn' SdL_imp_L_le_0[OF assms(8)]]
+          assms(5,6,7,9)])
+qed
+
 text \<open> Safety: if every state with @{text "\<not> safe"} has @{text "\<phi> \<ge> k"}, then with probability at
   least @{text "1 - p"} every state the run visits is safe. \<close>
+
+theorem dbox_diff_safe_inner:
+  assumes "vwb_lens x" "sde_coeffs x b \<sigma> H" "sde_open x H" "sde_c2 x H \<phi>"
+    and "0 < k" "\<And>\<omega>. app_sdl (SdL_fdia \<alpha> (SdL_fun \<phi>)) Z \<omega> \<le> ereal (k * p)" "0 \<le> SdL_fun \<phi>"
+    and "H \<longrightarrow>\<^sub>S L x b \<sigma> (SdL_fun \<phi>) \<le> 0"
+    and "\<And>\<omega> Z''. tr_fin (SHP_trace \<alpha> Z \<omega>) = Some Z'' \<Longrightarrow> Z'' = Z'"
+    and unsafe: "\<And>s. \<not> safe s \<Longrightarrow> k \<le> \<phi> s"
+  shows "\<exists>A\<in>sets M. 1 - p \<le> measure M A \<and>
+    (\<forall>\<omega>\<in>A. \<forall>v \<in> tr_states (SHP_trace (\<alpha> ; SDE1 x b \<sigma> H) Z \<omega>). safe v)"
+proof -
+  have nn': "\<And>s. 0 \<le> \<phi> s"
+    using assms(7) by (auto simp add: less_eq_sdl.rep_eq zero_sdl.rep_eq le_fun_def SdL_fun.rep_eq)
+  show ?thesis unfolding SDE_def
+    by (rule dbox_diff_safe_gen_inner[OF SDE_md_starts SDE1_ville_at[OF assms(4) nn' SdL_imp_L_le_0[OF assms(8)]]
+          assms(5,6,7,9) unsafe])
+qed
 
 theorem dbox_diff_safe:
   assumes "vwb_lens x" "sde_coeffs x b \<sigma> H" "sde_open x H" "sde_c2 x H \<phi>"
     and "0 < k" "\<And>\<omega>. app_sdl (SdL_fdia \<alpha> (SdL_fun \<phi>)) Z \<omega> \<le> ereal (k * p)" "0 \<le> SdL_fun \<phi>"
     and "H \<longrightarrow>\<^sub>S L x b \<sigma> (SdL_fun \<phi>) \<le> 0"
     and "\<And>\<omega> Z''. tr_fin (SHP_trace \<alpha> Z \<omega>) = Some Z'' \<Longrightarrow> Z'' = Z'"
-    and ev: "{\<omega>\<in>space M. ereal k \<le> app_sdl (SdL_fdia (\<alpha> ; SDE1 x b \<sigma> H) (SdL_fun \<phi>)) Z \<omega>} \<in> sets M"
     and unsafe: "\<And>s. \<not> safe s \<Longrightarrow> k \<le> \<phi> s"
     and evs: "{\<omega>\<in>space M. \<forall>v \<in> tr_states (SHP_trace (\<alpha> ; SDE1 x b \<sigma> H) Z \<omega>). safe v} \<in> sets M"
   shows "1 - p \<le> \<P>(\<omega> in M. \<forall>v \<in> tr_states (SHP_trace (\<alpha> ; SDE1 x b \<sigma> H) Z \<omega>). safe v)"
 proof -
-  have sub: "{\<omega>\<in>space M. - ereal k < app_sdl (dfbox (\<alpha> ; SDE1 x b \<sigma> H) (- SdL_fun \<phi>)) Z \<omega>}
-      \<subseteq> {\<omega>\<in>space M. \<forall>v \<in> tr_states (SHP_trace (\<alpha> ; SDE1 x b \<sigma> H) Z \<omega>). safe v}"
-  proof
-    fix \<omega> assume om: "\<omega> \<in> {\<omega>\<in>space M. - ereal k < app_sdl (dfbox (\<alpha> ; SDE1 x b \<sigma> H) (- SdL_fun \<phi>)) Z \<omega>}"
-    then have oM: "\<omega> \<in> space M"
-      and w: "- ereal k < app_sdl (dfbox (\<alpha> ; SDE1 x b \<sigma> H) (- SdL_fun \<phi>)) Z \<omega>" by simp_all
-    have "\<forall>v \<in> tr_states (SHP_trace (\<alpha> ; SDE1 x b \<sigma> H) Z \<omega>). safe v"
-    proof (rule ballI, rule ccontr)
-      fix v assume v: "v \<in> tr_states (SHP_trace (\<alpha> ; SDE1 x b \<sigma> H) Z \<omega>)" "\<not> safe v"
-      have "app_sdl (dfbox (\<alpha> ; SDE1 x b \<sigma> H) (- SdL_fun \<phi>)) Z \<omega> \<le> - ereal (\<phi> v)"
-      proof -
-        have e: "app_sdl (- SdL_fun \<phi>) v \<omega> = - ereal (\<phi> v)" by (simp add: uminus_app SdL_fun.rep_eq)
-        show ?thesis unfolding dfbox_app using INF_lower[OF v(1), of "\<lambda>v. app_sdl (- SdL_fun \<phi>) v \<omega>"] e by simp
-      qed
-      then have "ereal (- k) < ereal (- \<phi> v)" using w by (metis less_le_trans uminus_ereal.simps(1))
-      with unsafe[OF v(2)] show False by simp
-    qed
-    then show "\<omega> \<in> {\<omega>\<in>space M. \<forall>v \<in> tr_states (SHP_trace (\<alpha> ; SDE1 x b \<sigma> H) Z \<omega>). safe v}" using oM by simp
-  qed
-  have fm: "finite_measure M" by (rule prob_space.finite_measure[OF sdl_prob_space])
-  have "\<P>(\<omega> in M. - ereal k < app_sdl (dfbox (\<alpha> ; SDE1 x b \<sigma> H) (- SdL_fun \<phi>)) Z \<omega>)
-      \<le> \<P>(\<omega> in M. \<forall>v \<in> tr_states (SHP_trace (\<alpha> ; SDE1 x b \<sigma> H) Z \<omega>). safe v)"
-    by (rule finite_measure.finite_measure_mono[OF fm sub evs])
-  moreover have "1 - p \<le> \<P>(\<omega> in M. - ereal k < app_sdl (dfbox (\<alpha> ; SDE1 x b \<sigma> H) (- SdL_fun \<phi>)) Z \<omega>)"
-    by (rule dbox_diff[OF assms(1-8) _ ev]) (rule assms(9))
-  ultimately show ?thesis by linarith
+  have "\<exists>A\<in>sets M. 1 - p \<le> measure M A \<and>
+      (\<forall>\<omega>\<in>A. \<forall>v \<in> tr_states (SHP_trace (\<alpha> ; SDE1 x b \<sigma> H) Z \<omega>). safe v)"
+    by (rule dbox_diff_safe_inner[OF assms(1-9) unsafe])
+  then obtain A where A: "A \<in> sets M" "1 - p \<le> measure M A"
+    "\<forall>\<omega>\<in>A. \<forall>v \<in> tr_states (SHP_trace (\<alpha> ; SDE1 x b \<sigma> H) Z \<omega>). safe v"
+    by blast
+  show ?thesis using A(2) prob_space.prob_inner_le[OF sdl_prob_space A(1) _ evs] A(3) by fastforce
 qed
 
 end

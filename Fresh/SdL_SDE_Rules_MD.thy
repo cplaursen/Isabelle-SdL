@@ -8,7 +8,10 @@ text \<open>The rules of @{text SdL_SDE_sem}, @{text SdL_SDE_Trace}, @{text SdL_
   @{text SdL_Fresh_SDE} for the Euclidean SDE @{text SDE}, each an instance of the
   matching generic theorem. The premises @{text "vwb_lens x"},
   @{text sde_coeffs} and @{text sde_open} of the scalar rules are not needed: the Euclidean
-  Ville lemmas hold unconditionally.\<close>
+  Ville lemmas hold unconditionally. Besides the rules with probabilities, the @{text "_inner"} forms
+  (@{text dbox_diff_md_inner}, @{text dbox_diff_safe_md_inner}, @{text dfresh_box_diff_md_inner},
+  @{text dfresh_box_diff_safe_prob_md_inner}, @{text dfresh_box_diff_safe_md_inner}) need no
+  measurability premise on the box or safe event. \<close>
 
 context sdl_multi_brownian
 begin
@@ -89,12 +92,40 @@ proof -
   show ?thesis unfolding SDE_def
     by (rule dbox_diff_gen[OF SDE_md_starts SDE_md_ville_at[OF c2 nn' SdL_imp_L_le_0[OF assms(5)]] assms(2,3,4,6) ev[unfolded SDE_def]])
 qed
+theorem dbox_diff_safe_md_inner:
+  assumes c2: "sde_c2_md x H \<phi>"
+    and "0 < k" "\<And>\<omega>. app_sdl (SdL_fdia \<alpha> (SdL_fun \<phi>)) Z \<omega> \<le> ereal (k * p)" and nn: "0 \<le> SdL_fun \<phi>"
+    and "H \<longrightarrow>\<^sub>S L_md x b \<sigma> (SdL_fun \<phi>) \<le> 0"
+    and "\<And>\<omega> Z''. tr_fin (SHP_trace \<alpha> Z \<omega>) = Some Z'' \<Longrightarrow> Z'' = Z'"
+    and unsafe: "\<And>s. \<not> safe s \<Longrightarrow> k \<le> \<phi> s"
+  shows "\<exists>A\<in>sets M. 1 - p \<le> measure M A \<and>
+    (\<forall>\<omega>\<in>A. \<forall>v \<in> tr_states (SHP_trace (\<alpha> ; SDE x b \<sigma> H) Z \<omega>). safe v)"
+proof -
+  have nn': "\<And>s. 0 \<le> \<phi> s"
+    using nn by (auto simp add: less_eq_sdl.rep_eq zero_sdl.rep_eq le_fun_def SdL_fun.rep_eq)
+  show ?thesis unfolding SDE_def
+    by (rule dbox_diff_safe_gen_inner[OF SDE_md_starts SDE_md_ville_at[OF c2 nn' SdL_imp_L_le_0[OF assms(5)]] assms(2,3,4,6) unsafe])
+qed
+
+theorem dbox_diff_md_inner:
+  assumes c2: "sde_c2_md x H \<phi>"
+    and "0 < k" "\<And>\<omega>. app_sdl (SdL_fdia \<alpha> (SdL_fun \<phi>)) Z \<omega> \<le> ereal (k * p)" and nn: "0 \<le> SdL_fun \<phi>"
+    and "H \<longrightarrow>\<^sub>S L_md x b \<sigma> (SdL_fun \<phi>) \<le> 0"
+    and "\<And>\<omega> Z''. tr_fin (SHP_trace \<alpha> Z \<omega>) = Some Z'' \<Longrightarrow> Z'' = Z'"
+  shows "\<exists>A\<in>sets M. 1 - p \<le> measure M A \<and>
+    (\<forall>\<omega>\<in>A. - ereal k < app_sdl (dfbox (\<alpha> ; SDE x b \<sigma> H) (- SdL_fun \<phi>)) Z \<omega>)"
+proof -
+  have nn': "\<And>s. 0 \<le> \<phi> s"
+    using nn by (auto simp add: less_eq_sdl.rep_eq zero_sdl.rep_eq le_fun_def SdL_fun.rep_eq)
+  show ?thesis unfolding SDE_def
+    by (rule dbox_diff_gen_inner[OF SDE_md_starts SDE_md_ville_at[OF c2 nn' SdL_imp_L_le_0[OF assms(5)]] assms(2,3,4,6)])
+qed
+
 theorem dbox_diff_safe_md:
   assumes c2: "sde_c2_md x H \<phi>"
     and "0 < k" "\<And>\<omega>. app_sdl (SdL_fdia \<alpha> (SdL_fun \<phi>)) Z \<omega> \<le> ereal (k * p)" and nn: "0 \<le> SdL_fun \<phi>"
     and "H \<longrightarrow>\<^sub>S L_md x b \<sigma> (SdL_fun \<phi>) \<le> 0"
     and "\<And>\<omega> Z''. tr_fin (SHP_trace \<alpha> Z \<omega>) = Some Z'' \<Longrightarrow> Z'' = Z'"
-    and ev: "{\<omega>\<in>space M. ereal k \<le> app_sdl (SdL_fdia (\<alpha> ; SDE x b \<sigma> H) (SdL_fun \<phi>)) Z \<omega>} \<in> sets M"
     and unsafe: "\<And>s. \<not> safe s \<Longrightarrow> k \<le> \<phi> s"
     and evs: "{\<omega>\<in>space M. \<forall>v \<in> tr_states (SHP_trace (\<alpha> ; SDE x b \<sigma> H) Z \<omega>). safe v} \<in> sets M"
   shows "1 - p \<le> \<P>(\<omega> in M. \<forall>v \<in> tr_states (SHP_trace (\<alpha> ; SDE x b \<sigma> H) Z \<omega>). safe v)"
@@ -102,7 +133,7 @@ proof -
   have nn': "\<And>s. 0 \<le> \<phi> s"
     using nn by (auto simp add: less_eq_sdl.rep_eq zero_sdl.rep_eq le_fun_def SdL_fun.rep_eq)
   show ?thesis unfolding SDE_def
-    by (rule dbox_diff_safe_gen[OF SDE_md_starts SDE_md_ville_at[OF c2 nn' SdL_imp_L_le_0[OF assms(5)]] assms(2,3,4,6) ev[unfolded SDE_def] unsafe evs[unfolded SDE_def]])
+    by (rule dbox_diff_safe_gen[OF SDE_md_starts SDE_md_ville_at[OF c2 nn' SdL_imp_L_le_0[OF assms(5)]] assms(2,3,4,6) unsafe evs[unfolded SDE_def]])
 qed
 
 end
@@ -215,6 +246,57 @@ proof -
     by (intro allI SDE_md_ville_at[OF c2 nn SdL_imp_L_le_0[OF gen]])
   show ?thesis unfolding SDE_fresh_def
     by (rule dfresh_diff_gen[OF SDE_md_starts SDE_md_measurable[OF sm] SDE_md_rcont_c2[OF c2] SDE_md_defined_before_stop va \<phi>m nn k fe pre])
+qed
+
+theorem dfresh_box_diff_safe_prob_md_inner:
+  assumes c2: "sde_c2_md x H \<phi>" and sm: "sde_meas_md S x b \<sigma> H"
+    and \<phi>m: "\<phi> \<in> borel_measurable S" and nn: "\<And>s. 0 \<le> \<phi> s"
+    and gen: "H \<longrightarrow>\<^sub>S L_md x b \<sigma> (SdL_fun \<phi>) \<le> 0"
+    and c: "0 < c" and fe: "dfresh_end P \<alpha> Z"
+    and C: "C \<in> sets M" and preC: "{\<omega>\<in>space M. ereal c \<le> app_sdl (SdL_fdia \<alpha> (lift_sdl (SdL_fun \<phi>))) (Z, \<omega>) ()} \<subseteq> C"
+    and q: "0 \<le> q"
+    and exp: "(\<integral>\<^sup>+\<omega>. indicator {\<omega>\<in>space M. dends \<alpha> Z \<omega>} \<omega> * ennreal (\<phi> (dend_state \<alpha> Z \<omega>)) \<partial>M) \<le> ennreal (c * q)"
+    and unsafe: "\<And>s. \<not> safe s \<Longrightarrow> c \<le> \<phi> s"
+  shows "\<exists>A\<in>sets M. 1 - (measure M C + q) \<le> measure M A \<and>
+    (\<forall>\<omega>\<in>A. \<forall>v \<in> tr_states (SHP_trace (\<alpha> ; SDE_fresh x b \<sigma> H) (Z, \<omega>) ()). safe (fst v))"
+proof -
+  have va: "ville_all (SDE_time x b \<sigma> H) \<phi>"
+    by (intro allI SDE_md_ville_at[OF c2 nn SdL_imp_L_le_0[OF gen]])
+  show ?thesis unfolding SDE_fresh_def
+    by (rule dfresh_box_diff_safe_prob_gen_inner[OF SDE_md_starts SDE_md_measurable[OF sm] SDE_md_rcont_c2[OF c2]
+          SDE_md_defined_before_stop va \<phi>m nn c fe C preC q exp unsafe])
+qed
+
+theorem dfresh_box_diff_safe_md_inner:
+  assumes c2: "sde_c2_md x H \<phi>" and sm: "sde_meas_md S x b \<sigma> H"
+    and \<phi>m: "\<phi> \<in> borel_measurable S" and nn: "\<And>s. 0 \<le> \<phi> s"
+    and gen: "H \<longrightarrow>\<^sub>S L_md x b \<sigma> (SdL_fun \<phi>) \<le> 0"
+    and k: "0 < k" and fe: "dfresh_end P \<alpha> Z"
+    and pre: "\<And>\<omega>. \<omega> \<in> space M \<Longrightarrow> app_sdl (SdL_fdia \<alpha> (lift_sdl (SdL_fun \<phi>))) (Z, \<omega>) () \<le> ereal (k * p)"
+    and unsafe: "\<And>s. \<not> safe s \<Longrightarrow> k \<le> \<phi> s"
+  shows "\<exists>A\<in>sets M. 1 - p \<le> measure M A \<and>
+    (\<forall>\<omega>\<in>A. \<forall>v \<in> tr_states (SHP_trace (\<alpha> ; SDE_fresh x b \<sigma> H) (Z, \<omega>) ()). safe (fst v))"
+proof -
+  have va: "ville_all (SDE_time x b \<sigma> H) \<phi>"
+    by (intro allI SDE_md_ville_at[OF c2 nn SdL_imp_L_le_0[OF gen]])
+  show ?thesis unfolding SDE_fresh_def
+    by (rule dfresh_box_diff_safe_gen_inner[OF SDE_md_starts SDE_md_measurable[OF sm] SDE_md_rcont_c2[OF c2]
+          SDE_md_defined_before_stop va \<phi>m nn k fe pre unsafe])
+qed
+
+theorem dfresh_box_diff_md_inner:
+  assumes c2: "sde_c2_md x H \<phi>" and sm: "sde_meas_md S x b \<sigma> H"
+    and \<phi>m: "\<phi> \<in> borel_measurable S" and nn: "\<And>s. 0 \<le> \<phi> s"
+    and gen: "H \<longrightarrow>\<^sub>S L_md x b \<sigma> (SdL_fun \<phi>) \<le> 0"
+    and k: "0 < k" and fe: "dfresh_end P \<alpha> Z"
+    and pre: "\<And>\<omega>. \<omega> \<in> space M \<Longrightarrow> app_sdl (SdL_fdia \<alpha> (lift_sdl (SdL_fun \<phi>))) (Z, \<omega>) () \<le> ereal (k * p)"
+  shows "\<exists>A\<in>sets M. 1 - p \<le> measure M A \<and>
+    (\<forall>\<omega>\<in>A. - ereal k < app_sdl (dfbox (\<alpha> ; SDE_fresh x b \<sigma> H) (- lift_sdl (SdL_fun \<phi>))) (Z, \<omega>) ())"
+proof -
+  have va: "ville_all (SDE_time x b \<sigma> H) \<phi>"
+    by (intro allI SDE_md_ville_at[OF c2 nn SdL_imp_L_le_0[OF gen]])
+  show ?thesis unfolding SDE_fresh_def
+    by (rule dfresh_box_diff_gen_inner[OF SDE_md_starts SDE_md_measurable[OF sm] SDE_md_rcont_c2[OF c2] SDE_md_defined_before_stop va \<phi>m nn k fe pre])
 qed
 
 theorem dfresh_box_diff_safe_prob_md:

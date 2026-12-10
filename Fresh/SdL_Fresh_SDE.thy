@@ -27,7 +27,10 @@ text \<open> PLAN.md, step 6F.5, on the superdense core. The prefix @{term \<alp
   \<^item> @{text dfresh_diff}: the form of @{text ddiff} after a fresh prefix with a random end
     state.
   \<^item> Boxes, as in @{text SdL_box}: @{text dfresh_box_diff}, @{text dfresh_box_diff_safe}
-    and the general @{text dfresh_box_diff_safe_prob}.
+    and the general @{text dfresh_box_diff_safe_prob}. Their @{text "_inner"} forms
+    (@{text dfresh_box_diff_inner}, @{text dfresh_box_diff_safe_inner},
+    @{text dfresh_box_diff_safe_prob_inner}) need no measurability premise: they give a
+    measurable event of the stated probability. The probability forms are corollaries.
   \<^item> @{text dfresh_diff_events}: the measurability premises on diamond events hold for jointly
     measurable prefixes that are right-continuous for the certificate.
 
@@ -233,7 +236,10 @@ text \<open> PLAN.md, step 6F.5, on the superdense core. The prefix @{term \<alp
   \<^item> @{text dfresh_diff}: the form of @{text ddiff} after a fresh prefix with a random end
     state.
   \<^item> Boxes, as in @{text SdL_box}: @{text dfresh_box_diff}, @{text dfresh_box_diff_safe}
-    and the general @{text dfresh_box_diff_safe_prob}.
+    and the general @{text dfresh_box_diff_safe_prob}. Their @{text "_inner"} forms
+    (@{text dfresh_box_diff_inner}, @{text dfresh_box_diff_safe_inner},
+    @{text dfresh_box_diff_safe_prob_inner}) need no measurability premise: they give a
+    measurable event of the stated probability. The probability forms are corollaries.
   \<^item> @{text dfresh_diff_events}: the measurability premises on diamond events hold for jointly
     measurable prefixes that are right-continuous for the certificate.
 
@@ -720,10 +726,121 @@ proof -
   finally show ?thesis .
 qed
 
+text \<open> The inner forms of the safety rules: they need no measurability premise on the safe event. They
+  conclude that a measurable event of probability at least @{term "1 - (P(C) + q)"} exists on which every
+  visited state is safe, where @{term C} is any measurable event containing the event that the prefix
+  reaches @{term c}. The rules with the safe event as a probability follow by monotonicity. \<close>
+
+theorem dfresh_box_diff_safe_prob_gen_inner:
+  assumes st: "SHP_starts_time \<beta>" and bm: "shp_time_measurable \<beta>" and rc: "shp_time_rcont \<beta> (SdL_fun \<phi>)"
+    and dbs: "\<And>k \<omega> s. 0 \<le> s \<Longrightarrow> ereal s < SHP_time \<beta> k \<omega> \<Longrightarrow> SHP_process \<beta> k s \<omega> \<noteq> None"
+    and va: "ville_all \<beta> \<phi>"
+    and \<phi>m: "\<phi> \<in> borel_measurable S" and nn: "\<And>s. 0 \<le> \<phi> s"
+    and c: "0 < c" and fe: "dfresh_end P \<alpha> Z"
+    and C: "C \<in> sets M" and preC: "{\<omega>\<in>space M. ereal c \<le> app_sdl (SdL_fdia \<alpha> (lift_sdl (SdL_fun \<phi>))) (Z, \<omega>) ()} \<subseteq> C"
+    and q: "0 \<le> q"
+    and exp: "(\<integral>\<^sup>+\<omega>. indicator {\<omega>\<in>space M. dends \<alpha> Z \<omega>} \<omega> * ennreal (\<phi> (dend_state \<alpha> Z \<omega>)) \<partial>M) \<le> ennreal (c * q)"
+    and unsafe: "\<And>s. \<not> safe s \<Longrightarrow> c \<le> \<phi> s"
+  shows "\<exists>A\<in>sets M. 1 - (measure M C + q) \<le> measure M A \<and>
+    (\<forall>\<omega>\<in>A. \<forall>v \<in> tr_states (SHP_trace (\<alpha> ; dclocked \<theta> \<beta>) (Z, \<omega>) ()). safe (fst v))"
+proof -
+  obtain B where B: "B \<in> sets M"
+    "{\<omega>\<in>space M. ereal c \<le> app_sdl (SdL_fdia (\<alpha> ; dclocked \<theta> \<beta>) (lift_sdl (SdL_fun \<phi>))) (Z, \<omega>) ()}
+        \<subseteq> {\<omega>\<in>space M. ereal c \<le> app_sdl (SdL_fdia \<alpha> (lift_sdl (SdL_fun \<phi>))) (Z, \<omega>) ()} \<union> B"
+    and mB: "measure M B \<le> q"
+    using dfresh_diff_split_q_gen[OF st bm rc dbs va \<phi>m nn c fe q exp] by blast
+  have CB: "C \<union> B \<in> sets M" using C B(1) by blast
+  have "measure M (C \<union> B) \<le> measure M C + q" using measure_Un_le[OF C B(1)] mB by linarith
+  then have "1 - (measure M C + q) \<le> measure M (space M - (C \<union> B))"
+    using prob_space.prob_compl[OF sdl_prob_space CB] by simp
+  moreover have "\<forall>v \<in> tr_states (SHP_trace (\<alpha> ; dclocked \<theta> \<beta>) (Z, \<omega>) ()). safe (fst v)"
+    if \<omega>: "\<omega> \<in> space M - (C \<union> B)" for \<omega>
+  proof (rule ballI, rule ccontr)
+    fix v assume v: "v \<in> tr_states (SHP_trace (\<alpha> ; dclocked \<theta> \<beta>) (Z, \<omega>) ())" "\<not> safe (fst v)"
+    from dfresh_unsafe_reaches[where safe=safe and \<phi>=\<phi>, OF unsafe v] \<omega> B(2) preC show False by blast
+  qed
+  ultimately show ?thesis using C B(1) by (intro bexI[of _ "space M - (C \<union> B)"]) auto
+qed
+
+theorem dfresh_box_diff_safe_gen_inner:
+  assumes st: "SHP_starts_time \<beta>" and bm: "shp_time_measurable \<beta>" and rc: "shp_time_rcont \<beta> (SdL_fun \<phi>)"
+    and dbs: "\<And>k \<omega> s. 0 \<le> s \<Longrightarrow> ereal s < SHP_time \<beta> k \<omega> \<Longrightarrow> SHP_process \<beta> k s \<omega> \<noteq> None"
+    and va: "ville_all \<beta> \<phi>"
+    and \<phi>m: "\<phi> \<in> borel_measurable S" and nn: "\<And>s. 0 \<le> \<phi> s"
+    and k: "0 < k" and fe: "dfresh_end P \<alpha> Z"
+    and pre: "\<And>\<omega>. \<omega> \<in> space M \<Longrightarrow> app_sdl (SdL_fdia \<alpha> (lift_sdl (SdL_fun \<phi>))) (Z, \<omega>) () \<le> ereal (k * p)"
+    and unsafe: "\<And>s. \<not> safe s \<Longrightarrow> k \<le> \<phi> s"
+  shows "\<exists>A\<in>sets M. 1 - p \<le> measure M A \<and>
+    (\<forall>\<omega>\<in>A. \<forall>v \<in> tr_states (SHP_trace (\<alpha> ; dclocked \<theta> \<beta>) (Z, \<omega>) ()). safe (fst v))"
+proof (cases "1 \<le> p")
+  case True
+  then show ?thesis by (intro bexI[of _ "{}"]) auto
+next
+  case False
+  note e = dfresh_prefix_empty[OF nn k pre]
+  have "{\<omega>\<in>space M. ereal k \<le> app_sdl (SdL_fdia \<alpha> (lift_sdl (SdL_fun \<phi>))) (Z, \<omega>) ()} \<subseteq> {}"
+    using False e by (simp only: not_le)
+  from dfresh_box_diff_safe_prob_gen_inner[OF st bm rc dbs va \<phi>m nn k fe sets.empty_sets this
+      dfresh_prefix_p0[OF nn k pre] dfresh_prefix_exp[OF nn k pre] unsafe]
+  show ?thesis by simp
+qed
+
 end
 
 context sdl_fresh
 begin
+theorem dfresh_box_diff_safe_prob_inner:
+  assumes x: "vwb_lens x" and c2: "sde_c2 x H \<phi>" and sm: "sde_meas S x b \<sigma> H"
+    and \<phi>m: "\<phi> \<in> borel_measurable S" and nn: "\<And>s. 0 \<le> \<phi> s"
+    and gen: "H \<longrightarrow>\<^sub>S L x b \<sigma> (SdL_fun \<phi>) \<le> 0"
+    and c: "0 < c" and fe: "dfresh_end P \<alpha> Z"
+    and C: "C \<in> sets M" and preC: "{\<omega>\<in>space M. ereal c \<le> app_sdl (SdL_fdia \<alpha> (lift_sdl (SdL_fun \<phi>))) (Z, \<omega>) ()} \<subseteq> C"
+    and q: "0 \<le> q"
+    and exp: "(\<integral>\<^sup>+\<omega>. indicator {\<omega>\<in>space M. dends \<alpha> Z \<omega>} \<omega> * ennreal (\<phi> (dend_state \<alpha> Z \<omega>)) \<partial>M) \<le> ennreal (c * q)"
+    and unsafe: "\<And>s. \<not> safe s \<Longrightarrow> c \<le> \<phi> s"
+  shows "\<exists>A\<in>sets M. 1 - (measure M C + q) \<le> measure M A \<and>
+    (\<forall>\<omega>\<in>A. \<forall>v \<in> tr_states (SHP_trace (\<alpha> ; SDE_fresh1 x b \<sigma> H) (Z, \<omega>) ()). safe (fst v))"
+proof -
+  obtain B where B: "B \<in> sets M"
+    "{\<omega>\<in>space M. ereal c \<le> app_sdl (SdL_fdia (\<alpha> ; SDE_fresh1 x b \<sigma> H) (lift_sdl (SdL_fun \<phi>))) (Z, \<omega>) ()}
+        \<subseteq> {\<omega>\<in>space M. ereal c \<le> app_sdl (SdL_fdia \<alpha> (lift_sdl (SdL_fun \<phi>))) (Z, \<omega>) ()} \<union> B"
+    and mB: "measure M B \<le> q"
+    using dfresh_diff_split_q[OF x c2 sm \<phi>m nn gen c fe q exp] by blast
+  have CB: "C \<union> B \<in> sets M" using C B(1) by blast
+  have "measure M (C \<union> B) \<le> measure M C + q" using measure_Un_le[OF C B(1)] mB by linarith
+  then have "1 - (measure M C + q) \<le> measure M (space M - (C \<union> B))"
+    using prob_space.prob_compl[OF sdl_prob_space CB] by simp
+  moreover have "\<forall>v \<in> tr_states (SHP_trace (\<alpha> ; SDE_fresh1 x b \<sigma> H) (Z, \<omega>) ()). safe (fst v)"
+    if \<omega>: "\<omega> \<in> space M - (C \<union> B)" for \<omega>
+  proof (rule ballI, rule ccontr)
+    fix v assume v: "v \<in> tr_states (SHP_trace (\<alpha> ; SDE_fresh1 x b \<sigma> H) (Z, \<omega>) ())" "\<not> safe (fst v)"
+    from dfresh_unsafe_reaches[where safe=safe and \<phi>=\<phi>, OF unsafe v] \<omega> B(2) preC show False by blast
+  qed
+  ultimately show ?thesis using C B(1) by (intro bexI[of _ "space M - (C \<union> B)"]) auto
+qed
+
+theorem dfresh_box_diff_safe_inner:
+  assumes x: "vwb_lens x" and c2: "sde_c2 x H \<phi>" and sm: "sde_meas S x b \<sigma> H"
+    and \<phi>m: "\<phi> \<in> borel_measurable S" and nn: "\<And>s. 0 \<le> \<phi> s"
+    and gen: "H \<longrightarrow>\<^sub>S L x b \<sigma> (SdL_fun \<phi>) \<le> 0"
+    and k: "0 < k" and fe: "dfresh_end P \<alpha> Z"
+    and pre: "\<And>\<omega>. \<omega> \<in> space M \<Longrightarrow> app_sdl (SdL_fdia \<alpha> (lift_sdl (SdL_fun \<phi>))) (Z, \<omega>) () \<le> ereal (k * p)"
+    and unsafe: "\<And>s. \<not> safe s \<Longrightarrow> k \<le> \<phi> s"
+  shows "\<exists>A\<in>sets M. 1 - p \<le> measure M A \<and>
+    (\<forall>\<omega>\<in>A. \<forall>v \<in> tr_states (SHP_trace (\<alpha> ; SDE_fresh1 x b \<sigma> H) (Z, \<omega>) ()). safe (fst v))"
+proof (cases "1 \<le> p")
+  case True
+  then show ?thesis by (intro bexI[of _ "{}"]) auto
+next
+  case False
+  note e = dfresh_prefix_empty[OF nn k pre]
+  have "{\<omega>\<in>space M. ereal k \<le> app_sdl (SdL_fdia \<alpha> (lift_sdl (SdL_fun \<phi>))) (Z, \<omega>) ()} \<subseteq> {}"
+    using False e by (simp only: not_le)
+  from dfresh_box_diff_safe_prob_inner[OF x c2 sm \<phi>m nn gen k fe sets.empty_sets this
+      dfresh_prefix_p0[OF nn k pre] dfresh_prefix_exp[OF nn k pre] unsafe]
+  show ?thesis by simp
+qed
+
 text \<open> Safety in the general form: with probability at least @{term "1 - (P(pre) + q)"} every state
   that the composite visits is safe, where @{term "P(pre)"} is the probability that the prefix
   reaches @{term c} and @{term "c * q"} bounds the expected certificate at the prefix's end. \<close>
@@ -741,30 +858,16 @@ theorem dfresh_box_diff_safe_prob:
   shows "1 - (\<P>(\<omega> in M. ereal c \<le> app_sdl (SdL_fdia \<alpha> (lift_sdl (SdL_fun \<phi>))) (Z, \<omega>) ()) + q)
     \<le> \<P>(\<omega> in M. \<forall>v \<in> tr_states (SHP_trace (\<alpha> ; SDE_fresh1 x b \<sigma> H) (Z, \<omega>) ()). safe (fst v))"
 proof -
-  let ?Safe = "{\<omega>\<in>space M. \<forall>v \<in> tr_states (SHP_trace (\<alpha> ; SDE_fresh1 x b \<sigma> H) (Z, \<omega>) ()). safe (fst v)}"
-  let ?Pre = "{\<omega>\<in>space M. ereal c \<le> app_sdl (SdL_fdia \<alpha> (lift_sdl (SdL_fun \<phi>))) (Z, \<omega>) ()}"
-  have fm: "finite_measure M" by (rule prob_space.finite_measure[OF sdl_prob_space])
-  obtain B where B: "B \<in> sets M"
-    "{\<omega>\<in>space M. ereal c \<le> app_sdl (SdL_fdia (\<alpha> ; SDE_fresh1 x b \<sigma> H) (lift_sdl (SdL_fun \<phi>))) (Z, \<omega>) ()}
-        \<subseteq> ?Pre \<union> B" and mB: "measure M B \<le> q"
-    using dfresh_diff_split_q[OF x c2 sm \<phi>m nn gen c fe q exp] by blast
-  have sub: "space M - ?Safe \<subseteq> ?Pre \<union> B"
-  proof
-    fix \<omega> assume "\<omega> \<in> space M - ?Safe"
-    then obtain v where \<omega>: "\<omega> \<in> space M" and v: "v \<in> tr_states (SHP_trace (\<alpha> ; SDE_fresh1 x b \<sigma> H) (Z, \<omega>) ())"
-      "\<not> safe (fst v)" by blast
-    from dfresh_unsafe_reaches[where safe=safe and \<phi>=\<phi>, OF unsafe v] \<omega> B(2) show "\<omega> \<in> ?Pre \<union> B" by blast
-  qed
-  have "measure M (space M - ?Safe) \<le> measure M (?Pre \<union> B)"
-    by (rule finite_measure.finite_measure_mono[OF fm sub]) (use pre B(1) in blast)
-  also have "\<dots> \<le> measure M ?Pre + measure M B" by (rule measure_Un_le[OF pre B(1)])
-  finally have "measure M (space M - ?Safe) \<le> measure M ?Pre + q" using mB by simp
-  then show ?thesis
-    using prob_space.prob_compl[OF sdl_prob_space evs] by simp
+  obtain A where A: "A \<in> sets M"
+    "1 - (\<P>(\<omega> in M. ereal c \<le> app_sdl (SdL_fdia \<alpha> (lift_sdl (SdL_fun \<phi>))) (Z, \<omega>) ()) + q) \<le> measure M A"
+    "\<forall>\<omega>\<in>A. \<forall>v \<in> tr_states (SHP_trace (\<alpha> ; SDE_fresh1 x b \<sigma> H) (Z, \<omega>) ()). safe (fst v)"
+    using dfresh_box_diff_safe_prob_inner[OF x c2 sm \<phi>m nn gen c fe pre order_refl q exp unsafe] by blast
+  show ?thesis using A(2) prob_space.prob_inner_le[OF sdl_prob_space A(1) _ evs] A(3) by fastforce
 qed
 
 text \<open> Safety in the form of @{thm [source] dbox_diff_safe}, after a fresh prefix with a random end
-  state. Unlike @{thm [source] dbox_diff_safe}, only the safe event needs to be measurable. \<close>
+  state. The primary form is @{thm [source] dfresh_box_diff_safe_inner}, which needs no measurability
+  premise; this form follows when the safe event is measurable. \<close>
 
 theorem dfresh_box_diff_safe:
   assumes x: "vwb_lens x" and c2: "sde_c2 x H \<phi>" and sm: "sde_meas S x b \<sigma> H"
@@ -775,20 +878,46 @@ theorem dfresh_box_diff_safe:
     and unsafe: "\<And>s. \<not> safe s \<Longrightarrow> k \<le> \<phi> s"
     and evs: "{\<omega>\<in>space M. \<forall>v \<in> tr_states (SHP_trace (\<alpha> ; SDE_fresh1 x b \<sigma> H) (Z, \<omega>) ()). safe (fst v)} \<in> sets M"
   shows "1 - p \<le> \<P>(\<omega> in M. \<forall>v \<in> tr_states (SHP_trace (\<alpha> ; SDE_fresh1 x b \<sigma> H) (Z, \<omega>) ()). safe (fst v))"
+proof -
+  obtain A where A: "A \<in> sets M"
+    "1 - p \<le> measure M A"
+    "\<forall>\<omega>\<in>A. \<forall>v \<in> tr_states (SHP_trace (\<alpha> ; SDE_fresh1 x b \<sigma> H) (Z, \<omega>) ()). safe (fst v)"
+    using dfresh_box_diff_safe_inner[OF x c2 sm \<phi>m nn gen k fe pre unsafe] by blast
+  show ?thesis using A(2) prob_space.prob_inner_le[OF sdl_prob_space A(1) _ evs] A(3) by fastforce
+qed
+
+theorem dfresh_box_diff_inner:
+  assumes x: "vwb_lens x" and c2: "sde_c2 x H \<phi>" and sm: "sde_meas S x b \<sigma> H"
+    and \<phi>m: "\<phi> \<in> borel_measurable S" and nn: "\<And>s. 0 \<le> \<phi> s"
+    and gen: "H \<longrightarrow>\<^sub>S L x b \<sigma> (SdL_fun \<phi>) \<le> 0"
+    and k: "0 < k" and fe: "dfresh_end P \<alpha> Z"
+    and pre: "\<And>\<omega>. \<omega> \<in> space M \<Longrightarrow> app_sdl (SdL_fdia \<alpha> (lift_sdl (SdL_fun \<phi>))) (Z, \<omega>) () \<le> ereal (k * p)"
+  shows "\<exists>A\<in>sets M. 1 - p \<le> measure M A \<and>
+    (\<forall>\<omega>\<in>A. - ereal k < app_sdl (dfbox (\<alpha> ; SDE_fresh1 x b \<sigma> H) (- lift_sdl (SdL_fun \<phi>))) (Z, \<omega>) ())"
 proof (cases "1 \<le> p")
   case True
-  have "0 \<le> \<P>(\<omega> in M. \<forall>v \<in> tr_states (SHP_trace (\<alpha> ; SDE_fresh1 x b \<sigma> H) (Z, \<omega>) ()). safe (fst v))"
-    by (rule measure_nonneg)
-  then show ?thesis using True by linarith
+  then show ?thesis by (intro bexI[of _ "{}"]) auto
 next
   case False
   note e = dfresh_prefix_empty[OF nn k pre]
-  have "1 - (\<P>(\<omega> in M. ereal k \<le> app_sdl (SdL_fdia \<alpha> (lift_sdl (SdL_fun \<phi>))) (Z, \<omega>) ()) + p)
-      \<le> \<P>(\<omega> in M. \<forall>v \<in> tr_states (SHP_trace (\<alpha> ; SDE_fresh1 x b \<sigma> H) (Z, \<omega>) ()). safe (fst v))"
-    by (rule dfresh_box_diff_safe_prob[OF x c2 sm \<phi>m nn gen k fe _ dfresh_prefix_p0[OF nn k pre]
-          dfresh_prefix_exp[OF nn k pre] unsafe evs])
-       (use False e in \<open>simp only: not_le sets.empty_sets\<close>)
-  then show ?thesis using False e by simp
+  have e0: "{\<omega>\<in>space M. ereal k \<le> app_sdl (SdL_fdia \<alpha> (lift_sdl (SdL_fun \<phi>))) (Z, \<omega>) ()} = {}"
+    using False e by (simp only: not_le)
+  obtain B where B: "B \<in> sets M"
+    "{\<omega>\<in>space M. ereal k \<le> app_sdl (SdL_fdia (\<alpha> ; SDE_fresh1 x b \<sigma> H) (lift_sdl (SdL_fun \<phi>))) (Z, \<omega>) ()}
+        \<subseteq> {\<omega>\<in>space M. ereal k \<le> app_sdl (SdL_fdia \<alpha> (lift_sdl (SdL_fun \<phi>))) (Z, \<omega>) ()} \<union> B"
+    and mB: "measure M B \<le> p"
+    using dfresh_diff_split_q[OF x c2 sm \<phi>m nn gen k fe dfresh_prefix_p0[OF nn k pre] dfresh_prefix_exp[OF nn k pre]] by blast
+  have h: "(ereal (- k) < - a) = (a < ereal k)" for a by (cases a) simp_all
+  have "1 - p \<le> measure M (space M - B)"
+    using prob_space.prob_compl[OF sdl_prob_space B(1)] mB by simp
+  moreover have "- ereal k < app_sdl (dfbox (\<alpha> ; SDE_fresh1 x b \<sigma> H) (- lift_sdl (SdL_fun \<phi>))) (Z, \<omega>) ()"
+    if \<omega>: "\<omega> \<in> space M - B" for \<omega>
+  proof -
+    have "\<not> ereal k \<le> app_sdl (SdL_fdia (\<alpha> ; SDE_fresh1 x b \<sigma> H) (lift_sdl (SdL_fun \<phi>))) (Z, \<omega>) ()"
+      using \<omega> B(2) e0 by blast
+    then show ?thesis by (simp add: dfbox_def uminus_app h not_le)
+  qed
+  ultimately show ?thesis using B(1) by (intro bexI[of _ "space M - B"]) auto
 qed
 
 text \<open> The box of the composite, as @{thm [source] dbox_diff}: with probability at least
@@ -832,26 +961,11 @@ theorem dfresh_box_diff_safe_prob_gen:
   shows "1 - (\<P>(\<omega> in M. ereal c \<le> app_sdl (SdL_fdia \<alpha> (lift_sdl (SdL_fun \<phi>))) (Z, \<omega>) ()) + q)
     \<le> \<P>(\<omega> in M. \<forall>v \<in> tr_states (SHP_trace (\<alpha> ; dclocked \<theta> \<beta>) (Z, \<omega>) ()). safe (fst v))"
 proof -
-  let ?Safe = "{\<omega>\<in>space M. \<forall>v \<in> tr_states (SHP_trace (\<alpha> ; dclocked \<theta> \<beta>) (Z, \<omega>) ()). safe (fst v)}"
-  let ?Pre = "{\<omega>\<in>space M. ereal c \<le> app_sdl (SdL_fdia \<alpha> (lift_sdl (SdL_fun \<phi>))) (Z, \<omega>) ()}"
-  have fm: "finite_measure M" by (rule prob_space.finite_measure[OF sdl_prob_space])
-  obtain B where B: "B \<in> sets M"
-    "{\<omega>\<in>space M. ereal c \<le> app_sdl (SdL_fdia (\<alpha> ; dclocked \<theta> \<beta>) (lift_sdl (SdL_fun \<phi>))) (Z, \<omega>) ()}
-        \<subseteq> ?Pre \<union> B" and mB: "measure M B \<le> q"
-    using dfresh_diff_split_q_gen[OF st bm rc dbs va \<phi>m nn c fe q exp] by blast
-  have sub: "space M - ?Safe \<subseteq> ?Pre \<union> B"
-  proof
-    fix \<omega> assume "\<omega> \<in> space M - ?Safe"
-    then obtain v where \<omega>: "\<omega> \<in> space M" and v: "v \<in> tr_states (SHP_trace (\<alpha> ; dclocked \<theta> \<beta>) (Z, \<omega>) ())"
-      "\<not> safe (fst v)" by blast
-    from dfresh_unsafe_reaches[where safe=safe and \<phi>=\<phi>, OF unsafe v] \<omega> B(2) show "\<omega> \<in> ?Pre \<union> B" by blast
-  qed
-  have "measure M (space M - ?Safe) \<le> measure M (?Pre \<union> B)"
-    by (rule finite_measure.finite_measure_mono[OF fm sub]) (use pre B(1) in blast)
-  also have "\<dots> \<le> measure M ?Pre + measure M B" by (rule measure_Un_le[OF pre B(1)])
-  finally have "measure M (space M - ?Safe) \<le> measure M ?Pre + q" using mB by simp
-  then show ?thesis
-    using prob_space.prob_compl[OF sdl_prob_space evs] by simp
+  obtain A where A: "A \<in> sets M"
+    "1 - (\<P>(\<omega> in M. ereal c \<le> app_sdl (SdL_fdia \<alpha> (lift_sdl (SdL_fun \<phi>))) (Z, \<omega>) ()) + q) \<le> measure M A"
+    "\<forall>\<omega>\<in>A. \<forall>v \<in> tr_states (SHP_trace (\<alpha> ; dclocked \<theta> \<beta>) (Z, \<omega>) ()). safe (fst v)"
+    using dfresh_box_diff_safe_prob_gen_inner[OF st bm rc dbs va \<phi>m nn c fe pre order_refl q exp unsafe] by blast
+  show ?thesis using A(2) prob_space.prob_inner_le[OF sdl_prob_space A(1) _ evs] A(3) by fastforce
 qed
 
 theorem dfresh_box_diff_safe_gen:
@@ -864,20 +978,47 @@ theorem dfresh_box_diff_safe_gen:
     and unsafe: "\<And>s. \<not> safe s \<Longrightarrow> k \<le> \<phi> s"
     and evs: "{\<omega>\<in>space M. \<forall>v \<in> tr_states (SHP_trace (\<alpha> ; dclocked \<theta> \<beta>) (Z, \<omega>) ()). safe (fst v)} \<in> sets M"
   shows "1 - p \<le> \<P>(\<omega> in M. \<forall>v \<in> tr_states (SHP_trace (\<alpha> ; dclocked \<theta> \<beta>) (Z, \<omega>) ()). safe (fst v))"
+proof -
+  obtain A where A: "A \<in> sets M"
+    "1 - p \<le> measure M A"
+    "\<forall>\<omega>\<in>A. \<forall>v \<in> tr_states (SHP_trace (\<alpha> ; dclocked \<theta> \<beta>) (Z, \<omega>) ()). safe (fst v)"
+    using dfresh_box_diff_safe_gen_inner[OF st bm rc dbs va \<phi>m nn k fe pre unsafe] by blast
+  show ?thesis using A(2) prob_space.prob_inner_le[OF sdl_prob_space A(1) _ evs] A(3) by fastforce
+qed
+
+theorem dfresh_box_diff_gen_inner:
+  assumes st: "SHP_starts_time \<beta>" and bm: "shp_time_measurable \<beta>" and rc: "shp_time_rcont \<beta> (SdL_fun \<phi>)"
+    and dbs: "\<And>k \<omega> s. 0 \<le> s \<Longrightarrow> ereal s < SHP_time \<beta> k \<omega> \<Longrightarrow> SHP_process \<beta> k s \<omega> \<noteq> None"
+    and va: "ville_all \<beta> \<phi>"
+    and \<phi>m: "\<phi> \<in> borel_measurable S" and nn: "\<And>s. 0 \<le> \<phi> s"
+    and k: "0 < k" and fe: "dfresh_end P \<alpha> Z"
+    and pre: "\<And>\<omega>. \<omega> \<in> space M \<Longrightarrow> app_sdl (SdL_fdia \<alpha> (lift_sdl (SdL_fun \<phi>))) (Z, \<omega>) () \<le> ereal (k * p)"
+  shows "\<exists>A\<in>sets M. 1 - p \<le> measure M A \<and>
+    (\<forall>\<omega>\<in>A. - ereal k < app_sdl (dfbox (\<alpha> ; dclocked \<theta> \<beta>) (- lift_sdl (SdL_fun \<phi>))) (Z, \<omega>) ())"
 proof (cases "1 \<le> p")
   case True
-  have "0 \<le> \<P>(\<omega> in M. \<forall>v \<in> tr_states (SHP_trace (\<alpha> ; dclocked \<theta> \<beta>) (Z, \<omega>) ()). safe (fst v))"
-    by (rule measure_nonneg)
-  then show ?thesis using True by linarith
+  then show ?thesis by (intro bexI[of _ "{}"]) auto
 next
   case False
   note e = dfresh_prefix_empty[OF nn k pre]
-  have "1 - (\<P>(\<omega> in M. ereal k \<le> app_sdl (SdL_fdia \<alpha> (lift_sdl (SdL_fun \<phi>))) (Z, \<omega>) ()) + p)
-      \<le> \<P>(\<omega> in M. \<forall>v \<in> tr_states (SHP_trace (\<alpha> ; dclocked \<theta> \<beta>) (Z, \<omega>) ()). safe (fst v))"
-    by (rule dfresh_box_diff_safe_prob_gen[OF st bm rc dbs va \<phi>m nn k fe _ dfresh_prefix_p0[OF nn k pre]
-          dfresh_prefix_exp[OF nn k pre] unsafe evs])
-       (assumption | use False e in \<open>simp only: not_le sets.empty_sets\<close>)+
-  then show ?thesis using False e by simp
+  have e0: "{\<omega>\<in>space M. ereal k \<le> app_sdl (SdL_fdia \<alpha> (lift_sdl (SdL_fun \<phi>))) (Z, \<omega>) ()} = {}"
+    using False e by (simp only: not_le)
+  obtain B where B: "B \<in> sets M"
+    "{\<omega>\<in>space M. ereal k \<le> app_sdl (SdL_fdia (\<alpha> ; dclocked \<theta> \<beta>) (lift_sdl (SdL_fun \<phi>))) (Z, \<omega>) ()}
+        \<subseteq> {\<omega>\<in>space M. ereal k \<le> app_sdl (SdL_fdia \<alpha> (lift_sdl (SdL_fun \<phi>))) (Z, \<omega>) ()} \<union> B"
+    and mB: "measure M B \<le> p"
+    using dfresh_diff_split_q_gen[OF st bm rc dbs va \<phi>m nn k fe dfresh_prefix_p0[OF nn k pre] dfresh_prefix_exp[OF nn k pre]] by blast
+  have h: "(ereal (- k) < - a) = (a < ereal k)" for a by (cases a) simp_all
+  have "1 - p \<le> measure M (space M - B)"
+    using prob_space.prob_compl[OF sdl_prob_space B(1)] mB by simp
+  moreover have "- ereal k < app_sdl (dfbox (\<alpha> ; dclocked \<theta> \<beta>) (- lift_sdl (SdL_fun \<phi>))) (Z, \<omega>) ()"
+    if \<omega>: "\<omega> \<in> space M - B" for \<omega>
+  proof -
+    have "\<not> ereal k \<le> app_sdl (SdL_fdia (\<alpha> ; dclocked \<theta> \<beta>) (lift_sdl (SdL_fun \<phi>))) (Z, \<omega>) ()"
+      using \<omega> B(2) e0 by blast
+    then show ?thesis by (simp add: dfbox_def uminus_app h not_le)
+  qed
+  ultimately show ?thesis using B(1) by (intro bexI[of _ "space M - B"]) auto
 qed
 
 theorem dfresh_box_diff_gen:

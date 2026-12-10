@@ -214,6 +214,76 @@ proof -
   qed
 qed
 
+
+text \<open> The cover form of @{text ddiff_gen}: a measurable event containing the diamond event, of measure at
+  most @{text p}. It needs no measurability of the diamond event itself. \<close>
+
+lemma ddiff_gen_cover:
+  assumes st: "SHP_starts_time \<beta>" and va: "ville_at \<beta> \<phi> Z'"
+    and k0: "0 < k" and bd: "\<And>\<omega>. app_sdl (SdL_fdia \<alpha> (SdL_fun \<phi>)) Z \<omega> \<le> ereal (k * p)" and fnn0: "0 \<le> SdL_fun \<phi>"
+    and de: "\<And>\<omega> Z''. tr_fin (SHP_trace \<alpha> Z \<omega>) = Some Z'' \<Longrightarrow> Z'' = Z'"
+  shows "\<exists>B\<in>sets M. {\<omega>\<in>space M. ereal k \<le> app_sdl (SdL_fdia (\<alpha> ; dflow \<beta>) (SdL_fun \<phi>)) Z \<omega>} \<subseteq> B
+    \<and> measure M B \<le> p"
+proof -
+  let ?f = "SdL_fun \<phi> :: ('a, 's) sdl"
+  let ?E = "{\<omega>\<in>space M. ereal k \<le> app_sdl (SdL_fdia (\<alpha> ; dflow \<beta>) ?f) Z \<omega>}"
+  have nn': "0 \<le> \<phi> s" for s
+    using fnn0 by (auto simp add: less_eq_sdl.rep_eq zero_sdl.rep_eq le_fun_def SdL_fun.rep_eq)
+  have fnn: "0 \<le> ?f" using nn' by (simp add: less_eq_sdl.rep_eq zero_sdl.rep_eq le_fun_def SdL_fun.rep_eq)
+  obtain w0 where w0: "w0 \<in> space M"
+    using prob_space.emeasure_space_1[OF sdl_prob_space] by fastforce
+  have p0: "0 \<le> p"
+  proof -
+    have "0 \<le> SdL_fdia \<alpha> ?f" by (rule pos[OF fnn])
+    then have "0 \<le> app_sdl (SdL_fdia \<alpha> ?f) Z w0" by (simp add: less_eq_sdl.rep_eq zero_sdl.rep_eq le_fun_def)
+    then have "0 \<le> ereal (k * p)" using bd[of w0] by (rule order_trans)
+    then show ?thesis using k0 by (simp add: zero_le_mult_iff)
+  qed
+  show ?thesis
+  proof (cases "1 \<le> p")
+    case True
+    then show ?thesis
+      using prob_space.prob_space[OF sdl_prob_space] by (intro bexI[of _ "space M"]) auto
+  next
+    case False
+    then have kp: "k * p < k" using k0 by simp
+    have inE: "tr_fin (SHP_trace \<alpha> Z \<omega>) = Some Z' \<and> ereal k \<le> (\<langle>\<beta>\<rangle>\<^sub>T ?f) Z' \<omega>" if "\<omega> \<in> ?E" for \<omega>
+    proof -
+      from that have le: "ereal k \<le> app_sdl (SdL_fdia (\<alpha> ; dflow \<beta>) ?f) Z \<omega>" by simp
+      have a1: "app_sdl (SdL_fdia \<alpha> ?f) Z \<omega> < ereal k"
+        by (rule le_less_trans[OF bd]) (simp add: kp)
+      from dseq_event[OF a1 le] obtain Z'' where Z'': "tr_fin (SHP_trace \<alpha> Z \<omega>) = Some Z''"
+        "ereal k \<le> app_sdl (SdL_fdia (dflow \<beta>) ?f) Z'' \<omega>" by blast
+      then show ?thesis using de[OF Z''(1)] by (simp add: dfdia_dflow[OF st fnn])
+    qed
+    show ?thesis
+    proof (cases "?E = {}")
+      case True
+      then show ?thesis using p0 by (intro bexI[of _ "{}"]) auto
+    next
+      case False
+      then obtain w1 where w1: "w1 \<in> ?E" by blast
+      have fZ': "\<phi> Z' \<le> k * p"
+      proof -
+        have "ereal (\<phi> Z') \<le> app_sdl (SdL_fdia \<alpha> ?f) Z w1"
+          using dfdia_fin_le[OF conjunct1[OF inE[OF w1]], of ?f] by (simp add: SdL_fun.rep_eq)
+        also have "\<dots> \<le> ereal (k * p)" by (rule bd)
+        finally show ?thesis by simp
+      qed
+      obtain B where B: "B \<in> sets M"
+        "{\<omega>\<in>space M. ereal k \<le> (\<langle>\<beta>\<rangle>\<^sub>T ?f) Z' \<omega>} \<subseteq> B" "k * measure M B \<le> \<phi> Z'"
+        using va[unfolded ville_at_def, rule_format, OF k0] by blast
+      have "?E \<subseteq> B" using inE B(2) by auto
+      moreover have "measure M B \<le> p"
+      proof -
+        have "k * measure M B \<le> k * p" using B(3) fZ' by linarith
+        then show ?thesis using k0 by (simp add: mult_le_cancel_left_pos)
+      qed
+      ultimately show ?thesis using B(1) by blast
+    qed
+  qed
+qed
+
 end
 
 context sdl_brownian

@@ -762,3 +762,36 @@ internal statements (phases F and S of `notes/ms5_design.md`).
     `borel_brownian_motion.X` (experiment E0). The assumptions of `sdl_multi_fresh` are named
     `W_θ_multi`/`W_δ_multi`, with unchanged text: under the global interpretation
     `fresh_model: sdl_fresh`, equal names gave a duplicate-fact error.
+
+### 43. The safety rules no longer need the safe event to be measurable (PLAN Decision 22, item 1)
+No soundness defect. The safety rules come from our own design; the original development has
+none. They concluded `1 - p ≤ 𝒫(ω in M. ∀v ∈ tr_states (SHP_trace (α ; β) Z ω). safe v)` under
+the premise that this event is in `sets M`. For an arbitrary `safe`, the event quantifies over
+uncountably many trace positions. It need not be measurable without completion or a début
+theorem, so the premise could not be discharged in general. It could not simply be dropped
+either: in Isabelle a non-measurable set has measure 0, so the conclusion would be false.
+- New `_inner` rules need no measurability premise, on either the safe event or the box event.
+  They conclude `∃A∈sets M. 1 - p ≤ measure M A ∧ (∀ω∈A. ∀v ∈ tr_states (…). safe v)`, a lower
+  bound on the inner probability that is attained by a measurable set.
+  - `SdL_box`: `dbox_diff_safe_gen_inner`, `dbox_diff_safe_inner`.
+  - `SdL_SDE_Rules_MD`: `dbox_diff_safe_md_inner`, `dfresh_box_diff_safe_prob_md_inner`,
+    `dfresh_box_diff_safe_md_inner`.
+  - `SdL_Fresh_SDE`: `dfresh_box_diff_safe_prob(_gen)_inner`, `dfresh_box_diff_safe(_gen)_inner`.
+  - The `_prob` forms also replace the measurability premise on the prefix event: any
+    measurable cover `C` of it will do, and the bound uses `measure M C`.
+- The box rules gain inner forms the same way, without their box-event premise:
+  `dbox_diff_gen_inner`, `dbox_diff_inner`, `dbox_diff_md_inner`, `dfresh_box_diff_gen_inner`,
+  `dfresh_box_diff_inner` and `dfresh_box_diff_md_inner`.
+- Key lemma: `ddiff_gen_cover` (`SdL_SDE_Trace`) returns the measurable cover of the diamond
+  event that `ddiff_gen` already built from `ville_at`. The fresh rules use
+  `dfresh_diff_split_q(_gen)`.
+- Statement changes:
+  - `dbox_diff_safe_gen`, `dbox_diff_safe` and `dbox_diff_safe_md` lose the box-event premise
+    `ev`. Their premises are otherwise unchanged and the conclusion is the same, so this is a
+    strengthening. A scratch theory proves the old text (with `ev`) from the new rules.
+  - Every other old rule keeps its exact text: `dbox_diff(_gen,_md)`,
+    `dfresh_box_diff(_gen,_md)`, `dfresh_box_diff_safe(_prob)(_gen,_md)` and `ddiff_gen`.
+    The old safety rules are now corollaries via `prob_space.prob_inner_le`.
+- Helper for the old form: `dfdia_sublevel_sets` (`SdL_box`) proves the safe event measurable
+  when `safe` is a sublevel set `f ≤ c` of a measurable formula that is right-continuous along
+  the program, for example `infdist` to a closed set.
