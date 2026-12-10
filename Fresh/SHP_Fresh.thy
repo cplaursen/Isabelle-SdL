@@ -1571,6 +1571,32 @@ next
   from dfresh_end_seq[OF P this ma] show ?case by auto
 qed
 
+text \<open> The pasts of the powers can be chosen nested: the past of the power @{text "n + 1"} contains
+  that of the power @{text n}, because @{thm dfresh_end_seq} extends the past of its first part. \<close>
+
+lemma dfresh_end_pow_chain:
+  assumes fa: "\<And>k. k \<in> space S \<Longrightarrow> \<exists>P. dfresh_end P \<alpha> k" and ma: "dfresh_meas_pos \<alpha>"
+    and k: "k \<in> space S"
+  shows "\<exists>R. \<forall>n. dfresh_end (R n) (SHP_pow n \<alpha>) k \<and> sets (R n) \<subseteq> sets (R (Suc n))"
+proof -
+  define Q where "Q k' = (SOME P. dfresh_end P \<alpha> k')" for k'
+  have Q: "\<And>k'. k' \<in> space S \<Longrightarrow> dfresh_end (Q k') \<alpha> k'"
+    unfolding Q_def by (rule someI_ex[OF fa])
+  define g where "g n P = (SOME R. dfresh_end R (SHP_pow (Suc n) \<alpha>) k \<and> sets P \<subseteq> sets R)" for n P
+  have g: "dfresh_end (g n P) (SHP_pow (Suc n) \<alpha>) k \<and> sets P \<subseteq> sets (g n P)"
+    if "dfresh_end P (SHP_pow n \<alpha>) k" for n P
+    unfolding g_def by (rule someI_ex) (use dfresh_end_seq[OF that Q ma] in simp)
+  obtain P0 where P0: "dfresh_end P0 (SHP_pow 0 \<alpha>) k"
+    using dfresh_end_pow[OF fa ma k, of 0] by blast
+  define R where "R = rec_nat P0 g"
+  have Rs: "R (Suc n) = g n (R n)" for n by (simp add: R_def)
+  have ok: "dfresh_end (R n) (SHP_pow n \<alpha>) k" for n
+    by (induction n) (use P0 g Rs in \<open>simp_all add: R_def\<close>)
+  have "sets (R n) \<subseteq> sets (R (Suc n))" for n
+    unfolding Rs using g[OF ok] by blast
+  with ok show ?thesis by blast
+qed
+
 text \<open> Probabilistic choice (as @{text fresh_end_foplus}): the guard reads the current draw,
   which lies in the past of the draw that starts each branch. The premises
   @{text "fresh_meas"} of the branches are weakened to @{term dfresh_meas_pos}. \<close>
