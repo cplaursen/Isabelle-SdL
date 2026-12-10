@@ -271,6 +271,7 @@ exists, and the fix.
   (like a Zeno limit). No proved theorem depends on the old value: `ind` and every
   inherited rule keep their statements (`SHP_process_star_cases` has the same statement).
   A loop whose body can idle is therefore guarded by a test, as in `(?b ; α)* ; ?¬b`.
+- Superseded for `SHP_star` by #44; still describes `SHP_star_time`.
 
 ### 23. `fresh_end_SDE` lacked a measurability hypothesis (prototype `SHP_Fresh.thy`)
 - Original (6F.0 prototype, admitted): `sde_ok x b σ H k ⟹ ∃P. fresh_end P (SDE_fresh x b σ H) k`.
@@ -354,6 +355,7 @@ The historical names in earlier entries describe the code at the time of the fix
   not times, so #19 problem 1 disappears. It cannot be dropped: `x := U ; ?(x ∈ N)` with N
   non-Borel ends on the non-event `{U ∈ N}`.
 - #22 updated: `skip*` still diverges, but now `⟨skip*⟩f = f` (the initial state is visible).
+  See #44: `skip*` now ends.
 
 ### 27 (closed). SDE measurability in the start state
 - `dshp_measurable_dSDE` assumes `shp_time_measurable (SDE1_time …)`, joint
@@ -795,3 +797,47 @@ either: in Isabelle a non-measurable set has measure 0, so the conclusion would 
 - Helper for the old form: `dfdia_sublevel_sets` (`SdL_box`) proves the safe event measurable
   when `safe` is a sublevel set `f ≤ c` of a measurable formula that is right-continuous along
   the program, for example `infdist` to a closed set.
+
+### 44. Semantic change: idle loops end (fixpoint exit) (PLAN Decision 22, item 2; updates #22)
+- Original: `⟨skip*⟩ f = f`, ending in the initial state (#22). After #21/#22 the time-only loop
+  diverged at an idle final instant (`⟨skip*⟩ₜ f = 0`). The superdense loop (#24, #26) sees the
+  initial state, so `⟨skip*⟩ f = f`, but it still diverged: the end and what follows the loop
+  were lost.
+- Problem: an idle body never blocks, so `SHP_star` took infinitely many zero-time
+  iterations and never ended, although by determinism (fixed outcome) every iteration after an
+  idle one repeats it.
+- Witness: `dfend (SHP_star SHP_skip) f = ⊥` (old) and `= f` (new) (`dfend_skip_star`).
+  `⟨skip* ; x := 1⟩ x` from `x = 0`: old `0`, new `1`. Likewise `(x := x)*`.
+  The diamond of the loop itself is unchanged (`⟨skip*⟩ f = f` before and after).
+- Fix: `SHP_idles α k ω`: the body ends in `k` with zero duration. In the fresh skew product
+  this also fixes the remaining outcome, so the iteration consumes no randomness. The loop
+  stops at the least power `n` with `dstop`: the body blocks at once after `n` (`dlast`), or
+  power `n` took an idle iteration (`didle`). After an idle exit the loop is the power that
+  took the idle iteration. So the loop visits exactly the states of its powers, and `ind`,
+  `dfdia_star_SUP`, `dfbox_star`, `dfbox_ind`, `dshp_rcont_star`, `dconsumes_star` and every
+  example keep their statements. Bodies that never idle have the old loop (`dstop_no_idle`).
+- Statement changes (premises added; each premise is necessary):
+  - `dshp_measurable_star`, `dstar_*_measurable`, `dfresh_meas_star`: the idle event is
+    measurable. Witness without it: `S = M` = the reals with the countable–cocountable
+    σ-algebra and the cocountable measure, and the body `x := ω` (`discrete_SHP (λk ω. Some ω)`).
+    The loop stops at power 1 (`tr_len = 2`) if `k = ω` and at power 2 (`tr_len = 4`)
+    otherwise. So `{tr_len = 2}` is the diagonal, which is not in `S ⊗ M`. Holds when the body never idles
+    (`idles_pred_never`) or `S` has a measurable diagonal (`idles_pred_diag`).
+  - `dfresh_end_star`: the idle event is measurable, and `didles_by_state` (idling reads only
+    the state, as `dblocks_by_state` does for blocking). Witness without the latter, in the
+    canonical model: the zero-time outcome map `e ω = (if U ω ≤ 1/2 then ω else h ω)`. Here
+    `h` replaces the second draw `d` by `1 - d`, so it preserves `U` and the measure. The body
+    `(k, ω) ↦ (k, e ω)` is fresh from every state with the trivial past, never blocks, and is
+    measurable. Its loop idles at once when `U ≤ 1/2`. Otherwise it alternates between `ω` and
+    `h ω` (up to a null set) and does not end. So the loop ends with probability 1/2, and its
+    end outcome lies in `{U ≤ 1/2}`. `P(ends ∧ U(end) > 1/2) = 0 ≠ P(ends) · 1/2`. Under the old
+    semantics this loop never ended, and the rule held vacuously.
+    `dfresh_end_star_no_idle` keeps the old premise list for bodies that never idle.
+    Limitation: a body that draws and can return to its start pair on a null set of outcomes
+    (for example rejection sampling without a counter) violates `didles_by_state`. Lifting this
+    to "almost surely" belongs with item 3 of Decision 22.
+  - `dproj_star`, `φ_dproj_star`: the body never idles. Witness: `skip`. The projection of the
+    new `skip*` ends in `k` at time 0, while `SHP_star_time (dproj skip)` is undefined there.
+- Unchanged: the time-only loop `SHP_star_time` (it keeps `⟨skip*⟩ₜ f = 0`; it is the projection
+  target only), `SdL_Platzer_Equiv`, the SDE and fresh time layers, `SdL_Syntax`.
+- #22 is closed for the superdense semantics.

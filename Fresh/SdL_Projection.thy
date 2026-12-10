@@ -604,9 +604,11 @@ qed
 
 lemma dproj_star:
   "(\<And>k \<omega>. tr_fin (SHP_trace \<alpha> k \<omega>) = None \<Longrightarrow> tr_total (SHP_trace \<alpha> k \<omega>) = 0 \<Longrightarrow> SHP_blocks \<alpha> k \<omega>) \<Longrightarrow>
+   (\<And>k \<omega>. \<not> SHP_idles \<alpha> k \<omega>) \<Longrightarrow>
    dagree (dproj (SHP_star \<alpha>)) (SHP_star_time (dproj \<alpha>))"
 proof -
   assume hyp: "\<And>k \<omega>. tr_fin (SHP_trace \<alpha> k \<omega>) = None \<Longrightarrow> tr_total (SHP_trace \<alpha> k \<omega>) = 0 \<Longrightarrow> SHP_blocks \<alpha> k \<omega>"
+    and nidle: "\<And>k \<omega>. \<not> SHP_idles \<alpha> k \<omega>"
   show ?thesis unfolding dagree_def
   proof (intro allI)
     fix k \<omega>
@@ -677,7 +679,7 @@ proof -
       have N: "dlast \<alpha> k \<omega> N" unfolding N_def by (rule LeastI_ex[OF True])
       have Nle: "\<And>n. dlast \<alpha> k \<omega> n \<Longrightarrow> N \<le> n"
         unfolding N_def by (rule Least_le[of "\<lambda>n. dlast \<alpha> k \<omega> n"])
-      have \<Lambda>N: "\<Lambda> = \<tau> N" using True by (simp add: \<Lambda>_def star_trace_def \<tau>_def N_def)
+      have \<Lambda>N: "\<Lambda> = \<tau> N" using True by (simp add: \<Lambda>_def star_trace_def dstop_no_idle[OF nidle] \<tau>_def N_def)
       have TNeq: "\<And>n. N \<le> n \<Longrightarrow> T n = T N"
         unfolding T_def \<tau>_def by (rule pow_after_last(1)[OF N])
       have TN: "\<And>n. T n \<le> T N"
@@ -725,9 +727,10 @@ proof -
     next
       case False
       have nl: "\<not> (\<exists>n. dlast \<alpha> k \<omega> n)" using False by blast
-      have tot: "tr_total \<Lambda> = (\<Squnion>n. T n)" using star_trace_total[OF nl] by (simp add: \<Lambda>_def T_def \<tau>_def)
-      have pre: "\<And>m. tr_prefix (\<tau> m) \<Lambda>" using star_trace_prefix[OF nl] by (simp add: \<Lambda>_def \<tau>_def)
-      have fL: "tr_fin \<Lambda> = None" using nl by (simp add: \<Lambda>_def star_trace_def)
+      have nl': "\<not> (\<exists>n. dstop \<alpha> k \<omega> n)" using nl by (simp add: dstop_no_idle[OF nidle])
+      have tot: "tr_total \<Lambda> = (\<Squnion>n. T n)" using star_trace_total[OF nl'] by (simp add: \<Lambda>_def T_def \<tau>_def)
+      have pre: "\<And>m. tr_prefix (\<tau> m) \<Lambda>" using star_trace_prefix[OF nl'] by (simp add: \<Lambda>_def \<tau>_def)
+      have fL: "tr_fin \<Lambda> = None" using nl by (simp add: \<Lambda>_def star_trace_def dstop_no_idle[OF nidle])
       show ?thesis
       proof (intro conjI allI impI)
         show "tr_total \<Lambda> = (\<Squnion>n. T n)" by (rule tot)

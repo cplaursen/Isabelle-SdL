@@ -19,7 +19,7 @@ text \<open> @{text SdL_Platzer_Equiv} shows that the programs of @{text SHP_Tim
   time 1, outside the run, the projection of the composite returns the initial state
   from the test's segment, whereas the composite of the projections returns None.
   For @{text SHP_cond} the projection commutes exactly.
-  Star needs the hypothesis of @{text dproj_star}: a zero-time run of the body that does not
+  Star needs the hypotheses of @{text dproj_star}: the body never idles, and a zero-time run of the body that does not
   end must block at once (counterexample: the body @{text "x := 1 ; ?false"}, where the new
   loop is stuck after the assignment and the old loop ends).
 
@@ -107,6 +107,7 @@ lemma \<phi>_dproj_pow:
 
 lemma \<phi>_dproj_star:
   assumes "\<And>k \<omega>. tr_fin (SHP_trace \<alpha> k \<omega>) = None \<Longrightarrow> tr_total (SHP_trace \<alpha> k \<omega>) = 0 \<Longrightarrow> SHP_blocks \<alpha> k \<omega>"
+    and "\<And>k \<omega>. \<not> SHP_idles \<alpha> k \<omega>"
   shows "P_agree (\<phi> (dest_SHP_time (dproj (SHP_star \<alpha>))))
      (\<phi> (dest_SHP_time (SHP_star_time (dproj \<alpha>))))"
   by (rule \<phi>_agree[OF dproj_star[OF assms]])

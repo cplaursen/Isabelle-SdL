@@ -157,6 +157,30 @@ proof (rule SdL_leqI)
   qed
 qed
 
+text \<open> With an idle iteration the loop sees the states of the powers up to the one that took
+  the first idle iteration, and no others. \<close>
+
+lemma states_pow_star_idle:
+  assumes ex: "\<exists>m. didle \<alpha> k \<omega> m"
+  shows "tr_states (SHP_trace (SHP_pow n \<alpha>) k \<omega>) \<subseteq> tr_states (SHP_trace (SHP_star \<alpha>) k \<omega>)"
+    "tr_states (SHP_trace (SHP_star \<alpha>) k \<omega>) = tr_states (SHP_trace (SHP_pow (Suc (LEAST m. didle \<alpha> k \<omega> m)) \<alpha>) k \<omega>)"
+proof -
+  define m where "m = (LEAST m. didle \<alpha> k \<omega> m)"
+  have d: "didle \<alpha> k \<omega> m" unfolding m_def by (rule LeastI_ex[OF ex])
+  have lt: "\<And>m'. m' < m \<Longrightarrow> \<not> didle \<alpha> k \<omega> m'" unfolding m_def by (rule not_less_Least)
+  have st: "SHP_trace (SHP_star \<alpha>) k \<omega> = SHP_trace (SHP_pow (Suc m) \<alpha>) k \<omega>" by (rule dstar_idle[OF d lt])
+  then show "tr_states (SHP_trace (SHP_star \<alpha>) k \<omega>) = tr_states (SHP_trace (SHP_pow (Suc (LEAST m. didle \<alpha> k \<omega> m)) \<alpha>) k \<omega>)"
+    by (simp add: m_def)
+  show "tr_states (SHP_trace (SHP_pow n \<alpha>) k \<omega>) \<subseteq> tr_states (SHP_trace (SHP_star \<alpha>) k \<omega>)"
+  proof (cases "n \<le> Suc m")
+    case True
+    then show ?thesis unfolding st by (rule states_pow_mono)
+  next
+    case False
+    then show ?thesis unfolding st by (intro states_pow_idle[OF d]) simp
+  qed
+qed
+
 lemma dfdia_star_SUP: "app_sdl (SdL_fdia (SHP_star \<alpha>) f) k \<omega> = (\<Squnion>n. app_sdl (SdL_fdia (SHP_pow n \<alpha>) f) k \<omega>)"
 proof (rule antisym)
   show "app_sdl (SdL_fdia (SHP_star \<alpha>) f) k \<omega> \<le> (\<Squnion>n. app_sdl (SdL_fdia (SHP_pow n \<alpha>) f) k \<omega>)"
@@ -174,7 +198,8 @@ next
     case True
     define N where "N = (LEAST N. dlast \<alpha> k \<omega> N)"
     have N: "dlast \<alpha> k \<omega> N" unfolding N_def by (rule LeastI_ex[OF True])
-    have st: "SHP_trace (SHP_star \<alpha>) k \<omega> = SHP_trace (SHP_pow N \<alpha>) k \<omega>" using True by (simp add: dstar_rep star_trace_def N_def)
+    have st: "SHP_trace (SHP_star \<alpha>) k \<omega> = SHP_trace (SHP_pow N \<alpha>) k \<omega>"
+      using True by (simp add: dstar_rep star_trace_def N_def dstop_dlast)
     show ?thesis unfolding st
     proof (cases "n \<le> N")
       case True
@@ -186,8 +211,15 @@ next
         by (intro states_pow_last[OF N]) simp
     qed
   next
-    case False
+    case nolast: False
     show ?thesis
+    proof (cases "\<exists>m. didle \<alpha> k \<omega> m")
+      case True
+      show ?thesis by (rule states_pow_star_idle[OF True])
+    next
+      case nodidle: False
+      then have False: "\<not> (\<exists>n. dstop \<alpha> k \<omega> n)" using nolast star_trace_no_didle by metis
+      show ?thesis
     proof
       fix v assume "v \<in> tr_states (SHP_trace (SHP_pow n \<alpha>) k \<omega>)"
       then obtain j s where p: "tr_pos (SHP_trace (SHP_pow n \<alpha>) k \<omega>) j s" "tr_seg (SHP_trace (SHP_pow n \<alpha>) k \<omega>) j s = Some v"
@@ -212,6 +244,7 @@ next
       ultimately show "v \<in> tr_states (SHP_trace (SHP_star \<alpha>) k \<omega>)"
         unfolding st tr_states_def by blast
     qed
+    qed
   qed
   show "(\<Squnion>n. app_sdl (SdL_fdia (SHP_pow n \<alpha>) f) k \<omega>) \<le> app_sdl (SdL_fdia (SHP_star \<alpha>) f) k \<omega>"
   proof (rule SUP_least)
@@ -221,6 +254,16 @@ next
       unfolding dfdia_app by (rule SUP_subset_mono[OF sub]) simp
   qed
 qed
+
+text \<open> An idle body ends the loop at once, in the state it keeps (SOUNDNESS.md, entry 44). Before
+  the change @{text "skip*"} did not end, so @{text "dfend (skip*) f"} was the least element. \<close>
+
+lemma dfend_star_idle:
+  "SHP_idles \<alpha> k \<omega> \<Longrightarrow> app_sdl (dfend (SHP_star \<alpha>) f) k \<omega> = app_sdl f k \<omega>"
+  by (simp add: dfend_app star_idles_at_once(2))
+
+lemma dfend_skip_star: "app_sdl (dfend (SHP_star SHP_skip) f) k \<omega> = app_sdl f k \<omega>"
+  by (rule dfend_star_idle[OF idles_skip])
 
 subsection \<open> Continuous evolution \<close>
 

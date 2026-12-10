@@ -359,16 +359,37 @@ text \<open> The n-th power is the last iteration taken: it ends, and the body b
 definition dlast :: "('a, 's) shp \<Rightarrow> 's \<Rightarrow> 'a \<Rightarrow> nat \<Rightarrow> bool" where
 "dlast \<alpha> k \<omega> n \<longleftrightarrow> (\<exists>k'. tr_fin (SHP_trace (SHP_pow n \<alpha>) k \<omega>) = Some k' \<and> SHP_blocks \<alpha> k' \<omega>)"
 
-text \<open> The loop ends after the last iteration taken (Decision 10), at its last micro-step.
-  Otherwise it is the limit of its powers: segment j is that of any power reaching it (the
-  least one, by the prefix property), and the loop does not end. This covers a body that
-  blocks after making progress, divergence within an iteration, and infinitely many
-  iterations. Every iteration adds at least one segment, so an idle loop has infinitely many
-  point segments at time 0 and does not end (SOUNDNESS.md, entry 22). \<close>
+text \<open> The body idles from k: it ends in k and every segment of its run has duration 0. By
+  determinism for a fixed outcome, every later iteration repeats this run. In the fresh skew
+  product the state is the pair of state and remaining outcome, so an idle iteration also
+  leaves the outcome unchanged: it consumes no randomness. \<close>
+
+definition SHP_idles :: "('a, 's) shp \<Rightarrow> 's \<Rightarrow> 'a \<Rightarrow> bool" where
+"SHP_idles \<alpha> k \<omega> \<longleftrightarrow> tr_fin (SHP_trace \<alpha> k \<omega>) = Some k \<and>
+   (\<forall>j. enat j \<le> tr_len (SHP_trace \<alpha> k \<omega>) \<longrightarrow> tr_dur (SHP_trace \<alpha> k \<omega>) j = 0)"
+
+text \<open> The n-th power ends in a state from which the body idles. \<close>
+
+definition didle :: "('a, 's) shp \<Rightarrow> 's \<Rightarrow> 'a \<Rightarrow> nat \<Rightarrow> bool" where
+"didle \<alpha> k \<omega> n \<longleftrightarrow> (\<exists>k'. tr_fin (SHP_trace (SHP_pow n \<alpha>) k \<omega>) = Some k' \<and> SHP_idles \<alpha> k' \<omega>)"
+
+text \<open> The loop may stop at power n: the body blocks at once after it (@{const dlast}), or power
+  n took an idle iteration. The loop stops at the least such n. \<close>
+
+definition dstop :: "('a, 's) shp \<Rightarrow> 's \<Rightarrow> 'a \<Rightarrow> nat \<Rightarrow> bool" where
+"dstop \<alpha> k \<omega> n \<longleftrightarrow> dlast \<alpha> k \<omega> n \<or> (\<exists>m. n = Suc m \<and> didle \<alpha> k \<omega> m)"
+
+text \<open> The loop ends after the last iteration taken (Decision 10), at its last micro-step, or
+  after the first idle iteration (@{const dstop}; Decision 22): an idle iteration repeats
+  itself, so the loop ends in the state it keeps. Otherwise it is the limit of its powers:
+  segment j is that of any power reaching it (the least one, by the prefix property), and the
+  loop does not end. This covers a body that blocks after making progress, divergence within
+  an iteration, and infinitely many iterations that take time or change the state
+  (SOUNDNESS.md, entries 22 and 44). \<close>
 
 definition star_trace :: "('a, 's) shp \<Rightarrow> 's \<Rightarrow> 'a \<Rightarrow> 's trace" where
 "star_trace \<alpha> k \<omega> =
-  (if \<exists>n. dlast \<alpha> k \<omega> n then SHP_trace (SHP_pow (LEAST n. dlast \<alpha> k \<omega> n) \<alpha>) k \<omega>
+  (if \<exists>n. dstop \<alpha> k \<omega> n then SHP_trace (SHP_pow (LEAST n. dstop \<alpha> k \<omega> n) \<alpha>) k \<omega>
    else Trace
      (\<lambda>j. if \<exists>m. enat j \<le> tr_len (SHP_trace (SHP_pow m \<alpha>) k \<omega>)
           then tr_seg (SHP_trace (SHP_pow (LEAST m. enat j \<le> tr_len (SHP_trace (SHP_pow m \<alpha>) k \<omega>)) \<alpha>) k \<omega>) j
@@ -379,7 +400,7 @@ definition star_trace :: "('a, 's) shp \<Rightarrow> 's \<Rightarrow> 'a \<Right
      (\<Squnion>m. tr_len (SHP_trace (SHP_pow m \<alpha>) k \<omega>)) None)"
 
 lemma wf_star_trace: "wf_trace k (star_trace \<alpha> k \<omega>)"
-proof (cases "\<exists>n. dlast \<alpha> k \<omega> n")
+proof (cases "\<exists>n. dstop \<alpha> k \<omega> n")
   case True
   then show ?thesis by (simp add: star_trace_def wf_dtr)
 next
@@ -399,7 +420,7 @@ lemma dstar_rep: "SHP_trace (SHP_star \<alpha>) = star_trace \<alpha>"
   unfolding SHP_star_def by (rule mk_SHP_inverse) (simp add: wf_star_trace)
 
 lemma states_dstar: "v \<in> tr_states (SHP_trace (SHP_star \<alpha>) k \<omega>) \<Longrightarrow> \<exists>n. v \<in> tr_states (SHP_trace (SHP_pow n \<alpha>) k \<omega>)"
-proof (cases "\<exists>n. dlast \<alpha> k \<omega> n")
+proof (cases "\<exists>n. dstop \<alpha> k \<omega> n")
   case True
   assume "v \<in> tr_states (SHP_trace (SHP_star \<alpha>) k \<omega>)"
   then show ?thesis using True by (auto simp: dstar_rep star_trace_def)
@@ -900,8 +921,158 @@ proof -
   then show "tr_fin (SHP_trace (SHP_pow n \<alpha>) k \<omega>) = None" using key[of i] i by simp
 qed
 
+lemma didle_Suc:
+  assumes "didle \<alpha> k \<omega> m"
+  shows "tr_fin (SHP_trace (SHP_pow (Suc m) \<alpha>) k \<omega>) = tr_fin (SHP_trace (SHP_pow m \<alpha>) k \<omega>)"
+    "didle \<alpha> k \<omega> (Suc m)"
+proof -
+  from assms obtain k' where f: "tr_fin (SHP_trace (SHP_pow m \<alpha>) k \<omega>) = Some k'" and i: "SHP_idles \<alpha> k' \<omega>"
+    unfolding didle_def by blast
+  have "tr_fin (SHP_trace \<alpha> k' \<omega>) = Some k'" using i by (simp add: SHP_idles_def)
+  then show f1: "tr_fin (SHP_trace (SHP_pow (Suc m) \<alpha>) k \<omega>) = tr_fin (SHP_trace (SHP_pow m \<alpha>) k \<omega>)"
+    using f by (simp add: fin_dseq)
+  show "didle \<alpha> k \<omega> (Suc m)" using f1 f i unfolding didle_def by simp
+qed
+
+lemma didle_after:
+  assumes "didle \<alpha> k \<omega> m" "m \<le> n"
+  shows "tr_fin (SHP_trace (SHP_pow n \<alpha>) k \<omega>) = tr_fin (SHP_trace (SHP_pow m \<alpha>) k \<omega>) \<and> didle \<alpha> k \<omega> n"
+  using assms(2)
+proof (induction n rule: dec_induct)
+  case base
+  then show ?case using assms(1) by simp
+next
+  case (step n)
+  then show ?case using didle_Suc[of \<alpha> k \<omega> n] by simp
+qed
+
+lemma dlast_not_didle:
+  assumes N: "dlast \<alpha> k \<omega> N"
+  shows "\<not> didle \<alpha> k \<omega> m"
+proof
+  assume d: "didle \<alpha> k \<omega> m"
+  from N obtain k' where f: "tr_fin (SHP_trace (SHP_pow N \<alpha>) k \<omega>) = Some k'" and b: "SHP_blocks \<alpha> k' \<omega>"
+    unfolding dlast_def by blast
+  show False
+  proof (cases "m \<le> N")
+    case True
+    have "didle \<alpha> k \<omega> N" using didle_after[OF d True] by blast
+    then obtain k'' where "tr_fin (SHP_trace (SHP_pow N \<alpha>) k \<omega>) = Some k''" "SHP_idles \<alpha> k'' \<omega>"
+      unfolding didle_def by blast
+    then show False using f b by (simp add: SHP_idles_def SHP_blocks_def)
+  next
+    case False
+    then have "tr_fin (SHP_trace (SHP_pow m \<alpha>) k \<omega>) = None" using pow_after_last(2)[OF N] by simp
+    then show False using d by (simp add: didle_def)
+  qed
+qed
+
+lemma dstop_dlast: "\<exists>n. dlast \<alpha> k \<omega> n \<Longrightarrow> dstop \<alpha> k \<omega> = dlast \<alpha> k \<omega>"
+  using dlast_not_didle by (fastforce simp: dstop_def fun_eq_iff)
+
+lemma dstop_no_idle: "(\<And>k'. \<not> SHP_idles \<alpha> k' \<omega>) \<Longrightarrow> dstop \<alpha> k \<omega> = dlast \<alpha> k \<omega>"
+  by (auto simp: dstop_def didle_def fun_eq_iff)
+
+text \<open> Without an idle iteration the stopping rule is the old one. \<close>
+
+lemma star_trace_no_didle: "\<not> (\<exists>m. didle \<alpha> k \<omega> m) \<Longrightarrow> dstop \<alpha> k \<omega> = dlast \<alpha> k \<omega>"
+  by (auto simp: dstop_def fun_eq_iff)
+
+text \<open> At an idle exit the loop is the power that took the first idle iteration. \<close>
+
+lemma dstar_idle:
+  assumes "didle \<alpha> k \<omega> m" "\<And>m'. m' < m \<Longrightarrow> \<not> didle \<alpha> k \<omega> m'"
+  shows "SHP_trace (SHP_star \<alpha>) k \<omega> = SHP_trace (SHP_pow (Suc m) \<alpha>) k \<omega>"
+proof -
+  have nl: "\<not> dlast \<alpha> k \<omega> n" for n using dlast_not_didle[of \<alpha> k \<omega> n m] assms(1) by blast
+  have st: "dstop \<alpha> k \<omega> (Suc m)" using assms(1) by (simp add: dstop_def)
+  have "(LEAST n. dstop \<alpha> k \<omega> n) = Suc m"
+  proof (rule Least_equality[of "dstop \<alpha> k \<omega>", OF st])
+    fix y assume "dstop \<alpha> k \<omega> y"
+    then obtain m' where "y = Suc m'" "didle \<alpha> k \<omega> m'" using nl by (auto simp: dstop_def)
+    then show "Suc m \<le> y" using assms(2) by (metis Suc_le_mono not_le)
+  qed
+  then show ?thesis using st by (auto simp: dstar_rep star_trace_def)
+qed
+
+lemma idles_total: "SHP_idles \<alpha> k \<omega> \<Longrightarrow> tr_total (SHP_trace \<alpha> k \<omega>) = 0"
+proof -
+  assume i: "SHP_idles \<alpha> k \<omega>"
+  then obtain L where L: "tr_len (SHP_trace \<alpha> k \<omega>) = enat L"
+    using wf_dtr[of k \<alpha> \<omega>] unfolding SHP_idles_def wf_trace_def by blast
+  have d: "\<And>j. j \<le> L \<Longrightarrow> tr_dur (SHP_trace \<alpha> k \<omega>) j = 0" using i L by (simp add: SHP_idles_def)
+  have "tr_start (SHP_trace \<alpha> k \<omega>) L = 0" unfolding tr_start_def by (rule sum.neutral) (simp add: d)
+  then show ?thesis using tr_total_fin[OF wf_dtr L] d[of L] by simp
+qed
+
+lemma pow_after_idle:
+  assumes "didle \<alpha> k \<omega> m" "m \<le> n"
+  shows "tr_total (SHP_trace (SHP_pow n \<alpha>) k \<omega>) = tr_total (SHP_trace (SHP_pow m \<alpha>) k \<omega>)"
+    "tr_fin (SHP_trace (SHP_pow n \<alpha>) k \<omega>) = tr_fin (SHP_trace (SHP_pow m \<alpha>) k \<omega>)"
+proof -
+  show "tr_fin (SHP_trace (SHP_pow n \<alpha>) k \<omega>) = tr_fin (SHP_trace (SHP_pow m \<alpha>) k \<omega>)"
+    using didle_after[OF assms] by blast
+  show "tr_total (SHP_trace (SHP_pow n \<alpha>) k \<omega>) = tr_total (SHP_trace (SHP_pow m \<alpha>) k \<omega>)"
+    using assms(2)
+  proof (induction n rule: dec_induct)
+    case base
+    then show ?case by simp
+  next
+    case (step n)
+    have dn: "didle \<alpha> k \<omega> n" using didle_after[OF assms(1) step(1)] by blast
+    then obtain k' where f: "tr_fin (SHP_trace (SHP_pow n \<alpha>) k \<omega>) = Some k'" and i: "SHP_idles \<alpha> k' \<omega>"
+      unfolding didle_def by blast
+    obtain L where L: "tr_len (SHP_trace (SHP_pow n \<alpha>) k \<omega>) = enat L"
+      using wf_dtr[of k "SHP_pow n \<alpha>" \<omega>] f unfolding wf_trace_def by blast
+    have "tr_total (SHP_trace (SHP_pow (Suc n) \<alpha>) k \<omega>) = tr_total (SHP_trace (SHP_pow n \<alpha>) k \<omega>) + tr_total (SHP_trace \<alpha> k' \<omega>)"
+      unfolding dtr_pow_Suc
+      by (rule seq_total[where R="\<lambda>k'. SHP_trace \<alpha> k' \<omega>", OF wf_dtr[of k "SHP_pow n \<alpha>" \<omega>] f L wf_dtr])
+    then show ?case using step(3) idles_total[OF i] by simp
+  qed
+qed
+
+lemma states_pow_idle:
+  assumes d: "didle \<alpha> k \<omega> m" and n: "m < n"
+  shows "tr_states (SHP_trace (SHP_pow n \<alpha>) k \<omega>) \<subseteq> tr_states (SHP_trace (SHP_pow (Suc m) \<alpha>) k \<omega>)"
+proof -
+  from d obtain k' where f: "tr_fin (SHP_trace (SHP_pow m \<alpha>) k \<omega>) = Some k'" and i: "SHP_idles \<alpha> k' \<omega>"
+    unfolding didle_def by blast
+  have sub: "tr_states (SHP_trace \<alpha> k' \<omega>) \<subseteq> tr_states (SHP_trace (SHP_pow (Suc m) \<alpha>) k \<omega>)"
+    using f by (simp add: states_dseq)
+  have "tr_states (SHP_trace (SHP_pow (Suc m + i) \<alpha>) k \<omega>) \<subseteq> tr_states (SHP_trace (SHP_pow (Suc m) \<alpha>) k \<omega>)" for i
+  proof (induction i)
+    case 0
+    then show ?case by simp
+  next
+    case (Suc i)
+    have "tr_fin (SHP_trace (SHP_pow (Suc m + i) \<alpha>) k \<omega>) = Some k'"
+      using didle_after[OF d, of "Suc m + i"] f by simp
+    then show ?case using Suc sub by (simp add: states_dseq)
+  qed
+  moreover obtain i where "n = Suc m + i" using n by (auto dest: less_imp_Suc_add)
+  ultimately show ?thesis by blast
+qed
+
+lemma idles_skip: "SHP_idles SHP_skip k \<omega>"
+  by (simp add: SHP_idles_def SHP_test.rep_eq zero_enat_def)
+
+lemma idles_assign_id: "SHP_idles (SHP_assign (\<lambda>k. k)) k \<omega>"
+  by (simp add: SHP_idles_def SHP_assign_def discrete_SHP.rep_eq one_enat_def)
+
+lemma star_idles_at_once:
+  assumes "SHP_idles \<alpha> k \<omega>"
+  shows "SHP_trace (SHP_star \<alpha>) k \<omega> = SHP_trace (SHP_pow 1 \<alpha>) k \<omega>"
+    "tr_fin (SHP_trace (SHP_star \<alpha>) k \<omega>) = Some k"
+proof -
+  have d0: "didle \<alpha> k \<omega> 0" using assms by (simp add: didle_def SHP_test.rep_eq)
+  show e: "SHP_trace (SHP_star \<alpha>) k \<omega> = SHP_trace (SHP_pow 1 \<alpha>) k \<omega>"
+    using dstar_idle[OF d0] by simp
+  show "tr_fin (SHP_trace (SHP_star \<alpha>) k \<omega>) = Some k"
+    using e assms by (simp add: fin_dseq SHP_test.rep_eq SHP_idles_def)
+qed
+
 lemma star_trace_prefix:
-  assumes nl: "\<not> (\<exists>n. dlast \<alpha> k \<omega> n)"
+  assumes nl: "\<not> (\<exists>n. dstop \<alpha> k \<omega> n)"
   shows "tr_prefix (SHP_trace (SHP_pow m \<alpha>) k \<omega>) (star_trace \<alpha> k \<omega>)"
   unfolding tr_prefix_def
 proof (intro conjI allI impI)
@@ -928,7 +1099,7 @@ proof (intro conjI allI impI)
 qed
 
 lemma star_trace_total:
-  assumes nl: "\<not> (\<exists>n. dlast \<alpha> k \<omega> n)"
+  assumes nl: "\<not> (\<exists>n. dstop \<alpha> k \<omega> n)"
   shows "tr_total (star_trace \<alpha> k \<omega>) = (\<Squnion>m. tr_total (SHP_trace (SHP_pow m \<alpha>) k \<omega>))"
 proof (rule antisym)
   show "(\<Squnion>m. tr_total (SHP_trace (SHP_pow m \<alpha>) k \<omega>)) \<le> tr_total (star_trace \<alpha> k \<omega>)"

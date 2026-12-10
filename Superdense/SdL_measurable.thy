@@ -17,7 +17,11 @@ text \<open> Measurability of the trace semantics of @{text SHP} is per segment;
 
   The loop needs no premise on
   @{const SHP_blocks} or @{const dlast}: both are measurable for a measurable body
-  (@{text dblocks_pred}, @{text dlast_pred}). Premises of the new closure lemmas:
+  (@{text dblocks_pred}, @{text dlast_pred}). It does need one on idling: the event that the
+  body idles from a state and outcome, @{const SHP_idles}, must be measurable
+  (@{text didle_pred}, @{text dstop_pred}; SOUNDNESS.md, entry 44). It holds when the body
+  never idles (@{text idles_pred_never}) or when the state space has a measurable diagonal
+  (@{text idles_pred_diag}). Premises of the new closure lemmas:
   the conditional needs a measurable guard (the global-noise choice @{text doplus} is
   deleted, SOUNDNESS.md 14; the fresh choice is a conditional); the embedding of an
   old program needs, for measurability, a measurable event of starting in the initial
@@ -331,7 +335,7 @@ lemma dshp_rcont_pow: "shp_rcont \<alpha> f \<Longrightarrow> shp_rcont (SHP_pow
 text \<open> In the limit case, the loop's segment j is that of the least power reaching j. \<close>
 
 lemma dstar_limit:
-  assumes nl: "\<not> (\<exists>n. dlast \<alpha> k \<omega> n)"
+  assumes nl: "\<not> (\<exists>n. dstop \<alpha> k \<omega> n)"
   shows "tr_len (SHP_trace (SHP_star \<alpha>) k \<omega>) = (\<Squnion>m. tr_len (SHP_trace (SHP_pow m \<alpha>) k \<omega>))"
     "tr_fin (SHP_trace (SHP_star \<alpha>) k \<omega>) = None"
     "tr_seg (SHP_trace (SHP_star \<alpha>) k \<omega>) j = (if \<exists>m. enat j \<le> tr_len (SHP_trace (SHP_pow m \<alpha>) k \<omega>)
@@ -342,10 +346,17 @@ lemma dstar_limit:
           else 0)"
   using nl by (simp_all add: dstar_rep star_trace_def)
 
+lemma dstar_stop:
+  assumes "\<exists>n. dstop \<alpha> k \<omega> n"
+  shows "SHP_trace (SHP_star \<alpha>) k \<omega> = SHP_trace (SHP_pow (LEAST n. dstop \<alpha> k \<omega> n) \<alpha>) k \<omega>"
+  using assms by (simp add: dstar_rep star_trace_def)
+
+text \<open> With a blocking end the loop is the power of the last iteration taken. \<close>
+
 lemma dstar_last:
   assumes "\<exists>n. dlast \<alpha> k \<omega> n"
   shows "SHP_trace (SHP_star \<alpha>) k \<omega> = SHP_trace (SHP_pow (LEAST n. dlast \<alpha> k \<omega> n) \<alpha>) k \<omega>"
-  using assms by (simp add: dstar_rep star_trace_def)
+  using assms by (simp add: dstar_rep star_trace_def dstop_dlast)
 
 lemma dshp_rcont_star:
   assumes A: "shp_rcont \<alpha> f"
@@ -356,10 +367,10 @@ proof (intro allI impI)
   assume j: "enat j \<le> tr_len (SHP_trace (SHP_star \<alpha>) k \<omega>)" and s: "0 \<le> s" "ereal s < tr_dur (SHP_trace (SHP_star \<alpha>) k \<omega>) j"
   have P: "shp_rcont (SHP_pow n \<alpha>) f" for n using A by (rule dshp_rcont_pow)
   show "continuous (at_right s) (dval (SHP_star \<alpha>) f k \<omega> j)"
-  proof (cases "\<exists>n. dlast \<alpha> k \<omega> n")
+  proof (cases "\<exists>n. dstop \<alpha> k \<omega> n")
     case True
-    note e = dstar_last[OF True]
-    have "dval (SHP_star \<alpha>) f k \<omega> j = dval (SHP_pow (LEAST n. dlast \<alpha> k \<omega> n) \<alpha>) f k \<omega> j"
+    note e = dstar_stop[OF True]
+    have "dval (SHP_star \<alpha>) f k \<omega> j = dval (SHP_pow (LEAST n. dstop \<alpha> k \<omega> n) \<alpha>) f k \<omega> j"
       by (simp add: dval_def e fun_eq_iff)
     then show ?thesis using P j s unfolding shp_rcont_def e by simp
   next
@@ -710,34 +721,67 @@ proof -
   then show ?thesis by (simp add: eq)
 qed
 
+lemma didle_pred:
+  assumes A: "shp_measurable \<alpha>" and I: "Measurable.pred (S \<Otimes>\<^sub>M M) (\<lambda>(k, \<omega>). SHP_idles \<alpha> k \<omega>)"
+    and K: "K \<in> N \<rightarrow>\<^sub>M S" and W: "W \<in> N \<rightarrow>\<^sub>M M"
+  shows "Measurable.pred N (\<lambda>x. didle \<alpha> (K x) (W x) n)"
+proof -
+  have W2: "(\<lambda>y. W (snd y)) \<in> S \<Otimes>\<^sub>M N \<rightarrow>\<^sub>M M" by (rule measurable_compose[OF measurable_snd W])
+  have eq: "didle \<alpha> k \<omega> n = (case tr_fin (SHP_trace (SHP_pow n \<alpha>) k \<omega>) of None \<Rightarrow> False | Some k' \<Rightarrow> SHP_idles \<alpha> k' \<omega>)" for k \<omega>
+    unfolding didle_def by (auto split: option.split)
+  have "(\<lambda>x. case tr_fin (SHP_trace (SHP_pow n \<alpha>) (K x) (W x)) of None \<Rightarrow> False | Some k' \<Rightarrow> SHP_idles \<alpha> k' (W x))
+      \<in> N \<rightarrow>\<^sub>M count_space UNIV"
+  proof (rule measurable_case_option_measure[OF dm_fin[OF dshp_measurable_pow[OF A] K W]])
+    show "(\<lambda>x. False) \<in> N \<rightarrow>\<^sub>M count_space UNIV" by simp
+    have "(\<lambda>y. (fst y, W (snd y))) \<in> S \<Otimes>\<^sub>M N \<rightarrow>\<^sub>M S \<Otimes>\<^sub>M M"
+      by (rule measurable_Pair[OF measurable_fst W2])
+    from measurable_compose[OF this I]
+    show "(\<lambda>(v, x). SHP_idles \<alpha> v (W x)) \<in> S \<Otimes>\<^sub>M N \<rightarrow>\<^sub>M count_space UNIV"
+      by (simp add: split_beta')
+  qed
+  then show ?thesis by (simp add: eq pred_def)
+qed
+
+lemma dstop_pred:
+  assumes A: "shp_measurable \<alpha>" and I: "Measurable.pred (S \<Otimes>\<^sub>M M) (\<lambda>(k, \<omega>). SHP_idles \<alpha> k \<omega>)"
+    and K: "K \<in> N \<rightarrow>\<^sub>M S" and W: "W \<in> N \<rightarrow>\<^sub>M M"
+  shows "Measurable.pred N (\<lambda>x. dstop \<alpha> (K x) (W x) n)"
+proof -
+  have [measurable]: "Measurable.pred N (\<lambda>x. dlast \<alpha> (K x) (W x) n')" for n' by (rule dlast_pred[OF A K W])
+  have [measurable]: "Measurable.pred N (\<lambda>x. didle \<alpha> (K x) (W x) m)" for m by (rule didle_pred[OF A I K W])
+  have eq: "dstop \<alpha> k \<omega> n = (dlast \<alpha> k \<omega> n \<or> (case n of 0 \<Rightarrow> False | Suc m \<Rightarrow> didle \<alpha> k \<omega> m))" for k \<omega>
+    by (cases n) (auto simp: dstop_def)
+  show ?thesis unfolding eq by (cases n) (simp_all, measurable)
+qed
+
 lemma dstar_fields:
-  "tr_len (SHP_trace (SHP_star \<alpha>) k \<omega>) = (if \<exists>n. dlast \<alpha> k \<omega> n then tr_len (SHP_trace (SHP_pow (LEAST n. dlast \<alpha> k \<omega> n) \<alpha>) k \<omega>)
+  "tr_len (SHP_trace (SHP_star \<alpha>) k \<omega>) = (if \<exists>n. dstop \<alpha> k \<omega> n then tr_len (SHP_trace (SHP_pow (LEAST n. dstop \<alpha> k \<omega> n) \<alpha>) k \<omega>)
      else (\<Squnion>m. tr_len (SHP_trace (SHP_pow m \<alpha>) k \<omega>)))"
-  "tr_dur (SHP_trace (SHP_star \<alpha>) k \<omega>) j = (if \<exists>n. dlast \<alpha> k \<omega> n then tr_dur (SHP_trace (SHP_pow (LEAST n. dlast \<alpha> k \<omega> n) \<alpha>) k \<omega>) j
+  "tr_dur (SHP_trace (SHP_star \<alpha>) k \<omega>) j = (if \<exists>n. dstop \<alpha> k \<omega> n then tr_dur (SHP_trace (SHP_pow (LEAST n. dstop \<alpha> k \<omega> n) \<alpha>) k \<omega>) j
      else if \<exists>m. enat j \<le> tr_len (SHP_trace (SHP_pow m \<alpha>) k \<omega>)
      then tr_dur (SHP_trace (SHP_pow (LEAST m. enat j \<le> tr_len (SHP_trace (SHP_pow m \<alpha>) k \<omega>)) \<alpha>) k \<omega>) j else 0)"
-  "tr_seg (SHP_trace (SHP_star \<alpha>) k \<omega>) j s = (if \<exists>n. dlast \<alpha> k \<omega> n then tr_seg (SHP_trace (SHP_pow (LEAST n. dlast \<alpha> k \<omega> n) \<alpha>) k \<omega>) j s
+  "tr_seg (SHP_trace (SHP_star \<alpha>) k \<omega>) j s = (if \<exists>n. dstop \<alpha> k \<omega> n then tr_seg (SHP_trace (SHP_pow (LEAST n. dstop \<alpha> k \<omega> n) \<alpha>) k \<omega>) j s
      else if \<exists>m. enat j \<le> tr_len (SHP_trace (SHP_pow m \<alpha>) k \<omega>)
      then tr_seg (SHP_trace (SHP_pow (LEAST m. enat j \<le> tr_len (SHP_trace (SHP_pow m \<alpha>) k \<omega>)) \<alpha>) k \<omega>) j s else None)"
-  "tr_fin (SHP_trace (SHP_star \<alpha>) k \<omega>) = (if \<exists>n. dlast \<alpha> k \<omega> n then tr_fin (SHP_trace (SHP_pow (LEAST n. dlast \<alpha> k \<omega> n) \<alpha>) k \<omega>)
+  "tr_fin (SHP_trace (SHP_star \<alpha>) k \<omega>) = (if \<exists>n. dstop \<alpha> k \<omega> n then tr_fin (SHP_trace (SHP_pow (LEAST n. dstop \<alpha> k \<omega> n) \<alpha>) k \<omega>)
      else None)"
   by (simp_all add: dstar_rep star_trace_def)
 
 lemma dstar_seg_measurable:
-  assumes A: "shp_measurable \<alpha>"
+  assumes A: "shp_measurable \<alpha>" and I: "Measurable.pred (S \<Otimes>\<^sub>M M) (\<lambda>(k, \<omega>). SHP_idles \<alpha> k \<omega>)"
     and T: "T \<in> borel_measurable N" and K: "K \<in> N \<rightarrow>\<^sub>M S" and W: "W \<in> N \<rightarrow>\<^sub>M M"
   shows "(\<lambda>x. tr_seg (SHP_trace (SHP_star \<alpha>) (K x) (W x)) j (T x)) \<in> N \<rightarrow>\<^sub>M option_measure S"
 proof -
   note P = dshp_measurable_pow[OF A]
-  have [measurable]: "Measurable.pred N (\<lambda>x. dlast \<alpha> (K x) (W x) n)" for n
-    by (rule dlast_pred[OF A K W])
+  have [measurable]: "Measurable.pred N (\<lambda>x. dstop \<alpha> (K x) (W x) n)" for n
+    by (rule dstop_pred[OF A I K W])
   have [measurable]: "Measurable.pred N (\<lambda>x. enat j \<le> tr_len (SHP_trace (SHP_pow m \<alpha>) (K x) (W x)))" for m
     by (rule measurable_compose[OF dm_len[OF P K W] measurable_count_space])
   have [measurable]: "(\<lambda>x. tr_seg (SHP_trace (SHP_pow m \<alpha>) (K x) (W x)) j (T x)) \<in> N \<rightarrow>\<^sub>M option_measure S" for m
     by (rule dm_seg[OF P T K W])
-  have L1: "(\<lambda>x. tr_seg (SHP_trace (SHP_pow (LEAST n. dlast \<alpha> (K x) (W x) n) \<alpha>) (K x) (W x)) j (T x)) \<in> N \<rightarrow>\<^sub>M option_measure S"
+  have L1: "(\<lambda>x. tr_seg (SHP_trace (SHP_pow (LEAST n. dstop \<alpha> (K x) (W x) n) \<alpha>) (K x) (W x)) j (T x)) \<in> N \<rightarrow>\<^sub>M option_measure S"
     by (rule measurable_compose_countable[where f="\<lambda>m x. tr_seg (SHP_trace (SHP_pow m \<alpha>) (K x) (W x)) j (T x)"
-          and g="\<lambda>x. LEAST n. dlast \<alpha> (K x) (W x) n"]) measurable
+          and g="\<lambda>x. LEAST n. dstop \<alpha> (K x) (W x) n"]) measurable
   have L2: "(\<lambda>x. tr_seg (SHP_trace (SHP_pow (LEAST m. enat j \<le> tr_len (SHP_trace (SHP_pow m \<alpha>) (K x) (W x))) \<alpha>) (K x) (W x)) j (T x)) \<in> N \<rightarrow>\<^sub>M option_measure S"
     by (rule measurable_compose_countable[where f="\<lambda>m x. tr_seg (SHP_trace (SHP_pow m \<alpha>) (K x) (W x)) j (T x)"
           and g="\<lambda>x. LEAST m. enat j \<le> tr_len (SHP_trace (SHP_pow m \<alpha>) (K x) (W x))"]) measurable
@@ -747,19 +791,19 @@ proof -
 qed
 
 lemma dstar_dur_measurable:
-  assumes A: "shp_measurable \<alpha>" and K: "K \<in> N \<rightarrow>\<^sub>M S" and W: "W \<in> N \<rightarrow>\<^sub>M M"
+  assumes A: "shp_measurable \<alpha>" and I: "Measurable.pred (S \<Otimes>\<^sub>M M) (\<lambda>(k, \<omega>). SHP_idles \<alpha> k \<omega>)" and K: "K \<in> N \<rightarrow>\<^sub>M S" and W: "W \<in> N \<rightarrow>\<^sub>M M"
   shows "(\<lambda>x. tr_dur (SHP_trace (SHP_star \<alpha>) (K x) (W x)) j) \<in> borel_measurable N"
 proof -
   note P = dshp_measurable_pow[OF A]
-  have [measurable]: "Measurable.pred N (\<lambda>x. dlast \<alpha> (K x) (W x) n)" for n
-    by (rule dlast_pred[OF A K W])
+  have [measurable]: "Measurable.pred N (\<lambda>x. dstop \<alpha> (K x) (W x) n)" for n
+    by (rule dstop_pred[OF A I K W])
   have [measurable]: "Measurable.pred N (\<lambda>x. enat j \<le> tr_len (SHP_trace (SHP_pow m \<alpha>) (K x) (W x)))" for m
     by (rule measurable_compose[OF dm_len[OF P K W] measurable_count_space])
   have [measurable]: "(\<lambda>x. tr_dur (SHP_trace (SHP_pow m \<alpha>) (K x) (W x)) j) \<in> borel_measurable N" for m
     by (rule dm_dur[OF P K W])
-  have L1: "(\<lambda>x. tr_dur (SHP_trace (SHP_pow (LEAST n. dlast \<alpha> (K x) (W x) n) \<alpha>) (K x) (W x)) j) \<in> borel_measurable N"
+  have L1: "(\<lambda>x. tr_dur (SHP_trace (SHP_pow (LEAST n. dstop \<alpha> (K x) (W x) n) \<alpha>) (K x) (W x)) j) \<in> borel_measurable N"
     by (rule measurable_compose_countable[where f="\<lambda>m x. tr_dur (SHP_trace (SHP_pow m \<alpha>) (K x) (W x)) j"
-          and g="\<lambda>x. LEAST n. dlast \<alpha> (K x) (W x) n"]) measurable
+          and g="\<lambda>x. LEAST n. dstop \<alpha> (K x) (W x) n"]) measurable
   have L2: "(\<lambda>x. tr_dur (SHP_trace (SHP_pow (LEAST m. enat j \<le> tr_len (SHP_trace (SHP_pow m \<alpha>) (K x) (W x))) \<alpha>) (K x) (W x)) j) \<in> borel_measurable N"
     by (rule measurable_compose_countable[where f="\<lambda>m x. tr_dur (SHP_trace (SHP_pow m \<alpha>) (K x) (W x)) j"
           and g="\<lambda>x. LEAST m. enat j \<le> tr_len (SHP_trace (SHP_pow m \<alpha>) (K x) (W x))"]) measurable
@@ -769,51 +813,83 @@ proof -
 qed
 
 lemma dstar_len_measurable:
-  assumes A: "shp_measurable \<alpha>" and K: "K \<in> N \<rightarrow>\<^sub>M S" and W: "W \<in> N \<rightarrow>\<^sub>M M"
+  assumes A: "shp_measurable \<alpha>" and I: "Measurable.pred (S \<Otimes>\<^sub>M M) (\<lambda>(k, \<omega>). SHP_idles \<alpha> k \<omega>)" and K: "K \<in> N \<rightarrow>\<^sub>M S" and W: "W \<in> N \<rightarrow>\<^sub>M M"
   shows "(\<lambda>x. tr_len (SHP_trace (SHP_star \<alpha>) (K x) (W x))) \<in> N \<rightarrow>\<^sub>M count_space UNIV"
 proof -
   note P = dshp_measurable_pow[OF A]
-  have [measurable]: "Measurable.pred N (\<lambda>x. dlast \<alpha> (K x) (W x) n)" for n
-    by (rule dlast_pred[OF A K W])
+  have [measurable]: "Measurable.pred N (\<lambda>x. dstop \<alpha> (K x) (W x) n)" for n
+    by (rule dstop_pred[OF A I K W])
   have L0: "(\<lambda>x. tr_len (SHP_trace (SHP_pow m \<alpha>) (K x) (W x))) \<in> N \<rightarrow>\<^sub>M count_space UNIV" for m
     by (rule dm_len[OF P K W])
-  have L1: "(\<lambda>x. tr_len (SHP_trace (SHP_pow (LEAST n. dlast \<alpha> (K x) (W x) n) \<alpha>) (K x) (W x))) \<in> N \<rightarrow>\<^sub>M count_space UNIV"
+  have L1: "(\<lambda>x. tr_len (SHP_trace (SHP_pow (LEAST n. dstop \<alpha> (K x) (W x) n) \<alpha>) (K x) (W x))) \<in> N \<rightarrow>\<^sub>M count_space UNIV"
     by (rule measurable_compose_countable[where f="\<lambda>m x. tr_len (SHP_trace (SHP_pow m \<alpha>) (K x) (W x))"
-          and g="\<lambda>x. LEAST n. dlast \<alpha> (K x) (W x) n"]) (use L0 in measurable)
+          and g="\<lambda>x. LEAST n. dstop \<alpha> (K x) (W x) n"]) (use L0 in measurable)
   show ?thesis
     unfolding dstar_fields
     by (intro measurable_If L1 measurable_SUP_enat L0) measurable
 qed
 
 lemma dstar_fin_measurable:
-  assumes A: "shp_measurable \<alpha>" and K: "K \<in> N \<rightarrow>\<^sub>M S" and W: "W \<in> N \<rightarrow>\<^sub>M M"
+  assumes A: "shp_measurable \<alpha>" and I: "Measurable.pred (S \<Otimes>\<^sub>M M) (\<lambda>(k, \<omega>). SHP_idles \<alpha> k \<omega>)" and K: "K \<in> N \<rightarrow>\<^sub>M S" and W: "W \<in> N \<rightarrow>\<^sub>M M"
   shows "(\<lambda>x. tr_fin (SHP_trace (SHP_star \<alpha>) (K x) (W x))) \<in> N \<rightarrow>\<^sub>M option_measure S"
 proof -
   note P = dshp_measurable_pow[OF A]
-  have [measurable]: "Measurable.pred N (\<lambda>x. dlast \<alpha> (K x) (W x) n)" for n
-    by (rule dlast_pred[OF A K W])
+  have [measurable]: "Measurable.pred N (\<lambda>x. dstop \<alpha> (K x) (W x) n)" for n
+    by (rule dstop_pred[OF A I K W])
   have L0: "(\<lambda>x. tr_fin (SHP_trace (SHP_pow m \<alpha>) (K x) (W x))) \<in> N \<rightarrow>\<^sub>M option_measure S" for m
     by (rule dm_fin[OF P K W])
-  have L1: "(\<lambda>x. tr_fin (SHP_trace (SHP_pow (LEAST n. dlast \<alpha> (K x) (W x) n) \<alpha>) (K x) (W x))) \<in> N \<rightarrow>\<^sub>M option_measure S"
+  have L1: "(\<lambda>x. tr_fin (SHP_trace (SHP_pow (LEAST n. dstop \<alpha> (K x) (W x) n) \<alpha>) (K x) (W x))) \<in> N \<rightarrow>\<^sub>M option_measure S"
     by (rule measurable_compose_countable[where f="\<lambda>m x. tr_fin (SHP_trace (SHP_pow m \<alpha>) (K x) (W x))"
-          and g="\<lambda>x. LEAST n. dlast \<alpha> (K x) (W x) n"]) (use L0 in measurable)
+          and g="\<lambda>x. LEAST n. dstop \<alpha> (K x) (W x) n"]) (use L0 in measurable)
   show ?thesis
     unfolding dstar_fields
     by (intro measurable_If L1) measurable
 qed
 
 lemma dshp_measurable_star:
-  assumes A: "shp_measurable \<alpha>"
+  assumes A: "shp_measurable \<alpha>" and I: "Measurable.pred (S \<Otimes>\<^sub>M M) (\<lambda>(k, \<omega>). SHP_idles \<alpha> k \<omega>)"
   shows "shp_measurable (SHP_star \<alpha>)"
 proof (rule dshp_measurableI)
   have K: "(\<lambda>x. fst (snd x)) \<in> (borel :: real measure) \<Otimes>\<^sub>M (S \<Otimes>\<^sub>M M) \<rightarrow>\<^sub>M S"
     and W: "(\<lambda>x. snd (snd x)) \<in> (borel :: real measure) \<Otimes>\<^sub>M (S \<Otimes>\<^sub>M M) \<rightarrow>\<^sub>M M" by measurable
   show "(\<lambda>x. tr_seg (SHP_trace (SHP_star \<alpha>) (fst (snd x)) (snd (snd x))) j (fst x))
            \<in> (borel :: real measure) \<Otimes>\<^sub>M (S \<Otimes>\<^sub>M M) \<rightarrow>\<^sub>M option_measure S" for j
-    by (rule dstar_seg_measurable[OF A measurable_fst K W])
-qed (rule dstar_len_measurable[OF A measurable_fst measurable_snd]
-         dstar_dur_measurable[OF A measurable_fst measurable_snd]
-         dstar_fin_measurable[OF A measurable_fst measurable_snd])+
+    by (rule dstar_seg_measurable[OF A I measurable_fst K W])
+qed (rule dstar_len_measurable[OF A I measurable_fst measurable_snd]
+         dstar_dur_measurable[OF A I measurable_fst measurable_snd]
+         dstar_fin_measurable[OF A I measurable_fst measurable_snd])+
+
+text \<open> Sufficient conditions for the idle premise. \<close>
+
+lemma idles_pred_never: "(\<And>k \<omega>. \<not> SHP_idles \<alpha> k \<omega>) \<Longrightarrow> Measurable.pred (S \<Otimes>\<^sub>M M) (\<lambda>(k, \<omega>). SHP_idles \<alpha> k \<omega>)"
+  by simp
+
+lemma idles_pred_diag:
+  assumes A: "shp_measurable \<alpha>"
+    and D: "Measurable.pred (S \<Otimes>\<^sub>M S) (\<lambda>(x, y). x = y)"
+  shows "Measurable.pred (S \<Otimes>\<^sub>M M) (\<lambda>(k, \<omega>). SHP_idles \<alpha> k \<omega>)"
+proof -
+  have K: "fst \<in> S \<Otimes>\<^sub>M M \<rightarrow>\<^sub>M S" and W: "snd \<in> S \<Otimes>\<^sub>M M \<rightarrow>\<^sub>M M" by simp_all
+  have [measurable]: "Measurable.pred (S \<Otimes>\<^sub>M M) (\<lambda>z. enat j \<le> tr_len (SHP_trace \<alpha> (fst z) (snd z)))" for j
+    by (rule measurable_compose[OF dm_len[OF A K W] measurable_count_space])
+  have [measurable]: "Measurable.pred (S \<Otimes>\<^sub>M M) (\<lambda>z. tr_dur (SHP_trace \<alpha> (fst z) (snd z)) j = 0)" for j
+    using dm_dur[OF A K W, of j] by measurable
+  have F: "(\<lambda>z. case tr_fin (SHP_trace \<alpha> (fst z) (snd z)) of None \<Rightarrow> False | Some v \<Rightarrow> v = fst z)
+      \<in> S \<Otimes>\<^sub>M M \<rightarrow>\<^sub>M count_space UNIV"
+  proof (rule measurable_case_option_measure[OF dm_fin[OF A K W]])
+    show "(\<lambda>x. False) \<in> S \<Otimes>\<^sub>M M \<rightarrow>\<^sub>M count_space UNIV" by simp
+    have "(\<lambda>y. (fst y, fst (snd y))) \<in> S \<Otimes>\<^sub>M (S \<Otimes>\<^sub>M M) \<rightarrow>\<^sub>M S \<Otimes>\<^sub>M S" by measurable
+    from measurable_compose[OF this D]
+    show "(\<lambda>(v, z). v = fst z) \<in> S \<Otimes>\<^sub>M (S \<Otimes>\<^sub>M M) \<rightarrow>\<^sub>M count_space UNIV"
+      by (simp add: split_beta')
+  qed
+  have [measurable]: "Measurable.pred (S \<Otimes>\<^sub>M M) (\<lambda>z. case tr_fin (SHP_trace \<alpha> (fst z) (snd z)) of None \<Rightarrow> False | Some v \<Rightarrow> v = fst z)"
+    using F by (simp add: pred_def)
+  have eq: "SHP_idles \<alpha> k \<omega> \<longleftrightarrow> (case tr_fin (SHP_trace \<alpha> k \<omega>) of None \<Rightarrow> False | Some v \<Rightarrow> v = k) \<and>
+      (\<forall>j. enat j \<le> tr_len (SHP_trace \<alpha> k \<omega>) \<longrightarrow> tr_dur (SHP_trace \<alpha> k \<omega>) j = 0)" for k \<omega>
+    unfolding SHP_idles_def by (auto split: option.split)
+  show ?thesis unfolding split_beta' eq by measurable
+qed
 
 subsection \<open> Continuous evolution \<close>
 

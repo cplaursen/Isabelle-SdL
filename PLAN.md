@@ -1089,7 +1089,7 @@ segment, right-continuity on `[0, tr_dur j)` (value ⊥ where undefined). The di
     SdL_SDE_sem, SHP_Fresh*, examples). The libraries (Ito_Integral,
     Brownian_Motion) are unaffected. 6F.3 part 1 (SDE regularisation) waits until
     the superdense core is in place. Known limits that remain: idle loops
-    (`skip*`) still diverge (#22), and the fresh-end rule for loops still needs
+    (`skip*`) still diverged (#22; fixed by #44, Decision 23), and the fresh-end rule for loops still needs
     blocking to depend only on the state.
 14. Decided 2026-12-05 (sub-decision 13a, user delegated): the initial state is
     the first position of every trace, as in dTL. `seq_cont` holds and the diamond
@@ -1134,9 +1134,20 @@ segment, right-continuity on `[0, tr_dur j)` (value ⊥ where undefined). The di
 22. Decided 2026-12-10 (user): after MD.1 steps 11–12, SdL-facing work comes before the
     remaining library milestones (rest of MD.1, the exact MD.2 stopping form, MD.8 C, MD.9),
     none of which any SdL theorem uses. Order: (1) [done 2026-12-10, SOUNDNESS #43] remove the safe-event premise of
-    `dfresh_box_diff_safe(_prob)` (right-continuity for indicator formulas); (2) idle loops
-    `skip*` (SOUNDNESS #22); (3) the loop fresh-end rule without state-only blocking;
+    `dfresh_box_diff_safe(_prob)` (right-continuity for indicator formulas); (2) [done 2026-12-10,
+    `notes/idle_loop_design.md`, SOUNDNESS #44] idle loops `skip*` (SOUNDNESS #22): fixpoint
+    exit in `SHP_star` (`SHP_idles`, `didle`, `dstop`); the time-only star is unchanged
+    (option d3 deferred); new premises on `dshp_measurable_star`, `dfresh_meas_star`,
+    `dfresh_end_star`, `dproj_star`; (3) the loop fresh-end rule without state-only blocking;
     (4) drop the unused premises listed in SOUNDNESS #39.
+23. Decided 2026-12-10 (user: finish the outstanding items): loops also end at a fixpoint. An
+    iteration that ends in its start state in zero time ends the loop; in the fresh skew
+    product this means the iteration also consumed no randomness. The loop keeps the idle
+    iteration, so its visited states and all diamond and box rules are unchanged.
+    `SHP_star_time` keeps the old behaviour. "Idling reads only the state"
+    (`didles_by_state`) joins `dblocks_by_state` as a premise of `dfresh_end_star`; item 3
+    of Decision 22 should weaken both together (to "almost surely", which also admits
+    rejection sampling).
 
 ## Appendix: Multidimensional Itô calculus (Ito_Integral work)
 
