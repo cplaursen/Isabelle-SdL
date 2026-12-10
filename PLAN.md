@@ -1325,7 +1325,7 @@ Total: about 15–22k lines; the scalar library is 43k.
   of `λt w. χ i. X i t w` with `F`-independence, and the converse for any
   `euclidean_brownian_motion` with a filtration. Then add `Ito_Multi_Brownian` and
   `Ito_Vector_Integral` to ROOT; rebuild; README line.
-- [ ] MD.2 Vector integral, rest: horizon cut and `ito_integral_at` form;
+- [x] MD.2 Vector integral, rest: horizon cut and `ito_integral_at` form;
   stopping commutes; each coordinate is a local martingale. (Milestone A:
   isometry from same-driver results.)
   - Audit and design 2026-12-10: `Ito_Integral/notes/md12_design.md`. The isometry item is
@@ -1335,8 +1335,9 @@ Total: about 15–22k lines; the scalar library is 43k.
     integral (AE form), closure of `ito_raw_local_martingale_witness` (zero, scale, add, sum),
     every `J•v` a local martingale, vector isometry and S² bound for `ito_vec_integral_rep`
     and their Brownian corollaries. Integrated 2025-2 build passed; not yet release-built.
-  - [ ] Exact form of stopping: the stopped integral is itself an `ito_vec_integral_rep` of the
-    stopped integrand (needs progressivity of an AE-continuous stopped process; design §2 D5).
+  - [x] Exact form of stopping (2026-12-10, `ito_vec_integral_rep_stop_exact`): true with no
+    extra hypothesis; stopping preserves progressivity (`progressive_ito_stop`). Integrated
+    2025-2 build passed.
 - [x] MD.3 (A) Multivariate Itô formula, one driver, finite horizon
   (`thys/Ito_Multi_Formula.thy`, in ROOT, 2026-12-06, 0 sorry). Main theorem
   `ito_horizon.md_ito_formula_finite`: `'v::euclidean_space`,
