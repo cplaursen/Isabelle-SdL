@@ -1131,6 +1131,12 @@ segment, right-continuity on `[0, tr_dur j)` (value ⊥ where undefined). The di
     removed. The generic chain lives in `SDE/`/`Fresh/` under the `_MD` theory names, and
     `SdL = SdL_Fresh +`. Decision 18's chain is now `SdL_Base < SdL_Time < SdL_Superdense <
     SdL_SDE < SdL_Fresh < SdL < SdL_Syntax`.
+22. Decided 2026-12-10 (user): after MD.1 steps 11–12, SdL-facing work comes before the
+    remaining library milestones (rest of MD.1, the exact MD.2 stopping form, MD.8 C, MD.9),
+    none of which any SdL theorem uses. Order: (1) remove the safe-event premise of
+    `dfresh_box_diff_safe(_prob)` (right-continuity for indicator formulas); (2) idle loops
+    `skip*` (SOUNDNESS #22); (3) the loop fresh-end rule without state-only blocking;
+    (4) drop the unused premises listed in SOUNDNESS #39.
 
 ## Appendix: Multidimensional Itô calculus (Ito_Integral work)
 
