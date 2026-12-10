@@ -6,7 +6,7 @@ section \<open>Euclidean SDE wrappers, adapters and rules\<close>
 
 text \<open>The rules of @{text SdL_SDE_sem}, @{text SdL_SDE_Trace}, @{text SdL_box} and
   @{text SdL_Fresh_SDE} for the Euclidean SDE @{text SDE}, each an instance of the
-  matching generic generic theorem. The premises @{text "vwb_lens x"},
+  matching generic theorem. The premises @{text "vwb_lens x"},
   @{text sde_coeffs} and @{text sde_open} of the scalar rules are not needed: the Euclidean
   Ville lemmas hold unconditionally.\<close>
 

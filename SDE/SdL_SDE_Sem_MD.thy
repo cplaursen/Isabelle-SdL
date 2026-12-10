@@ -2,9 +2,10 @@ theory SdL_SDE_Sem_MD
   imports SdL_SDE_Kernel_MD
 begin
 
-section \<open>The several-driver Euclidean SDE program\<close>
+section \<open>The Euclidean SDE program with one column per driver\<close>
 
-text \<open>This is the program @{text SDE} of the logic, after the switch to the Euclidean
+text \<open>The program of the logic is the instance @{text "'i = unit"} (sublocale in
+  @{text SdL_SDE_Kernel_MD}). It is the program @{text SDE} of the logic, after the switch to the Euclidean
   program (SOUNDNESS #39). Its lemma names keep the earlier suffix: the lemmas with the prefix SDE_md_, the suffix _md
   and @{text SHP_process_SDE_md} now talk about @{text SDE}. The scalar
   program of @{text SdL_SDE_sem} is @{text SDE_sc}. The abbreviation @{text SDE1} restricts
@@ -393,23 +394,35 @@ qed
 end
 
 
-section \<open>The one-driver Euclidean SDE program\<close>
+section \<open>The one-driver instance\<close>
 
-text \<open>This is the program @{text SDE} of the logic, after the switch to the Euclidean
-  program (SOUNDNESS #39). Its lemma names keep the earlier suffix: the lemmas with the prefix SDE_md_, the suffix _md
-  and @{text SHP_process_SDE_md} now talk about @{text SDE}. The scalar
-  program of @{text SdL_SDE_sem} is @{text SDE_sc}. The abbreviation @{text SDE1} restricts
-  @{text SDE} to a real coordinate with a scalar diffusion.
-
-  The selected pair is regularised only in time. Invalid data and bad paths stop
-  immediately in the initial state. A positive finite lifetime is reached only when
-  the trajectory has a left limit there.\<close>
+text \<open>The instance @{text "'i = unit"} is @{locale sdl_brownian}. The abbreviation @{text SDE1_time}
+  restricts @{text SDE_time} to a real coordinate with a scalar diffusion, and
+  @{text SDE_md_ae_ref_single} restates @{text SDE_md_ae_ref} with the one-driver reference
+  premise (SOUNDNESS #36-38).\<close>
 
 context sdl_brownian
 begin
 
 abbreviation SDE1_time :: "(real \<Longrightarrow> 's) \<Rightarrow> ('s \<Rightarrow> real) \<Rightarrow> ('s \<Rightarrow> real) \<Rightarrow> ('s \<Rightarrow> bool) \<Rightarrow> ('a, 's) shp_time" where
   "SDE1_time x b \<sigma> H \<equiv> SDE_time x b (\<lambda>k _. \<sigma> k) H"
+
+lemma SDE_md_ae_ref_single:
+  assumes ok: "sde_ok_md x b \<sigma> H k"
+    and ref: "ito_lsde_props_md {v. H (put\<^bsub>x\<^esub> k v)} (\<lambda>v. b (put\<^bsub>x\<^esub> k v))
+      (\<lambda>v. \<sigma> (put\<^bsub>x\<^esub> k v) ()) (\<lambda>_. get\<^bsub>x\<^esub> k) Y Z"
+  shows "AE w in M. SHP_time (SDE_time x b \<sigma> H) k w = enn2ereal (Z w) \<and>
+    (\<forall>t. SHP_process (SDE_time x b \<sigma> H) k t w =
+      (if sde_reach_md Y Z t w then Some (put\<^bsub>x\<^esub> k (Y t w)) else None))"
+proof (rule SDE_md_ae_ref[OF ok])
+  have col: "(\<lambda>(i::unit) v. \<sigma> (put\<^bsub>x\<^esub> k v) i) = (\<lambda>_ v. \<sigma> (put\<^bsub>x\<^esub> k v) ())"
+    by (simp add: fun_eq_iff)
+  show "relative_multi_brownian.ito_lsde_props_multi_md (proc_source W) F (\<lambda>_::unit. W)
+      {v. H (put\<^bsub>x\<^esub> k v)} (\<lambda>v. b (put\<^bsub>x\<^esub> k v)) (\<lambda>i v. \<sigma> (put\<^bsub>x\<^esub> k v) i) (\<lambda>_. get\<^bsub>x\<^esub> k) Y Z"
+    unfolding col
+    by (rule rmb.ito_lsde_props_multi_md_single[OF relative_brownian_motion_axioms refl,
+          THEN iffD2, OF ref])
+qed
 
 end
 

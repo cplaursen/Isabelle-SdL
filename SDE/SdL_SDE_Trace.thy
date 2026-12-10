@@ -5,7 +5,8 @@ begin
 section \<open> SDEs for superdense programs \<close>
 
 text \<open> The SDE of the trace semantics is the embedding @{text SDE} of the time-only SDE
-  (@{text SDE_time} of @{text SdL_SDE_Sem_MD}), whose diamond is the time diamond for
+  (@{text SDE_time}, the instance @{text "'i = unit"} of the program of
+  @{text SdL_SDE_Sem_MD}), whose diamond is the time diamond for
   non-negative formulas (@{text dfdia_dSDE}). So Ville's inequality, the exit
   analysis and the regularity of the paths are reused unchanged; only the prefix changes.
 
@@ -73,7 +74,7 @@ end
 context sdl_brownian
 begin
 
-text \<open> The SDE is the embedding of the Euclidean SDE of @{text SdL_SDE_Sem_MD}: one segment, which
+text \<open> The SDE is the embedding of the one-driver instance of the Euclidean SDE of @{text SdL_SDE_Sem_MD}: one segment, which
   ends at the exit time when the path has a left limit there. \<close>
 
 abbreviation SDE1 :: "(real \<Longrightarrow> 's) \<Rightarrow> ('s \<Rightarrow> real) \<Rightarrow> ('s \<Rightarrow> real) \<Rightarrow> ('s \<Rightarrow> bool) \<Rightarrow> ('a, 's) shp" where

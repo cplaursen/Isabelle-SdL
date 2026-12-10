@@ -137,8 +137,8 @@ subsection \<open> SDE programs \<close>
 text \<open> @{term "SDE_time x b \<sigma> H"} evolves the coordinate @{term x} by
   @{text "dx = b dt + \<sigma> dW"} while the state stays in @{term H}, and stops at the exit
   time. The locale @{text sdl_sde} states the pathwise facts that the SDE semantics
-  satisfies, for an arbitrary program with a Euclidean coordinate. The concrete program is defined in
-  @{text SdL_SDE_Sem_MD}, and @{locale sdl_brownian} is shown to be a sublocale of
+  satisfies, for an arbitrary program with a Euclidean coordinate. The concrete program has one column per driver and is defined in
+  @{text SdL_SDE_Sem_MD}; the program of the logic is its instance @{text "'i = unit"}. Further, @{locale sdl_brownian} is shown to be a sublocale of
   @{text sdl_sde} in @{text SdL_SDE_Scalar}. \<close>
 
 locale sdl_sde = sdl_brownian W F S

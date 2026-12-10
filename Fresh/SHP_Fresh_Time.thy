@@ -491,7 +491,7 @@ sublocale sdl_fresh \<subseteq> sdl_multi_fresh "proc_source W" F "\<lambda>_::u
 context sdl_fresh
 begin
 
-text \<open> The fresh SDE: the Euclidean SDE of @{text SdL_SDE_Sem_MD}, run under the remaining outcome,
+text \<open> The fresh SDE: the one-driver instance of the Euclidean SDE of @{text SdL_SDE_Sem_MD}, run under the remaining outcome,
   which it shifts by the elapsed time. After a prefix that ends at time @{term s} in
   outcome @{term "\<theta> s \<omega>"}, it is driven by @{term "\<lambda>t. process W t (\<theta> s \<omega>)"}, the
   increments of @{term W} after @{term s} (@{thm W_\<theta>}). \<close>

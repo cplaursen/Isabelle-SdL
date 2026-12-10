@@ -459,6 +459,10 @@ Per the user (2026-12-03), every item here is part of the target, not optional.
           `fresh_model: sdl_fresh` rejected duplicate facts `W_θ`/`W_δ`. The 55 API
           statements restate verbatim (scratch theory); consumers untouched; full 2025-2
           build to `SdL_Syntax` passed (3:05, no Error/SORRY).
+        - [x] S7: `SDE_md_ae_ref_single` (`SdL_SDE_Sem_MD`, one-driver text of the old
+          `SDE_md_ae_ref`, cited by SOUNDNESS #36–38) proved from the generic lemma via
+          `rmb.ito_lsde_props_multi_md_single`; prose of the SDE/fresh theories updated.
+          IC2 `ok` to `SdL_Syntax_Examples`.
 - Probabilistic choice `⊕` rules: first fix the known gap (independent
   randomness per choice, not one global `U`), then prove the rules.
 

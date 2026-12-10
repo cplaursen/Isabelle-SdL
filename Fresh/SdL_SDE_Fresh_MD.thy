@@ -2,7 +2,7 @@ theory SdL_SDE_Fresh_MD
   imports SHP_Fresh_Time "SdL_SDE.SdL_SDE_Ville_MD"
 begin
 
-section \<open>Fresh ends of several-driver Euclidean SDE runs\<close>
+section \<open>Fresh ends of Euclidean SDE runs\<close>
 
 context sdl_multi_brownian
 begin
@@ -113,8 +113,6 @@ proof -
 qed
 
 end
-
-section \<open>Fresh ends of Euclidean SDE runs\<close>
 
 context sdl_fresh
 begin

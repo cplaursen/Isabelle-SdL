@@ -330,7 +330,7 @@ subsection \<open> The probabilistic setting \<close>
 context sdl_fresh
 begin
 
-text \<open> The fresh SDE: the embedding of @{const SDE_fresh_time}, one segment along which the
+text \<open> The fresh SDE: the embedding of @{const SDE_fresh_time} (the one-driver instance of the several-driver fresh SDE), one segment along which the
   outcome is shifted by the elapsed time. \<close>
 
 abbreviation SDE_fresh1 :: "(real \<Longrightarrow> 's) \<Rightarrow> ('s \<Rightarrow> real) \<Rightarrow> ('s \<Rightarrow> real) \<Rightarrow> ('s \<Rightarrow> bool) \<Rightarrow> ('a, 's) fshp" where

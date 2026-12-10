@@ -5,7 +5,9 @@ begin
 section \<open>The scalar rules on the Euclidean program\<close>
 
 text \<open>After the switch the program @{text SDE} of the logic is the Euclidean one, and the scalar
-  program of @{text SdL_SDE_sem} is @{text SDE_sc}. The scalar rules are stated on
+  program of @{text SdL_SDE_sem} is @{text SDE_sc}. The Euclidean program has one column per
+  driver and the program of the logic is its instance @{text "'i = unit"} (sublocale in
+  @{text SdL_SDE_Kernel_MD}). The scalar rules are stated on
   @{text SDE1}, the Euclidean program on a real coordinate with a scalar diffusion. This
   theory bridges the scalar side conditions (@{text sde_ok}, @{text sde_c2}, scalar @{text L}) to
   the Euclidean ones, shows @{locale sdl_brownian} to be a sublocale of @{locale sdl_sde}, and

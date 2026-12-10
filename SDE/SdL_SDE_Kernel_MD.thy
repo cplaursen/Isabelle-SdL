@@ -17,7 +17,7 @@ lemma sde_meas_md_real:
   "sde_meas_md S x b (\<lambda>k (_::unit). \<sigma> k) H \<longleftrightarrow> sde_meas S x b \<sigma> H"
   by (simp add: sde_meas_md_def sde_meas_def)
 
-section \<open>The several-driver Euclidean SDE program\<close>
+section \<open>The driver locale and its one-driver instance\<close>
 
 locale sdl_multi_brownian = sdl_filtered M F S + rmb: relative_multi_brownian M F W
   for M :: "'a measure" and F :: "real \<Rightarrow> 'a measure"
