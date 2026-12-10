@@ -1310,7 +1310,7 @@ Total: about 15–22k lines; the scalar library is 43k.
   `_continuous`, `_progressive`, `_linear`; in `relative_multi_brownian`:
   `component_local_driver`, `brownian_vec_integral_exists`, `_unique`.
   IC2 `ok`, 0 sorry.
-- [ ] MD.1 Canonical instance. (Audit 2026-12-10, `notes/md12_design.md`: the instance is
+- [x] MD.1 Canonical instance. (Done 2026-12-10: bridge steps 11–17 in `Multi_Brownian_Euclidean`, in ROOT; Ito_Integral 2025-2 build passed.) (Audit 2026-12-10, `notes/md12_design.md`: the instance is
   subsumed by `multi_borel_brownian_motion` / `multi_wiener_mbm` (MD.8); ROOT/README done.
   Remaining: the bridge to and from `euclidean_brownian_motion`, both directions, steps 11–17.) Components `W i` = `process_of` of
   `λt w. process brownian_process t (w i)` on `euclidean_brownian_source`,
