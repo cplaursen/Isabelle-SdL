@@ -111,9 +111,9 @@ advantages for SdL:
    occupies its own trace position in the fresh-randomness semantics, so the
    draws a run consumes are visible in its trace.
 
-Idle loops such as `skip*` end at their fixpoint (#44). It does not change
-these: the rule for fresh randomness through loops still needs blocking to depend only on
-the state; and exact equivalence with Platzer's SdL (`SdL_Platzer_Equiv`)
+Idle loops such as `skip*` end at their fixpoint (#44). The rule for fresh
+randomness through loops needs blocking and idling to be decided by the state
+almost surely (#45). Exact equivalence with Platzer's SdL (`SdL_Platzer_Equiv`)
 becomes a projection, because Platzer's semantics records only the result of a
 discrete step. The probability libraries (`Brownian_Motion`, `Ito_Integral`)
 are unaffected.

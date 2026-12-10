@@ -1089,8 +1089,8 @@ segment, right-continuity on `[0, tr_dur j)` (value ⊥ where undefined). The di
     SdL_SDE_sem, SHP_Fresh*, examples). The libraries (Ito_Integral,
     Brownian_Motion) are unaffected. 6F.3 part 1 (SDE regularisation) waits until
     the superdense core is in place. Known limits that remain: idle loops
-    (`skip*`) still diverged (#22; fixed by #44, Decision 23), and the fresh-end rule for loops still needs
-    blocking to depend only on the state.
+    (`skip*`) still diverged (#22; fixed by #44, Decision 23), and the fresh-end rule for loops needs
+    blocking and idling to be decided by the state almost surely (#45).
 14. Decided 2026-12-05 (sub-decision 13a, user delegated): the initial state is
     the first position of every trace, as in dTL. `seq_cont` holds and the diamond
     sees the whole run; `test`, `assign`, `fdia_discrete`, `fdia_foplus`,
@@ -1138,7 +1138,10 @@ segment, right-continuity on `[0, tr_dur j)` (value ⊥ where undefined). The di
     `notes/idle_loop_design.md`, SOUNDNESS #44] idle loops `skip*` (SOUNDNESS #22): fixpoint
     exit in `SHP_star` (`SHP_idles`, `didle`, `dstop`); the time-only star is unchanged
     (option d3 deferred); new premises on `dshp_measurable_star`, `dfresh_meas_star`,
-    `dfresh_end_star`, `dproj_star`; (3) the loop fresh-end rule without state-only blocking;
+    `dfresh_end_star`, `dproj_star`; (3) [done 2026-12-10,
+    `notes/loop_fresh_end_ae_design.md`, SOUNDNESS #45] the loop fresh-end rule with blocking
+    and idling decided by the state almost surely (`dae_by_state`; old form
+    `dfresh_end_star_by_state`; example `dfresh_end_star_rejection`);
     (4) drop the unused premises listed in SOUNDNESS #39.
 23. Decided 2026-12-10 (user: finish the outstanding items): loops also end at a fixpoint. An
     iteration that ends in its start state in zero time ends the loop; in the fresh skew
@@ -1147,7 +1150,7 @@ segment, right-continuity on `[0, tr_dur j)` (value ⊥ where undefined). The di
     `SHP_star_time` keeps the old behaviour. "Idling reads only the state"
     (`didles_by_state`) joins `dblocks_by_state` as a premise of `dfresh_end_star`; item 3
     of Decision 22 should weaken both together (to "almost surely", which also admits
-    rejection sampling).
+    rejection sampling). Done: SOUNDNESS #45.
 
 ## Appendix: Multidimensional Itô calculus (Ito_Integral work)
 

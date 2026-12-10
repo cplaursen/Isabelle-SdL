@@ -62,13 +62,17 @@ text \<open> The fresh-randomness layer of @{text SHP_Fresh_Time} and @{text SHP
     program that starts in its initial state is a new one, with the same past). Premises
     unchanged (including SOUNDNESS.md, entry 23). The stochastic analysis is not redone.
   \<^item> @{text dfresh_end_star}: the premises of @{text fresh_end_star}, with
-    @{const SHP_blocks} in @{text dblocks_by_state} (blocking at once reads only the state; needed,
-    witness in the lemma's text) and @{text dfresh_meas}, plus two premises for the idle exit
-    (Decision 22; SOUNDNESS.md, entry 44): the idle set is measurable, and idling reads only the
-    state (@{text didles_by_state}). The proof is simpler than the old one: on the event that
-    the loop stops after the n-th power (the first n with @{const dstop}), the loop's trace is
-    the n-th power's, and the past is the stopped sigma-algebra over nested pasts of the powers.
-    @{text dfresh_end_star_no_idle} has the old premises plus "the body never idles".
+    @{const SHP_blocks}, @{text dfresh_meas}, and two premises for the idle exit (Decision 22;
+    SOUNDNESS.md, entry 44): the idle set is measurable, and idling, like blocking, is decided by
+    the state almost surely (@{text dae_by_state}; Decision 22, item 3; SOUNDNESS.md, entry 45).
+    Some such premise is needed (witnesses in the lemma's text). The proof is simpler than the old
+    one: on the event that the loop stops after the n-th power (the first n with @{const dstop}),
+    the loop's trace is the n-th power's, and the past is the stopped sigma-algebra over nested
+    pasts of the powers, extended by the null sets (@{text dnull_ext}).
+    @{text dfresh_end_star_by_state} keeps the exact premises (blocking and idling read only the
+    state, @{text dblocks_by_state} and @{text didles_by_state}), and
+    @{text dfresh_end_star_no_idle} the old premises plus "the body never idles". Rejection
+    sampling is covered (@{text dfresh_end_star_rejection}).
   \<^item> Measurability: @{text dfresh_meas} is @{text shp_measurable} of
     @{text SdL_measurable} at the fresh type, closed under the operators
     (@{text dfresh_meas_seq} etc.); @{text dfresh_meas_dclocked} gives it for clocked programs
@@ -1612,6 +1616,187 @@ proof -
   with ok show ?thesis by blast
 qed
 
+subsubsection \<open> Pasts up to null sets \<close>
+
+text \<open> The null extension of a past @{term P}: the events of @{term M} that differ from an
+  event of @{term P} by an @{term M}-null set. It is not the completion: it adds only events of
+  @{term M}, so no measure has to be extended. A fresh end with past @{term P} is a fresh end with
+  its null extension (@{text dfresh_end_null_ext}), since a null set changes no probability. The
+  loop uses it for stop events that the past decides only almost surely
+  (@{text dfresh_end_ae_event}). \<close>
+
+definition dnull_ext :: "'a measure \<Rightarrow> 'a measure" where
+"dnull_ext P = measure_of (space M)
+   {A \<in> sets M. \<exists>A0 \<in> sets P. (A - A0) \<union> (A0 - A) \<in> null_sets M} (\<lambda>_. 0)"
+
+lemma dnull_ext:
+  assumes sub: "subalgebra M P"
+  shows dnull_ext_sets: "sets (dnull_ext P) = {A \<in> sets M. \<exists>A0 \<in> sets P. (A - A0) \<union> (A0 - A) \<in> null_sets M}"
+    and dnull_ext_space: "space (dnull_ext P) = space M"
+proof -
+  define \<A> where "\<A> = {A \<in> sets M. \<exists>A0 \<in> sets P. (A - A0) \<union> (A0 - A) \<in> null_sets M}"
+  have spP: "space P = space M" and sP: "sets P \<subseteq> sets M" using sub by (auto simp: subalgebra_def)
+  have "sigma_algebra (space M) \<A>"
+    unfolding sigma_algebra_iff2
+  proof (intro conjI ballI allI impI)
+    show "\<A> \<subseteq> Pow (space M)" using sets.sets_into_space by (auto simp: \<A>_def)
+    show "{} \<in> \<A>" by (auto simp: \<A>_def intro!: bexI[of _ "{}"])
+  next
+    fix A assume "A \<in> \<A>"
+    then obtain A0 where A: "A \<in> sets M" "A0 \<in> sets P" "(A - A0) \<union> (A0 - A) \<in> null_sets M"
+      by (auto simp: \<A>_def)
+    have "space M - A0 \<in> sets P" using sets.compl_sets[OF A(2)] spP by simp
+    moreover have "((space M - A) - (space M - A0)) \<union> ((space M - A0) - (space M - A)) = (A - A0) \<union> (A0 - A)"
+      using sets.sets_into_space[OF A(1)] sets.sets_into_space[OF A(2)] spP by auto
+    ultimately show "space M - A \<in> \<A>" using A unfolding \<A>_def by (auto intro!: bexI[of _ "space M - A0"])
+  next
+    fix A :: "nat \<Rightarrow> 'a set" assume "range A \<subseteq> \<A>"
+    then have "\<forall>i. \<exists>A0. A i \<in> sets M \<and> A0 \<in> sets P \<and> (A i - A0) \<union> (A0 - A i) \<in> null_sets M"
+      by (auto simp: \<A>_def)
+    then obtain A0 where A: "\<And>i. A i \<in> sets M" "\<And>i. A0 i \<in> sets P"
+      "\<And>i. (A i - A0 i) \<union> (A0 i - A i) \<in> null_sets M" by metis
+    have N: "(\<Union>i. (A i - A0 i) \<union> (A0 i - A i)) \<in> null_sets M" using A(3) by (intro null_sets_UN) auto
+    have A0M: "(\<Union>i. A0 i) \<in> sets M" using A(2) sP by (intro sets.countable_UN) auto
+    have UM: "(\<Union>i. A i) \<in> sets M" using A(1) by (intro sets.countable_UN) auto
+    have "(\<Union> (range A) - (\<Union>i. A0 i)) \<union> ((\<Union>i. A0 i) - \<Union> (range A)) \<in> null_sets M"
+      by (rule null_sets_subset[OF N]) (use A0M UM in auto)
+    moreover have "(\<Union>i. A0 i) \<in> sets P" using A(2) by (intro sets.countable_UN) auto
+    ultimately show "\<Union> (range A) \<in> \<A>" using UM by (auto simp: \<A>_def)
+  qed
+  then show "sets (dnull_ext P) = {A \<in> sets M. \<exists>A0 \<in> sets P. (A - A0) \<union> (A0 - A) \<in> null_sets M}"
+      "space (dnull_ext P) = space M"
+    unfolding dnull_ext_def \<A>_def[symmetric]
+    by (simp_all add: sigma_algebra.sets_measure_of_eq sigma_algebra.space_measure_of_eq)
+qed
+
+lemma dfresh_end_null_ext:
+  assumes fe: "dfresh_end P \<alpha> k"
+  shows "dfresh_end (dnull_ext P) \<alpha> k" and "sets P \<subseteq> sets (dnull_ext P)"
+    and "null_sets M \<subseteq> sets (dnull_ext P)"
+proof -
+  note D = dfresh_endD[OF fe]
+  have sub: "subalgebra M P" by (fact D(1))
+  have sP: "sets P \<subseteq> sets M" using sub by (simp add: subalgebra_def)
+  show PE: "sets P \<subseteq> sets (dnull_ext P)"
+  proof
+    fix A assume "A \<in> sets P"
+    then show "A \<in> sets (dnull_ext P)"
+      using sP by (auto simp: dnull_ext_sets[OF sub] intro!: bexI[of _ A])
+  qed
+  show "null_sets M \<subseteq> sets (dnull_ext P)"
+    by (auto simp: dnull_ext_sets[OF sub] intro!: bexI[of _ "{}"])
+  have subE: "subalgebra M (dnull_ext P)"
+    by (auto simp: subalgebra_def dnull_ext_sets[OF sub] dnull_ext_space[OF sub])
+  have subPE: "subalgebra (dnull_ext P) P"
+    using PE sub by (auto simp: subalgebra_def dnull_ext_space[OF sub])
+  note up = measurable_from_subalg[OF subPE]
+  show "dfresh_end (dnull_ext P) \<alpha> k"
+  proof (rule dfresh_endI)
+    show "measure M (A \<inter> {\<omega> \<in> space M. dends \<alpha> k \<omega> \<and> dend_outcome \<alpha> k \<omega> \<in> B})
+        = measure M (A \<inter> {\<omega> \<in> space M. dends \<alpha> k \<omega>}) * measure M B"
+      if A: "A \<in> sets (dnull_ext P)" and B: "B \<in> sets M" for A B
+    proof -
+      obtain A0 where A0: "A \<in> sets M" "A0 \<in> sets P" "(A - A0) \<union> (A0 - A) \<in> null_sets M"
+        using A by (auto simp: dnull_ext_sets[OF sub])
+      have A0M: "A0 \<in> sets M" using A0(2) sP by blast
+      have ae: "AE \<omega> in M. \<omega> \<notin> (A - A0) \<union> (A0 - A)" using A0(3) by (rule AE_not_in)
+      have eq: "measure M (A \<inter> X) = measure M (A0 \<inter> X)" if X: "X \<in> sets M" for X
+        by (rule measure_eq_AE) (use ae A0(1) A0M X in auto)
+      have E1: "{\<omega> \<in> space M. dends \<alpha> k \<omega> \<and> dend_outcome \<alpha> k \<omega> \<in> B} \<in> sets M" by (rule D(8)[OF B])
+      have E2: "{\<omega> \<in> space M. dends \<alpha> k \<omega>} \<in> sets M" using D(2) sP by blast
+      show ?thesis unfolding eq[OF E1] eq[OF E2] by (rule D(9)[OF A0(2) B])
+    qed
+  qed (fact subE, use D(2) PE in blast, (rule up, fact D)+, fact D(7), fact D(8))
+qed
+
+text \<open> An event of the end pair that is decided by the end state almost surely, uniformly in
+  the end state (the threshold set @{term T}), lies in the null extension of the past: the end
+  outcome is independent of the past with law @{term M} (@{thm [source] dfresh_end_restart}), so
+  by Fubini the event differs from "the end state lies in @{term T}" by a null set. \<close>
+
+lemma dfresh_end_ae_event:
+  assumes fe: "dfresh_end P \<alpha> k" and mp: "dfresh_meas_pos \<alpha>"
+    and Q: "{z \<in> space (S \<Otimes>\<^sub>M M). Q z} \<in> sets (S \<Otimes>\<^sub>M M)" and T: "T \<in> sets S"
+    and ae: "\<And>x. x \<in> space S \<Longrightarrow> AE \<omega> in M. Q (x, \<omega>) \<longleftrightarrow> x \<in> T"
+  shows "{\<omega> \<in> space M. dends \<alpha> k \<omega> \<and> Q (dend_state \<alpha> k \<omega>, dend_outcome \<alpha> k \<omega>)} \<in> sets (dnull_ext P)"
+proof -
+  note fD = dfresh_endD[OF fe]
+  have sub: "subalgebra M P" by (fact fD(1))
+  have spP: "space P = space M" and sP: "sets P \<subseteq> sets M" using sub by (auto simp: subalgebra_def)
+  have kw: "(\<lambda>\<omega>. (k, \<omega>)) \<in> M \<rightarrow>\<^sub>M S \<Otimes>\<^sub>M M"
+    by (rule measurable_Pair[OF measurable_const[OF dfresh_end_space[OF fe]] measurable_ident_sets[OF refl]])
+  have finM: "(\<lambda>\<omega>. tr_fin (SHP_trace \<alpha> (k, \<omega>) ())) \<in> M \<rightarrow>\<^sub>M option_measure (S \<Otimes>\<^sub>M M)"
+    using measurable_compose[OF kw dmp_fin[OF mp]] by (simp add: o_def)
+  have SomeT: "Some ` X \<in> sets (option_measure N)" if "X \<in> sets N" for X and N :: "'c measure"
+    using that sets.sets_into_space[OF that] by (auto simp: sets_option_measure space_option_measure vimage_def image_def)
+  have pQ: "Measurable.pred (S \<Otimes>\<^sub>M M) Q" using Q by (simp add: pred_def)
+  define D where "D = {z \<in> space (S \<Otimes>\<^sub>M M). Q z \<noteq> (fst z \<in> T)}"
+  have DM: "D \<in> sets (S \<Otimes>\<^sub>M M)" unfolding D_def using pQ T by measurable
+  have es_sp: "dend_state \<alpha> k \<omega> \<in> space S" and eo_sp: "dend_outcome \<alpha> k \<omega> \<in> space M"
+    if "\<omega> \<in> space M" "dends \<alpha> k \<omega>" for \<omega>
+  proof -
+    have "tr_fin (SHP_trace \<alpha> (k, \<omega>) ()) \<in> space (option_measure (S \<Otimes>\<^sub>M M))"
+      using measurable_space[OF finM that(1)] .
+    then have "(dend_state \<alpha> k \<omega>, dend_outcome \<alpha> k \<omega>) \<in> space (S \<Otimes>\<^sub>M M)"
+      using that(2) by (auto simp: dfin_eq space_option_measure)
+    then show "dend_state \<alpha> k \<omega> \<in> space S" "dend_outcome \<alpha> k \<omega> \<in> space M"
+      by (auto simp: space_pair_measure)
+  qed
+  define E1 where "E1 = {\<omega> \<in> space M. dends \<alpha> k \<omega> \<and> Q (dend_state \<alpha> k \<omega>, dend_outcome \<alpha> k \<omega>)}"
+  define E2 where "E2 = {\<omega> \<in> space M. dends \<alpha> k \<omega> \<and> dend_state \<alpha> k \<omega> \<in> T}"
+  define N where "N = {\<omega> \<in> space M. dends \<alpha> k \<omega> \<and> (dend_state \<alpha> k \<omega>, dend_outcome \<alpha> k \<omega>) \<in> D}"
+  have E1M: "E1 \<in> sets M"
+  proof -
+    have "E1 = (\<lambda>\<omega>. tr_fin (SHP_trace \<alpha> (k, \<omega>) ())) -` (Some ` {z \<in> space (S \<Otimes>\<^sub>M M). Q z}) \<inter> space M"
+      using es_sp eo_sp by (auto simp: E1_def dfin_eq space_pair_measure split: if_splits)
+    then show ?thesis using measurable_sets[OF finM SomeT[OF Q]] by simp
+  qed
+  have NM: "N \<in> sets M"
+  proof -
+    have "N = (\<lambda>\<omega>. tr_fin (SHP_trace \<alpha> (k, \<omega>) ())) -` (Some ` D) \<inter> space M"
+      by (auto simp: N_def dfin_eq split: if_splits)
+    then show ?thesis using measurable_sets[OF finM SomeT[OF DM]] by simp
+  qed
+  have E2P: "E2 \<in> sets P"
+  proof -
+    have "E2 = (\<lambda>\<omega>. map_option fst (tr_fin (SHP_trace \<alpha> (k, \<omega>) ()))) -` (Some ` T) \<inter> space P"
+      using es_sp T sets.sets_into_space[OF T] by (auto simp: E2_def dfin_eq spP split: if_splits)
+    then show ?thesis using measurable_sets[OF fD(6) SomeT[OF T]] by simp
+  qed
+  have sd: "(E1 - E2) \<union> (E2 - E1) = N"
+    using es_sp eo_sp by (auto simp: E1_def E2_def N_def D_def space_pair_measure)
+  have "emeasure M N = 0"
+  proof -
+    have G: "(\<lambda>z. indicator D z :: ennreal) \<in> borel_measurable (S \<Otimes>\<^sub>M M)"
+      using DM by simp
+    have "(\<integral>\<^sup>+\<omega>. indicator (space M \<inter> {\<omega>. dends \<alpha> k \<omega>}) \<omega> * indicator D (dend_state \<alpha> k \<omega>, dend_outcome \<alpha> k \<omega>) \<partial>M) =
+          (\<integral>\<^sup>+\<omega>. indicator (space M \<inter> {\<omega>. dends \<alpha> k \<omega>}) \<omega> * (\<integral>\<^sup>+\<omega>'. indicator D (dend_state \<alpha> k \<omega>, \<omega>') \<partial>M) \<partial>M)"
+      by (rule dfresh_end_restart[OF fe _ G]) (use sets.top[of P] spP in simp)
+    also have "\<dots> = (\<integral>\<^sup>+\<omega>. 0 \<partial>M)"
+    proof (rule nn_integral_cong)
+      fix \<omega> assume \<omega>: "\<omega> \<in> space M"
+      show "indicator (space M \<inter> {\<omega>. dends \<alpha> k \<omega>}) \<omega> * (\<integral>\<^sup>+\<omega>'. indicator D (dend_state \<alpha> k \<omega>, \<omega>') \<partial>M) = 0"
+      proof (cases "dends \<alpha> k \<omega>")
+        case True
+        have "AE \<omega>' in M. indicator D (dend_state \<alpha> k \<omega>, \<omega>') = (0 :: ennreal)"
+          using ae[OF es_sp[OF \<omega> True]] by eventually_elim (simp add: D_def)
+        then have "(\<integral>\<^sup>+\<omega>'. indicator D (dend_state \<alpha> k \<omega>, \<omega>') \<partial>M) = (\<integral>\<^sup>+\<omega>'. 0 \<partial>M)"
+          by (rule nn_integral_cong_AE)
+        then show ?thesis by simp
+      qed simp
+    qed
+    finally have I0: "(\<integral>\<^sup>+\<omega>. indicator (space M \<inter> {\<omega>. dends \<alpha> k \<omega>}) \<omega> * indicator D (dend_state \<alpha> k \<omega>, dend_outcome \<alpha> k \<omega>) \<partial>M) = 0"
+      by simp
+    have "(\<integral>\<^sup>+\<omega>. indicator N \<omega> \<partial>M) =
+        (\<integral>\<^sup>+\<omega>. indicator (space M \<inter> {\<omega>. dends \<alpha> k \<omega>}) \<omega> * indicator D (dend_state \<alpha> k \<omega>, dend_outcome \<alpha> k \<omega>) \<partial>M)"
+      by (rule nn_integral_cong) (auto simp: N_def indicator_def)
+    then show ?thesis using I0 NM by simp
+  qed
+  then have "N \<in> null_sets M" using NM by blast
+  then show ?thesis
+    using E1M E2P sd sub by (auto simp: dnull_ext_sets E1_def[symmetric])
+qed
+
 text \<open> Probabilistic choice (as @{text fresh_end_foplus}): the guard reads the current draw,
   which lies in the past of the draw that starts each branch. The premises
   @{text "fresh_meas"} of the branches are weakened to @{term dfresh_meas_pos}. \<close>
@@ -1662,6 +1847,78 @@ definition didles_by_state :: "('a, 's) fshp \<Rightarrow> bool" where
 lemma didles_by_state_never: "(\<And>z. \<not> SHP_idles \<alpha> z ()) \<Longrightarrow> didles_by_state \<alpha>"
   by (simp add: didles_by_state_def)
 
+text \<open> Almost surely by state (Decision 22, item 3): from each state in the space, an event of
+  the state and the remaining outcome holds almost surely or fails almost surely. The loop needs
+  this of blocking and of idling. It is implied by reading only the state
+  (@{text dblocks_by_state_ae}, @{text didles_by_state_ae}) and by failing almost surely
+  (@{text dae_by_state_null}). For example, a body that draws and assigns the draw can idle only
+  on the null event that the draw equals the old value, so rejection sampling
+  @{text "(?(x \<notin> A) ; x := U)\<^sup>*"} satisfies it although it does not idle by state. With a
+  measurable event, the states where it holds almost surely form a measurable set
+  (@{text dae_by_state_set}). \<close>
+
+definition dae_by_state :: "('s \<times> 'a \<Rightarrow> bool) \<Rightarrow> bool" where
+"dae_by_state Q \<longleftrightarrow> (\<forall>x \<in> space S. (AE \<omega> in M. Q (x, \<omega>)) \<or> (AE \<omega> in M. \<not> Q (x, \<omega>)))"
+
+lemma dae_by_state_exact:
+  assumes "\<And>x \<omega> \<omega>'. Q (x, \<omega>) \<longleftrightarrow> Q (x, \<omega>')"
+  shows "dae_by_state Q"
+  unfolding dae_by_state_def
+proof
+  fix x
+  show "(AE \<omega> in M. Q (x, \<omega>)) \<or> (AE \<omega> in M. \<not> Q (x, \<omega>))"
+  proof (cases "\<exists>\<omega>. Q (x, \<omega>)")
+    case True
+    then have "\<And>\<omega>. Q (x, \<omega>)" using assms by blast
+    then show ?thesis by simp
+  next
+    case False
+    then show ?thesis by simp
+  qed
+qed
+
+lemma dae_by_state_null: "(\<And>x. x \<in> space S \<Longrightarrow> AE \<omega> in M. \<not> Q (x, \<omega>)) \<Longrightarrow> dae_by_state Q"
+  by (simp add: dae_by_state_def)
+
+lemma dae_by_state_set:
+  assumes ae: "dae_by_state Q" and E: "{z \<in> space (S \<Otimes>\<^sub>M M). Q z} \<in> sets (S \<Otimes>\<^sub>M M)"
+  shows "\<exists>T \<in> sets S. \<forall>x \<in> space S. AE \<omega> in M. Q (x, \<omega>) \<longleftrightarrow> x \<in> T"
+proof -
+  define E where "E = {z \<in> space (S \<Otimes>\<^sub>M M). Q z}"
+  define T where "T = {x \<in> space S. emeasure M (Pair x -` E) \<noteq> 0}"
+  have T: "T \<in> sets S"
+    using measurable_emeasure_Pair[OF E[folded E_def]] unfolding T_def by measurable
+  have sec: "Pair x -` E = {\<omega> \<in> space M. Q (x, \<omega>)}" if "x \<in> space S" for x
+    using that by (auto simp: E_def space_pair_measure)
+  have secM: "{\<omega> \<in> space M. Q (x, \<omega>)} \<in> sets M" if "x \<in> space S" for x
+    by (subst sec[OF that, symmetric]) (rule sets_Pair1[OF E[folded E_def]])
+  show ?thesis
+  proof (intro bexI[OF _ T] ballI)
+    fix x assume x: "x \<in> space S"
+    show "AE \<omega> in M. Q (x, \<omega>) \<longleftrightarrow> x \<in> T"
+      using ae x unfolding dae_by_state_def
+    proof (elim ballE disjE)
+      assume a: "AE \<omega> in M. Q (x, \<omega>)"
+      have "emeasure M {\<omega> \<in> space M. Q (x, \<omega>)} = emeasure M (space M)"
+        by (rule emeasure_eq_AE) (use a secM[OF x] in auto)
+      then have "x \<in> T" using x sec[OF x] by (simp add: T_def emeasure_space_1)
+      then show ?thesis using a by simp
+    next
+      assume a: "AE \<omega> in M. \<not> Q (x, \<omega>)"
+      have "emeasure M {\<omega> \<in> space M. Q (x, \<omega>)} = 0"
+        using a secM[OF x] by (simp add: AE_iff_measurable[OF secM[OF x]])
+      then have "x \<notin> T" using sec[OF x] by (simp add: T_def)
+      then show ?thesis using a by simp
+    qed (use x in blast)+
+  qed
+qed
+
+lemma dblocks_by_state_ae: "dblocks_by_state \<alpha> \<Longrightarrow> dae_by_state (\<lambda>z. SHP_blocks \<alpha> z ())"
+  unfolding dblocks_by_state_def by (rule dae_by_state_exact) blast
+
+lemma didles_by_state_ae: "didles_by_state \<alpha> \<Longrightarrow> dae_by_state (\<lambda>z. SHP_idles \<alpha> z ())"
+  unfolding didles_by_state_def by (rule dae_by_state_exact) blast
+
 text \<open> The loop (as @{text fresh_end_star}, with @{const SHP_blocks}). The past is the stopped
   sigma-algebra: the events whose part where the loop stops after the n-th power lies in the past
   of the n-th power. The loop stops at the first n with @{const dstop}: the body blocks at once
@@ -1670,26 +1927,40 @@ text \<open> The loop (as @{text fresh_end_star}, with @{const SHP_blocks}). The
   of them the loop does not end, and only measurability for @{term M} is needed there, which
   @{term "dfresh_meas \<alpha>"} and the measurable idle set give. The pasts of the powers are nested
   (@{thm [source] dfresh_end_pow_chain}), so a stop event of an earlier power lies in the past of
-  every later one. Without @{term "dblocks_by_state \<alpha>"} the statement is false, as before
+  every later one. Blocking and idling need only be decided by the state almost surely
+  (@{const dae_by_state}; Decision 22, item 3): then the stop events lie in the pasts extended by
+  the null sets (@{thm [source] dfresh_end_ae_event}), and these are still pasts
+  (@{thm [source] dfresh_end_null_ext}). Without such a premise the statement is false, as before
   (SOUNDNESS.md, entry 20 (closed)): with the body that tests whether the current draw is at most
   1/2 and then draws, the loop ends, before the iteration that blocks, in an outcome with U above
-  1/2. @{term "didles_by_state \<alpha>"} is its analogue for the idle exit (SOUNDNESS.md, entry 44). \<close>
+  1/2. Here blocking has probability 1/2 from every state, so it is not decided almost surely. The
+  idle premise is its analogue for the idle exit (SOUNDNESS.md, entries 44 and 45; the witness
+  there idles with probability 1/2). \<close>
 
 lemma dfresh_end_star:
   assumes fa: "\<And>k'. k' \<in> space S \<Longrightarrow> \<exists>P. dfresh_end P \<alpha> k'" and ma: "dfresh_meas \<alpha>"
     and mi: "{z \<in> space (S \<Otimes>\<^sub>M M). SHP_idles \<alpha> z ()} \<in> sets (S \<Otimes>\<^sub>M M)"
-    and bs: "dblocks_by_state \<alpha>" and ib: "didles_by_state \<alpha>" and k: "k \<in> space S"
+    and bs: "dae_by_state (\<lambda>z. SHP_blocks \<alpha> z ())" and ib: "dae_by_state (\<lambda>z. SHP_idles \<alpha> z ())"
+    and k: "k \<in> space S"
   shows "\<exists>R. dfresh_end R (SHP_star \<alpha>) k"
 proof -
   have Mp: "prob_space M" by unfold_locales
   then have fM: "finite_measure M" by (rule prob_space.finite_measure)
-  obtain \<omega>0 where \<omega>0: "\<omega>0 \<in> space M" using prob_space.not_empty[OF Mp] by blast
   define loop where "loop = SHP_star \<alpha>"
-  obtain Rn where Rn_chain: "\<And>n. dfresh_end (Rn n) (SHP_pow n \<alpha>) k \<and> sets (Rn n) \<subseteq> sets (Rn (Suc n))"
+  obtain R0 where R0_chain: "\<And>n. dfresh_end (R0 n) (SHP_pow n \<alpha>) k \<and> sets (R0 n) \<subseteq> sets (R0 (Suc n))"
     using dfresh_end_pow_chain[OF fa dfresh_meas_pos[OF ma] k] by blast
-  have Rn: "dfresh_end (Rn n) (SHP_pow n \<alpha>) k" for n using Rn_chain by blast
+  have R0: "dfresh_end (R0 n) (SHP_pow n \<alpha>) k" for n using R0_chain by blast
+  \<comment> \<open> The pasts of the powers, extended by the null sets. \<close>
+  define Rn where "Rn n = dnull_ext (R0 n)" for n
+  have Rn: "dfresh_end (Rn n) (SHP_pow n \<alpha>) k" for n
+    unfolding Rn_def by (rule dfresh_end_null_ext(1)[OF R0])
   have Rn_mono: "sets (Rn m) \<subseteq> sets (Rn n)" if "m \<le> n" for m n
-    by (rule lift_Suc_mono_le[of "\<lambda>n. sets (Rn n)", OF _ that]) (use Rn_chain in blast)
+  proof -
+    have "sets (R0 m) \<subseteq> sets (R0 n)"
+      by (rule lift_Suc_mono_le[of "\<lambda>n. sets (R0 n)", OF _ that]) (use R0_chain in blast)
+    then show ?thesis
+      using dfe_sub[OF R0[of m]] dfe_sub[OF R0[of n]] by (auto simp: Rn_def dnull_ext_sets)
+  qed
   note Rn' = dfresh_endD[OF Rn]
   have spR_n: "space (Rn n) = space M" and setsRn_M: "sets (Rn n) \<subseteq> sets M" for n
     using Rn'(1)[of n] by (auto simp: subalgebra_def)
@@ -1697,61 +1968,31 @@ proof -
     by (rule measurable_Pair[OF measurable_const[OF k] measurable_ident_sets[OF refl]])
   have uw: "(\<lambda>_. ()) \<in> N \<rightarrow>\<^sub>M count_space (UNIV :: unit set)" for N :: "'b measure" by simp
   note ma' = ma[unfolded dfresh_meas_def]
-  have x\<omega>0: "(\<lambda>x. (x, \<omega>0)) \<in> S \<rightarrow>\<^sub>M S \<Otimes>\<^sub>M M"
-    by (rule measurable_Pair[OF measurable_ident_sets[OF refl] measurable_const[OF \<omega>0]])
-  \<comment> \<open> The states from which the body blocks, and those from which it idles. \<close>
+  have mpn: "dfresh_meas_pos (SHP_pow n \<alpha>)" for n
+    by (rule dfresh_meas_pos[OF dfresh_meas_pow[OF ma]])
+  \<comment> \<open> The states from which the body blocks almost surely, and those from which it idles
+    almost surely. \<close>
   have blk_meas: "{z \<in> space (S \<Otimes>\<^sub>M M). SHP_blocks \<alpha> z ()} \<in> sets (S \<Otimes>\<^sub>M M)"
     using sdl_space.dblocks_pred[OF sdl_space_unit ma' measurable_ident_sets[OF refl] uw]
     by (simp add: pred_def)
-  define Stk where "Stk = {x \<in> space S. SHP_blocks \<alpha> (x, \<omega>0) ()}"
-  have Stk: "Stk \<in> sets S"
-  proof -
-    from measurable_sets[OF x\<omega>0 blk_meas]
-    have "(\<lambda>x. (x, \<omega>0)) -` {z \<in> space (S \<Otimes>\<^sub>M M). SHP_blocks \<alpha> z ()} \<inter> space S \<in> sets S" .
-    moreover have "(\<lambda>x. (x, \<omega>0)) -` {z \<in> space (S \<Otimes>\<^sub>M M). SHP_blocks \<alpha> z ()} \<inter> space S = Stk"
-      using \<omega>0 by (auto simp: Stk_def space_pair_measure)
-    ultimately show ?thesis by simp
-  qed
-  define Itk where "Itk = {x \<in> space S. SHP_idles \<alpha> (x, \<omega>0) ()}"
-  have Itk: "Itk \<in> sets S"
-  proof -
-    from measurable_sets[OF x\<omega>0 mi]
-    have "(\<lambda>x. (x, \<omega>0)) -` {z \<in> space (S \<Otimes>\<^sub>M M). SHP_idles \<alpha> z ()} \<inter> space S \<in> sets S" .
-    moreover have "(\<lambda>x. (x, \<omega>0)) -` {z \<in> space (S \<Otimes>\<^sub>M M). SHP_idles \<alpha> z ()} \<inter> space S = Itk"
-      using \<omega>0 by (auto simp: Itk_def space_pair_measure)
-    ultimately show ?thesis by simp
-  qed
-  have SomeT: "Some ` T \<in> sets (option_measure S)" if "T \<in> sets S" for T
-    using that sets.sets_into_space[OF that] by (auto simp: sets_option_measure space_option_measure vimage_def image_def)
-  have blk_iff: "SHP_blocks \<alpha> (x, y) () \<longleftrightarrow> x \<in> Stk" if "x \<in> space S" for x y
-    using bs that unfolding dblocks_by_state_def Stk_def by blast
-  have idl_iff: "SHP_idles \<alpha> (x, y) () \<longleftrightarrow> x \<in> Itk" if "x \<in> space S" for x y
-    using ib that unfolding didles_by_state_def Itk_def by blast
-  have optRn: "(\<lambda>\<omega>. if dends (SHP_pow n \<alpha>) k \<omega> then Some (dend_state (SHP_pow n \<alpha>) k \<omega>) else None) \<in> Rn n \<rightarrow>\<^sub>M option_measure S" for n
-    using Rn'(6)[of n] by (rule measurable_cong[THEN iffD1, rotated]) (simp add: dfin_eq)
-  have es_sp: "dend_state (SHP_pow n \<alpha>) k \<omega> \<in> space S" if "\<omega> \<in> space M" "dends (SHP_pow n \<alpha>) k \<omega>" for n \<omega>
-    using measurable_space[OF optRn[of n], of \<omega>] that spR_n by (auto simp: space_option_measure)
-  \<comment> \<open> The events where the n-th power blocks at once after it, and where it idles. \<close>
+  obtain Tb where Tb: "Tb \<in> sets S" "\<And>x. x \<in> space S \<Longrightarrow> AE \<omega> in M. SHP_blocks \<alpha> (x, \<omega>) () \<longleftrightarrow> x \<in> Tb"
+    using dae_by_state_set[OF bs blk_meas] by blast
+  obtain Ti where Ti: "Ti \<in> sets S" "\<And>x. x \<in> space S \<Longrightarrow> AE \<omega> in M. SHP_idles \<alpha> (x, \<omega>) () \<longleftrightarrow> x \<in> Ti"
+    using dae_by_state_set[OF ib mi] by blast
+  \<comment> \<open> The events where the n-th power blocks at once after it, and where it idles. They are
+    events of the past up to a null set. \<close>
   define DL where "DL n = {\<omega> \<in> space M. dlast \<alpha> (k, \<omega>) () n}" for n
   have dlast_eq: "dlast \<alpha> (k, \<omega>) () n \<longleftrightarrow> dends (SHP_pow n \<alpha>) k \<omega> \<and>
       SHP_blocks \<alpha> (dend_state (SHP_pow n \<alpha>) k \<omega>, dend_outcome (SHP_pow n \<alpha>) k \<omega>) ()" for n \<omega>
     by (auto simp: dlast_def dfin_eq)
   have DL_R: "DL n \<in> sets (Rn n)" for n
-  proof -
-    have "DL n = (\<lambda>\<omega>. if dends (SHP_pow n \<alpha>) k \<omega> then Some (dend_state (SHP_pow n \<alpha>) k \<omega>) else None) -` (Some ` Stk) \<inter> space (Rn n)"
-      using es_sp blk_iff by (auto simp: DL_def dlast_eq spR_n split: if_splits)
-    then show ?thesis using measurable_sets[OF optRn SomeT[OF Stk]] by simp
-  qed
+    using dfresh_end_ae_event[OF R0 mpn blk_meas Tb] by (simp add: DL_def dlast_eq Rn_def)
   define DI where "DI n = {\<omega> \<in> space M. didle \<alpha> (k, \<omega>) () n}" for n
   have didle_eq: "didle \<alpha> (k, \<omega>) () n \<longleftrightarrow> dends (SHP_pow n \<alpha>) k \<omega> \<and>
       SHP_idles \<alpha> (dend_state (SHP_pow n \<alpha>) k \<omega>, dend_outcome (SHP_pow n \<alpha>) k \<omega>) ()" for n \<omega>
     by (auto simp: didle_def dfin_eq)
   have DI_R: "DI n \<in> sets (Rn n)" for n
-  proof -
-    have "DI n = (\<lambda>\<omega>. if dends (SHP_pow n \<alpha>) k \<omega> then Some (dend_state (SHP_pow n \<alpha>) k \<omega>) else None) -` (Some ` Itk) \<inter> space (Rn n)"
-      using es_sp idl_iff by (auto simp: DI_def didle_eq spR_n split: if_splits)
-    then show ?thesis using measurable_sets[OF optRn SomeT[OF Itk]] by simp
-  qed
+    using dfresh_end_ae_event[OF R0 mpn mi Ti] by (simp add: DI_def didle_eq Rn_def)
   \<comment> \<open> The events where the loop stops after the n-th power: the first n with @{const dstop}. \<close>
   define DS where "DS n = {\<omega> \<in> space M. dstop \<alpha> (k, \<omega>) () n}" for n
   have DS_R: "DS n \<in> sets (Rn n)" for n
@@ -1964,6 +2205,15 @@ proof -
   then show ?thesis unfolding loop_def ..
 qed
 
+text \<open> The premises before Decision 22, item 3: blocking and idling read only the state. \<close>
+
+lemma dfresh_end_star_by_state:
+  assumes fa: "\<And>k'. k' \<in> space S \<Longrightarrow> \<exists>P. dfresh_end P \<alpha> k'" and ma: "dfresh_meas \<alpha>"
+    and mi: "{z \<in> space (S \<Otimes>\<^sub>M M). SHP_idles \<alpha> z ()} \<in> sets (S \<Otimes>\<^sub>M M)"
+    and bs: "dblocks_by_state \<alpha>" and ib: "didles_by_state \<alpha>" and k: "k \<in> space S"
+  shows "\<exists>R. dfresh_end R (SHP_star \<alpha>) k"
+  by (rule dfresh_end_star[OF _ ma mi dblocks_by_state_ae[OF bs] didles_by_state_ae[OF ib] k]) (fact fa)
+
 text \<open> A body that never idles needs neither idle premise: its idle set is empty. These are the
   premises of the loop lemma before Decision 22. \<close>
 
@@ -1976,7 +2226,122 @@ proof -
   have "{z \<in> space (S \<Otimes>\<^sub>M M). SHP_idles \<alpha> z ()} = {}" using ni by blast
   then have mi: "{z \<in> space (S \<Otimes>\<^sub>M M). SHP_idles \<alpha> z ()} \<in> sets (S \<Otimes>\<^sub>M M)"
     by (simp only: sets.empty_sets)
-  show ?thesis by (rule dfresh_end_star[OF _ ma mi bs didles_by_state_never[OF ni] k]) (fact fa)
+  show ?thesis by (rule dfresh_end_star_by_state[OF _ ma mi bs didles_by_state_never[OF ni] k]) (fact fa)
+qed
+
+text \<open> Worked example (Decision 22, item 3): rejection sampling without a counter,
+  @{text "(?H ; x := U)\<^sup>*"}, where the guard @{term H} is "x is not yet accepted". The body
+  blocks exactly where the guard fails, which reads only the state. It idles from @{term "(v, \<omega>)"}
+  exactly when the guard holds, the draw equals the old value of @{term x}, and the draw shift fixes
+  @{term \<omega>} (@{text drej_idles}). That depends on the outcome, so the body need not satisfy
+  @{const didles_by_state}, but it idles only on the null event that the uniform draw hits a given
+  value (@{text U_eq_null}). The measurability premise on the fixed points of the draw shift
+  serves the idle-set premise of @{thm [source] dfresh_end_star}; it holds in the canonical model,
+  where the fixed points are the constant draw streams. \<close>
+
+lemma U_eq_null: "{\<omega> \<in> space M. U \<omega> = c} \<in> null_sets M"
+proof -
+  have e: "{\<omega> \<in> space M. U \<omega> = c} = U -` {c} \<inter> space M" by auto
+  have m: "U -` {c} \<inter> space M \<in> sets M" by (rule measurable_sets[OF U_measurable]) simp
+  have "emeasure M (U -` {c} \<inter> space M) = emeasure (distr M borel U) {c}"
+    by (simp add: emeasure_distr[OF U_measurable])
+  also have "\<dots> = 0" unfolding U_uniform
+    by (simp add: emeasure_uniform_measure) (rule emeasure_eq_0[of "{c}"], auto)
+  finally show ?thesis using m unfolding e by (simp add: null_sets_def)
+qed
+
+lemma drej_body:
+  fixes x :: "real \<Longrightarrow> 's" and H :: "'s \<Rightarrow> bool"
+  defines "\<beta> \<equiv> SHP_test (\<lambda>z. H (fst z)) ; dfrand_assign U \<delta> x (\<lambda>u. u)"
+  shows drej_blocks: "SHP_blocks \<beta> (v, \<omega>) () \<longleftrightarrow> \<not> H v"
+    and drej_idles: "SHP_idles \<beta> (v, \<omega>) () \<longleftrightarrow> H v \<and> put\<^bsub>x\<^esub> v (U \<omega>) = v \<and> \<delta> \<omega> = \<omega>"
+proof -
+  define t where "t = (SHP_test (\<lambda>z. H (fst z)) :: ('a, 's) fshp)"
+  define a where "a = dfrand_assign U \<delta> x (\<lambda>u. u)"
+  have \<beta>: "\<beta> = t ; a" by (simp add: \<beta>_def t_def a_def)
+  have fa: "tr_fin (SHP_trace a z ()) = Some (put\<^bsub>x\<^esub> (fst z) (U (snd z)), \<delta> (snd z))" for z
+    by (simp add: a_def dfrand_assign_def fin_ddiscrete)
+  have da: "tr_dur (SHP_trace a z ()) j = 0" for z j
+    by (simp add: a_def dfrand_assign_def discrete_SHP.rep_eq)
+  have dt: "tr_dur (SHP_trace t z ()) j = 0" for z j
+    by (simp add: t_def SHP_test.rep_eq)
+  have "(SHP_blocks \<beta> (v, \<omega>) () \<longleftrightarrow> \<not> H v) \<and>
+    (SHP_idles \<beta> (v, \<omega>) () \<longleftrightarrow> H v \<and> put\<^bsub>x\<^esub> v (U \<omega>) = v \<and> \<delta> \<omega> = \<omega>)"
+  proof (cases "H v")
+    case True
+    have e: "dends t v \<omega>" "dend_state t v \<omega> = v" "dend_outcome t v \<omega> = \<omega>"
+      using True by (simp_all add: t_def dends_def dend_state_def dend_outcome_def fin_dtest)
+    note F5 = dseq_fresh_Some(5)[OF e(1), of a, unfolded e(2,3)]
+      and F3 = dseq_fresh_Some(3)[OF e(1), of a, unfolded e(2,3)]
+    have "tr_fin (SHP_trace \<beta> (v, \<omega>) ()) = Some (put\<^bsub>x\<^esub> v (U \<omega>), \<delta> \<omega>)"
+      using F5 fa by (simp add: \<beta>)
+    moreover have "tr_dur (SHP_trace \<beta> (v, \<omega>) ()) j = 0" for j
+      using F3[of j] da dt by (simp add: \<beta>)
+    ultimately show ?thesis using True by (auto simp: SHP_blocks_def SHP_idles_def)
+  next
+    case False
+    have "\<not> dends t v \<omega>" using False by (simp add: t_def dends_def fin_dtest)
+    then have "SHP_trace \<beta> (v, \<omega>) () = SHP_trace t (v, \<omega>) ()" by (simp add: \<beta> dseq_fresh_None)
+    then show ?thesis using False
+      by (simp add: SHP_blocks_def SHP_idles_def t_def SHP_test.rep_eq zero_enat_def)
+  qed
+  then show "SHP_blocks \<beta> (v, \<omega>) () \<longleftrightarrow> \<not> H v"
+    "SHP_idles \<beta> (v, \<omega>) () \<longleftrightarrow> H v \<and> put\<^bsub>x\<^esub> v (U \<omega>) = v \<and> \<delta> \<omega> = \<omega>" by blast+
+qed
+
+lemma dfresh_end_star_rejection:
+  fixes x :: "real \<Longrightarrow> 's" and H :: "'s \<Rightarrow> bool"
+  assumes x: "vwb_lens x" and H: "{v \<in> space S. H v} \<in> sets S"
+    and put: "(\<lambda>(v, u). put\<^bsub>x\<^esub> v u) \<in> S \<Otimes>\<^sub>M borel \<rightarrow>\<^sub>M S" and get: "get\<^bsub>x\<^esub> \<in> borel_measurable S"
+    and fx: "{\<omega> \<in> space M. \<delta> \<omega> = \<omega>} \<in> sets M"
+    and k: "k \<in> space S"
+  shows "\<exists>R. dfresh_end R (SHP_star (SHP_test (\<lambda>z. H (fst z)) ; dfrand_assign U \<delta> x (\<lambda>u. u))) k"
+proof -
+  define a where "a = (dfrand_assign U \<delta> x (\<lambda>u. u) :: ('a, 's) fshp)"
+  define \<beta> where "\<beta> = SHP_test (\<lambda>z. H (fst z)) ; a"
+  have eq_get: "put\<^bsub>x\<^esub> v u = v \<longleftrightarrow> u = get\<^bsub>x\<^esub> v" for v u
+  proof
+    have wb: "wb_lens x" using x by (rule vwb_lens_wb)
+    then have wk: "weak_lens x" by (rule wb_lens_weak)
+    show "u = get\<^bsub>x\<^esub> v" if "put\<^bsub>x\<^esub> v u = v"
+      using weak_lens.put_get[OF wk, of v u] that by simp
+    show "put\<^bsub>x\<^esub> v u = v" if "u = get\<^bsub>x\<^esub> v"
+      using wb_lens.get_put[OF wb, of v] that by simp
+  qed
+  have pH: "Measurable.pred S H" using H by (simp add: pred_def)
+  have put': "(\<lambda>(v, u). put\<^bsub>x\<^esub> v ((\<lambda>u. u) u)) \<in> S \<Otimes>\<^sub>M borel \<rightarrow>\<^sub>M S" using put by simp
+  have mt: "dfresh_meas (SHP_test (\<lambda>z. H (fst z)) :: ('a, 's) fshp)"
+    by (rule dfresh_meas_test) (use pH in measurable)
+  have mA: "dfresh_meas a" unfolding a_def by (rule dfresh_meas_frand_assign[OF put'])
+  have ma: "dfresh_meas \<beta>" unfolding \<beta>_def by (rule dfresh_meas_seq[OF mt mA])
+  have fa: "\<exists>P. dfresh_end P \<beta> k'" if k': "k' \<in> space S" for k'
+  proof -
+    have "dfresh_end (vimage_algebra (space M) U borel) a k''" if "k'' \<in> space S" for k''
+      unfolding a_def
+      by (rule dfresh_end_frand_assign[OF that]) (use measurable_Pair2[OF put that] in simp)
+    from dfresh_end_seq[OF dfresh_end_test[OF k'] this dfresh_meas_pos[OF mA]]
+    show ?thesis unfolding \<beta>_def by blast
+  qed
+  have mi: "{z \<in> space (S \<Otimes>\<^sub>M M). SHP_idles \<beta> z ()} \<in> sets (S \<Otimes>\<^sub>M M)"
+  proof -
+    have "{z \<in> space (S \<Otimes>\<^sub>M M). SHP_idles \<beta> z ()} =
+        {z \<in> space (S \<Otimes>\<^sub>M M). H (fst z) \<and> U (snd z) = get\<^bsub>x\<^esub> (fst z) \<and> \<delta> (snd z) = snd z}"
+      by (auto simp: \<beta>_def a_def drej_idles eq_get)
+    moreover have pf: "Measurable.pred M (\<lambda>\<omega>. \<delta> \<omega> = \<omega>)" using fx by (simp add: pred_def)
+    have "Measurable.pred (S \<Otimes>\<^sub>M M) (\<lambda>z. H (fst z) \<and> U (snd z) = get\<^bsub>x\<^esub> (fst z) \<and> \<delta> (snd z) = snd z)"
+      using pH get U_measurable measurable_compose[OF measurable_snd pf] by measurable
+    ultimately show ?thesis by (simp add: pred_def)
+  qed
+  have bs: "dae_by_state (\<lambda>z. SHP_blocks \<beta> z ())"
+    by (rule dblocks_by_state_ae) (simp add: dblocks_by_state_def \<beta>_def a_def drej_blocks)
+  have ib: "dae_by_state (\<lambda>z. SHP_idles \<beta> z ())"
+  proof (rule dae_by_state_null)
+    fix v
+    show "AE \<omega> in M. \<not> SHP_idles \<beta> (v, \<omega>) ()"
+      using AE_not_in[OF U_eq_null[of "get\<^bsub>x\<^esub> v"]] AE_space
+      by eventually_elim (auto simp: \<beta>_def a_def drej_idles eq_get)
+  qed
+  show ?thesis using dfresh_end_star[OF fa ma mi bs ib k] by (simp add: \<beta>_def a_def)
 qed
 
 subsubsection \<open> Diamonds of the clocked embedding and the fresh SDE \<close>

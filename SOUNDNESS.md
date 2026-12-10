@@ -835,9 +835,33 @@ either: in Isabelle a non-measurable set has measure 0, so the conclusion would 
     `dfresh_end_star_no_idle` keeps the old premise list for bodies that never idle.
     Limitation: a body that draws and can return to its start pair on a null set of outcomes
     (for example rejection sampling without a counter) violates `didles_by_state`. Lifting this
-    to "almost surely" belongs with item 3 of Decision 22.
+    to "almost surely" belongs with item 3 of Decision 22. Lifted in #45.
   - `dproj_star`, `φ_dproj_star`: the body never idles. Witness: `skip`. The projection of the
     new `skip*` ends in `k` at time 0, while `SHP_star_time (dproj skip)` is undefined there.
 - Unchanged: the time-only loop `SHP_star_time` (it keeps `⟨skip*⟩ₜ f = 0`; it is the projection
   target only), `SdL_Platzer_Equiv`, the SDE and fresh time layers, `SdL_Syntax`.
 - #22 is closed for the superdense semantics.
+
+### 45. The loop fresh-end rule with blocking and idling decided almost surely (PLAN Decision 22, item 3; Decision 23)
+No soundness defect: a strengthening of our own rule. `dfresh_end_star` required that blocking
+(`dblocks_by_state`, #20 (closed), #26) and idling (`didles_by_state`, #44) read only the state.
+This excluded bodies that depend on the outcome only on a null set, for example rejection sampling
+without a counter, `(?(x ∉ A) ; x := U)*`. That body idles exactly when `x ∉ A`, the draw equals
+the old `x`, and the draw stream is constant.
+- New premise `dae_by_state Q`: from each state in the space, the event `Q` of the state and the
+  remaining outcome holds almost surely or fails almost surely. `dfresh_end_star` now takes
+  `dae_by_state (λz. SHP_blocks α z ())` and `dae_by_state (λz. SHP_idles α z ())`. The
+  other premises are unchanged.
+- The premise is still necessary in this form. The witnesses of #20 (closed)/#26
+  (`?(U ≤ 1/2) ; draw`: blocking has probability 1/2 from every state) and of #44 (idling with
+  probability 1/2) violate it.
+- Proof: `dfresh_end` is closed under adding `M`-null sets to the past (`dnull_ext`,
+  `dfresh_end_null_ext`; this is not a completion, since only events of `M` are added). The stop
+  events lie in the extended pasts (`dfresh_end_ae_event`). The end outcome of each power is
+  independent of the past with law `M`, so the event differs from a past event by a null set
+  (Fubini, via `dfresh_end_restart`).
+- Old statement kept verbatim as `dfresh_end_star_by_state`, via `dblocks_by_state_ae` and
+  `didles_by_state_ae`. `dfresh_end_star_no_idle` keeps its statement.
+- Worked example: `dfresh_end_star_rejection`, which uses `drej_body` and `U_eq_null`.
+- Limitation: the idle set must still be measurable (#44). An almost-sure version would need the
+  loop's measurability (`dfresh_meas_star`) up to null sets.
