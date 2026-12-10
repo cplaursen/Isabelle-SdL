@@ -1290,7 +1290,9 @@ Total: about 15–22k lines; the scalar library is 43k.
   `_continuous`, `_progressive`, `_linear`; in `relative_multi_brownian`:
   `component_local_driver`, `brownian_vec_integral_exists`, `_unique`.
   IC2 `ok`, 0 sorry.
-- [ ] MD.1 Canonical instance. Components `W i` = `process_of` of
+- [ ] MD.1 Canonical instance. (Audit 2026-12-10, `notes/md12_design.md`: the instance is
+  subsumed by `multi_borel_brownian_motion` / `multi_wiener_mbm` (MD.8); ROOT/README done.
+  Remaining: the bridge to and from `euclidean_brownian_motion`, both directions, steps 11–17.) Components `W i` = `process_of` of
   `λt w. process brownian_process t (w i)` on `euclidean_brownian_source`,
   `F t` = joint natural filtration (σ of all `X i s`, `s ≤ t`). Proof sketch:
   each component is a `borel_brownian_motion` (law of a coordinate of `PiM`);
@@ -1306,6 +1308,15 @@ Total: about 15–22k lines; the scalar library is 43k.
 - [ ] MD.2 Vector integral, rest: horizon cut and `ito_integral_at` form;
   stopping commutes; each coordinate is a local martingale. (Milestone A:
   isometry from same-driver results.)
+  - Audit and design 2026-12-10: `Ito_Integral/notes/md12_design.md`. The isometry item is
+    superseded by MD.7 (`ito_vec_integral_at_prefix_isometry`).
+  - [x] Steps 1–10 (`Ito_Integral` `7897235`…, theory `Ito_Vector_Integral_Local`, in ROOT):
+    horizon cut and comparison, `ito_integral_at` form, stopping commutes with the vector
+    integral (AE form), closure of `ito_raw_local_martingale_witness` (zero, scale, add, sum),
+    every `J•v` a local martingale, vector isometry and S² bound for `ito_vec_integral_rep`
+    and their Brownian corollaries. Integrated 2025-2 build passed; not yet release-built.
+  - [ ] Exact form of stopping: the stopped integral is itself an `ito_vec_integral_rep` of the
+    stopped integrand (needs progressivity of an AE-continuous stopped process; design §2 D5).
 - [x] MD.3 (A) Multivariate Itô formula, one driver, finite horizon
   (`thys/Ito_Multi_Formula.thy`, in ROOT, 2026-12-06, 0 sorry). Main theorem
   `ito_horizon.md_ito_formula_finite`: `'v::euclidean_space`,
