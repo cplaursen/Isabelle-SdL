@@ -45,7 +45,7 @@ axiomatic development (commit `d38c2e7`) and in later designs.
   snippets, checks the result, and removes the states. If a lane needs a source
   change or another check, ask the parent rather than starting a second server.
 - Commit only named files; never `git commit -a` while agents are editing.
-  SdL work is on branch `ai-rewrite`, which is not pushed. Ito_Integral and
+  SdL work is on branch `ai-rewrite`; `master` is kept at the same commit, and both are pushed. Ito_Integral and
   Brownian_Motion work is committed on `master`.
 - Opus designs (definitions, statements, sketches) and does research-level
   proofs; Sonnet fills proofs against fixed statements. Never use Haiku.
