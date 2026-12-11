@@ -1892,8 +1892,11 @@ Total: about 15–22k lines; the scalar library is 43k.
     `Multi_Strong_Markov` (`multi_restart_indep_past`,
     `multi_restarted_relative_multi_brownian`; under `fin_pos` as the scalar locale);
     integrated 2025-2 build passed. MS.5 does not need it. Covered by the 2026-12-09 Isabelle2026 release pass (MD.7).
-- [ ] MD.9 (later) Continuous flow in the initial value for d ≥ 2 (L^p estimates,
-  Kolmogorov on cubes).
+- [-] MD.9 (closed 2026-12-11, user: not needed) Continuous flow in the initial value for
+  d ≥ 2 (L^p estimates, Kolmogorov on cubes). No SdL theorem uses it: the vector chain is
+  per-`(p, x)` with freezing. Design and cost estimate kept in `Ito_Integral/notes/md9_design.md`
+  (≈ 2,650 lines for the globally Lipschitz flow, ≈ 3,950 with the local flow; the moment
+  estimate alone, ≈ 1,150 lines, gives Feller continuity).
 
 ### PaperLib proof references for MD.7–MD.9
 
