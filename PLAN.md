@@ -1867,7 +1867,7 @@ Total: about 15–22k lines; the scalar library is 43k.
     Poly/ML caps, 0:18 and 5:18), no Error/SORRY/Legacy; Windows minimum 5.17 GiB.
     This covers MD.7 (all of `cc20dbb`, `fa66eb7`) and MD.8 A/B. The downstream SdL
     release rebuild passed the same day (MS.5, release pass).
-- [ ] MD.8 (B) d-dim strong Markov; d-dim Wiener space and shift (Brownian_Motion);
+- [x] MD.8 (B) d-dim strong Markov; d-dim Wiener space and shift (Brownian_Motion);
   d-dim fresh model (`Wiener_Shift_Markov`). Design and unit list (A1–A8, B1–B14,
   stretch C): `Ito_Integral/notes/md8_design.md`. The joint future algebra it needs
   landed in `Ito_Param_Ville_Random` (not a separate light theory).
@@ -1888,8 +1888,10 @@ Total: about 15–22k lines; the scalar library is 43k.
     `multi_fresh_shift_strong_markov(_stopping)`; `multi_fresh_restart_law`
     (needs `fin` of positive measure, as the scalar `fin_pos`). Sonnet filled
     B5–B14. Integrated 2025-2 `Ito_Integral` build passed (5:36). Phase C
-    (restart for arbitrary `relative_multi_brownian`) not done; MS.5 does not
-    need it. Covered by the 2026-12-09 Isabelle2026 release pass (MD.7).
+    (restart for arbitrary `relative_multi_brownian`) done 2026-12-11 in
+    `Multi_Strong_Markov` (`multi_restart_indep_past`,
+    `multi_restarted_relative_multi_brownian`; under `fin_pos` as the scalar locale);
+    integrated 2025-2 build passed. MS.5 does not need it. Covered by the 2026-12-09 Isabelle2026 release pass (MD.7).
 - [ ] MD.9 (later) Continuous flow in the initial value for d ≥ 2 (L^p estimates,
   Kolmogorov on cubes).
 
