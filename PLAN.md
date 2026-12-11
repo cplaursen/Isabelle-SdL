@@ -1151,6 +1151,9 @@ segment, right-continuity on `[0, tr_dur j)` (value ⊥ where undefined). The di
     (`didles_by_state`) joins `dblocks_by_state` as a premise of `dfresh_end_star`; item 3
     of Decision 22 should weaken both together (to "almost surely", which also admits
     rejection sampling). Done: SOUNDNESS #45.
+    Release pass 2026-12-11: after Decision 22, MD.1, MD.2, MD.8 C and closing MD.9, the
+    Isabelle2026 / `afp-2026` builds of `Ito_Integral` (14:38, at `664dd60`) and of the whole
+    SdL chain (13:14) passed, with no Error/SORRY/Legacy.
 
 ## Appendix: Multidimensional Itô calculus (Ito_Integral work)
 
